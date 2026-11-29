@@ -7,9 +7,11 @@ systemd, dnf / dnf-automatic, firewalld, NetworkManager, shadow-utils and
 SELinux. Only this module knows these tools.
 """
 
+import glob
 import hashlib
 import os
 import re
+import struct
 import time
 
 import efa_common as c
@@ -527,6 +529,54 @@ class EL9(Platform):
     def package_verify(self, path):
         res = c.run(["rpm", "-Vf", path], check=False)
         return (res.stdout + res.stderr).strip()[:2000]
+
+    WTMP = struct.Struct("<hxxi32s4s32s256shhiii4i20s")   # struct utmp of glibc on x86_64 and aarch64 (384 bytes)
+    LASTLOG = struct.Struct("<i32s256s")                  # struct lastlog (292 bytes), the record at uid * size
+
+    def ssh_login_seen(self, user):
+        # Three sources (Hans 2026-11-29): the journal also has a login without a terminal (a command), but it is volatile on a
+        # default EL9/EL10 install (no /var/log/journal), so after a reboot only wtmp and lastlog still know a login with a
+        # terminal. All three are written by sshd or root only; root's own logins are never asked for.
+        # Journal by _COMM, a field journald sets itself: a line a process writes with the name sshd (logger -t sshd) does not
+        # count. OpenSSH 9.8 and newer (EL10) logs the login from sshd-session.
+        res = c.run(["journalctl", "--no-pager", "-q", "-o", "cat", "_COMM=sshd", "_COMM=sshd-session",
+                     "-g", "^Accepted [a-z-]+(/[a-z]+)? for %s from " % re.escape(user)], check=False)
+        return bool((res.stdout or "").strip()) or self._wtmp_ssh_login(user) or self._lastlog_ssh_login(user)
+
+    @staticmethod
+    def _remote(line, host):
+        # sshd records a terminal pts/N with the client address; a console login (tty1) has no host.
+        return line.rstrip(b"\0").startswith(b"pts/") and bool(host.rstrip(b"\0"))
+
+    def _wtmp_ssh_login(self, user):
+        name = user.encode()
+        # shortcut: reads wtmp files only; when an EL release switches to wtmpdb (/var/lib/wtmpdb), add its sqlite table here.
+        for path in sorted(glob.glob(rp("/var/log/wtmp*"))):
+            try:
+                with open(path, "rb") as fh:
+                    data = fh.read()
+            except OSError:
+                continue
+            if len(data) % self.WTMP.size:
+                continue   # not a wtmp file (a compressed rotation)
+            for rec in self.WTMP.iter_unpack(data):
+                if rec[0] == 7 and rec[4].rstrip(b"\0") == name and self._remote(rec[2], rec[5]):   # USER_PROCESS
+                    return True
+        return False
+
+    def _lastlog_ssh_login(self, user):
+        import pwd   # Linux only; the module loads in the tests on any system
+        try:
+            uid = pwd.getpwnam(user).pw_uid
+            with open(rp("/var/log/lastlog"), "rb") as fh:
+                fh.seek(uid * self.LASTLOG.size)
+                data = fh.read(self.LASTLOG.size)
+        except (KeyError, OSError):
+            return False
+        if len(data) != self.LASTLOG.size:
+            return False
+        when, line, host = self.LASTLOG.unpack(data)
+        return when > 0 and self._remote(line, host)
 
     def journal_window(self, since, until, idents, last=200):
         cmd = ["journalctl", "--no-pager", "-o", "short-iso", "--since", "@%d" % int(since), "--until", "@%d" % int(until)]

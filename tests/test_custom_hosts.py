@@ -153,14 +153,14 @@ class CustomHosts(unittest.TestCase):
     def test_the_name_of_this_host_wins_and_stays_local(self):
         e = self.efactl
         self.change(e.hosts_set, name='db.corp.example', addresses='10.0.0.20')
-        result = self.change(e.hosts_local_set, name='db.corp.example', addresses='10.1.0.20')
-        self.assertEqual(result['entries']['db.corp.example']['addresses'], ['10.1.0.20'])
+        result = self.change(e.hosts_local_set, name='db.corp.example', addresses='10.0.1.20')
+        self.assertEqual(result['entries']['db.corp.example']['addresses'], ['10.0.1.20'])
         self.assertEqual(result['entries']['db.corp.example']['scope'], 'host')
-        self.assertIn('IN A 10.1.0.20', self.read('/unbound/conf.d/efa-hosts.conf'))
+        self.assertIn('IN A 10.0.1.20', self.read('/unbound/conf.d/efa-hosts.conf'))
         self.assertNotIn('10.0.0.20', self.read('/unbound/conf.d/efa-hosts.conf'))
         self.assertEqual(json.loads(self.read('/eFa/hosts.json'))['entries']['db.corp.example']['addresses'], ['10.0.0.20'],
                          'the shared file keeps its own entry')
-        self.assertEqual(json.loads(self.read('/eFa/local.d/hosts.json'))['entries']['db.corp.example']['addresses'], ['10.1.0.20'])
+        self.assertEqual(json.loads(self.read('/eFa/local.d/hosts.json'))['entries']['db.corp.example']['addresses'], ['10.0.1.20'])
         self.change(e.hosts_local_set, name='db.corp.example', action='remove')
         self.assertIn('IN A 10.0.0.20', self.read('/unbound/conf.d/efa-hosts.conf'), 'the name of the cluster again')
 

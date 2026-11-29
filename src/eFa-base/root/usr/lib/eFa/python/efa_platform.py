@@ -309,6 +309,10 @@ class Platform:
         """The log lines of these programs between two times (seconds since 1970): [line], the last `last` (None: all). Reads only."""
         raise NotImplementedError
 
+    def ssh_login_seen(self, user):
+        """True when the SSH server logged a successful login of this user. Reads only."""
+        raise NotImplementedError
+
     # ------------------------------------------------ network interfaces
     def interfaces(self):
         """Ethernet and VLAN devices: [{'device', 'type', 'state', 'connection'}]."""

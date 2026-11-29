@@ -104,7 +104,9 @@ While one rule is on, every ``X-eFa-*`` header of incoming mail is removed first
 - **Marketing mail:** newsletters and campaigns, by two or more signs (list headers, one-click unsubscribe, the headers of
   sending services); the mail gets ``X-eFa-Marketing``. The per-user handling of newsletters stays with *Newsletters (graymail)*.
 - **Language:** the language rspamd finds in the text goes into ``X-eFa-Language``; languages you do not expect
-  (``--languages "ru zh"``) can add points. A FastText model for better detection is planned for 6.0.0.8.
+  (``--languages "ru zh"``) can add points. From 6.0.0.8 rspamd detects the language with the FastText model eFa-next
+  ships (``lid.176.ftz`` of Meta, CC BY-SA 3.0, a local file; nothing is loaded from the network). It is used only while
+  this rule is on: switching the rule restarts rspamd, and the model costs rspamd some memory.
 - **Hidden characters:** invisible characters inside Latin words, soft hyphens after nearly every letter, and words that mix
   Latin with Cyrillic or Greek letters. Characters a script needs (ZWNJ and ZWJ in Persian, Arabic, Indic writing, ZWJ in
   emoji) never count.

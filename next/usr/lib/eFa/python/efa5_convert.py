@@ -426,7 +426,7 @@ def self_test():
     assert sender_rules('allow', [('default', 'a@x.example'), ('default', '10.0.0.1'), ('me@x.example', 'y.example'), ('default', '*w*'), ('default', '::1')]) == [
         {'list': 'allow', 'sender': '10.0.0.1', 'recipient': 'default'}, {'list': 'allow', 'sender': 'y.example', 'recipient': 'me@x.example'},
         {'list': 'allow', 'sender': '*w*', 'recipient': 'default'}]
-    assert parse_key_table('# c\nd._domainkey.x.org x.example:d:/k/x.private\nbad\n') == [
+    assert parse_key_table('# c\nd._domainkey.x.example x.example:d:/k/x.private\nbad\n') == [
         {'domain': 'x.example', 'selector': 'd', 'path': '/k/x.private'}]
     assert new_chain('inet:127.0.0.1:33333') == [11332, 8999]
     assert new_chain('inet:127.0.0.1:9901, inet:127.0.0.1:33333, inet:127.0.0.1:8891, inet:127.0.0.1:9899') == [
@@ -463,14 +463,14 @@ def self_test():
     plan = {'config': {'HOSTNAME': 'mx', 'DOMAINNAME': 'x.example', 'IPV4ADDRESS': '10.0.0.4'}, 'mynetworks': ['10.0.0.0/8'], 'relayhost': '',
             'message_size_mb': 50, 'old_postconf': {'message_size_limit': '52428800'}, 'greylisting': True,
             'recipient_verification': False, 'fail2ban': True, 'quarantine': True, 'quarantine_days': '30',
-            'senders': {'allow': ['a@x.example'], 'block': []}, 'sender_rules': [{'list': 'block', 'sender': '10.1.1.1', 'recipient': 'default'}],
+            'senders': {'allow': ['a@x.example'], 'block': []}, 'sender_rules': [{'list': 'block', 'sender': '10.0.1.1', 'recipient': 'default'}],
             'dkim': [{'domain': 'x.example', 'selector': 's1', 'path': '/k'}], 'dkim_missing': [], 'dns_zones': {},
             'milter_chain': [9901, 11332, 8999], 'extra_services': ['archiver'], 'non_smtpd_milters': '', 'tables': ['transport'],
             'map_packages': [], 'letsencrypt': False, 'mailscanner_custom': []}
     fresh = settings_steps(plan, '/d', True)
     assert ('message-size-set', '--megabytes', '50') in fresh and ('dkim-import', '--domain', 'x.example', '--selector', 's1', '--key_file', '/d/dkim-x.example.s1.key') in fresh
     assert not any(step[0] in ('milter-chain-set', 'extra-service-set') for step in fresh)
-    assert ('sender-rule-set', '--list', 'block', '--action', 'add', '--sender', '10.1.1.1', '--recipient', '') in fresh
+    assert ('sender-rule-set', '--list', 'block', '--action', 'add', '--sender', '10.0.1.1', '--recipient', '') in fresh
     in_place = settings_steps(plan, '/d', False)
     assert ('milter-chain-set', '--ports', '9901 11332 8999') in in_place and ('extra-service-set', '--name', 'archiver', '--action', 'add') in in_place
     assert not any(step[0] == 'message-size-set' for step in in_place)

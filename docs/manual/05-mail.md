@@ -79,6 +79,22 @@ The table shows the time as its age (exact time on hover), the result and SPF, D
 A click on a row opens the details at the side: overview, the path over the servers with the time per hop, the
 authentication results, the DNS evidence and the raw headers. With the right *export*: headers as `.txt` or evidence as JSON.
 
+**Path over the servers** lists the Received lines from the first server to the last: from which server to which, the
+protocol (`ESMTPS` means with TLS), the encryption the server wrote down (TLS version and cipher; *unencrypted* for a hop over
+the internet without TLS, *outdated* below TLS 1.2), the time and the seconds since the hop before (*slow* from 60 seconds,
+*clock wrong* when the time of a server goes back), and under the table the time on the way from the first to the last server.
+The lines marked *this server* were written by eFa-next itself; the lines before them come from the earlier servers or from
+the sender and can be forged. All of it is read from the stored headers on this server; nothing is looked up outside.
+
+![Path over the servers](../images/manual/mail-path.png)
+
+**Mail program** in the overview shows what the sender names in `User-Agent` or `X-Mailer` (Thunderbird, Outlook, Apple Mail,
+Roundcube, mobile apps and others), marked *script* for PHPMailer, PHP `mail()` and the like, often the sign of a hacked web
+site. The sender writes this header himself. *Mails from this server* opens the advanced search for the address of the
+sending server. Country and network come from the local GeoIP files; there are no links to outside services.
+
+![Overview with the mail program](../images/manual/mail-overview.png)
+
 The search is part of the page address after `#` (bookmarks, links for colleagues); that part never reaches the server.
 
 *Check a mail* takes a saved mail (`.eml`, up to 10 MB) and shows the verdict of rspamd; nothing is kept or learned.

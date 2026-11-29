@@ -23,7 +23,7 @@ audit log. Deutsch: [FEATURES.de.md](FEATURES.de.md). How to use them, chapter b
 - **Outbreak filter**: a new wave of the same attachment or text is held back for 15 to 60 minutes, then checked again. Off by default.
 - **Check after delivery**: hashes of delivered mail compared with each feed update; hits reported. Off by default.
 - **Spam traps**: trap addresses teach Bayes and the fuzzy store and score the sending servers. Off by default.
-- **Content rules** (6.0.0.7): replies to own mail, marketing mail, the language of a mail (as rspamd finds it; FastText planned for 6.0.0.8), hidden characters; each off by default, one card. [Spam](manual/06-spam.md)
+- **Content rules** (6.0.0.7): replies to own mail, marketing mail, the language of a mail (rspamd with the FastText language model, 6.0.0.8), hidden characters; each off by default, one card. [Spam](manual/06-spam.md)
 - **Newsletters (graymail)**: detected by their list headers, per user delivered, marked or held. Off by default.
 - **Own spam limits** per user within the limits of the admin. Off by default.
 - **Young domains** score higher; the days as a choice.

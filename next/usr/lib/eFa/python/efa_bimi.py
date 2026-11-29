@@ -344,7 +344,7 @@ def self_test():
     assert check('brand.example', '', results)[0] == 'pass'
     # P7-3: no private, loopback or link-local target, also behind a name; https only.
     for url, answer in (('http://brand.example/x', None), ('https://u:p@brand.example/x', None), ('https://brand.example/x', '127.0.0.1'),
-                        ('https://brand.example/x', '10.1.2.3'), ('https://brand.example/x', '169.254.169.254'), ('https://brand.example/x', 'fd00::1'),
+                        ('https://brand.example/x', '10.0.2.3'), ('https://brand.example/x', '169.254.169.254'), ('https://brand.example/x', 'fd00::1'),
                         ('https://brand.example/x', '::ffff:127.0.0.1'), ('https://brand.example/x', '100.64.0.1')):
         try:
             safe_get(url, resolve=lambda host, port, proto=0, answer=answer: [(0, 0, 0, '', (answer or '192.0.2.1', port))])

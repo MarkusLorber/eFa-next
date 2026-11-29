@@ -73,40 +73,40 @@ class DnsShareNodes(unittest.TestCase):
         self.assertEqual(nodes('mx-9', 'client', {'mx-1'}), ['mx-9'], 'a client takes a node of its master it does not know yet')
 
     def test_each_node_answers_only_its_entries(self):
-        self.add('10.1.0.0/16')
-        self.add('10.2.0.0/16', 'mx-2')
-        self.assertEqual(self.answered(), ['10.1.0.0/16'], 'mx-1 answers the entry for all, not the one of mx-2')
+        self.add('10.0.0.0/16')
+        self.add('172.16.0.0/16', 'mx-2')
+        self.assertEqual(self.answered(), ['10.0.0.0/16'], 'mx-1 answers the entry for all, not the one of mx-2')
         listed = self.e.dns_share_list(None)
         self.assertEqual([entry['nodes'] for entry in listed['entries']], ['all nodes', 'mx-2'])
         self.assertEqual(listed['listens_on'], ['mx-1: 192.0.2.1', 'mx-2: 192.0.2.2', 'mx-3: 192.0.2.3'])
-        self.e.dns_share_edit(types.SimpleNamespace(net='10.2.0.0/16', nodes='mx-1', note=''))
-        self.e.dns_share_edit(types.SimpleNamespace(net='10.1.0.0/16', nodes='mx-3', note=''))
-        self.assertEqual(self.answered(), ['10.2.0.0/16'], 'edit opens the net of this node and closes the one gone')
+        self.e.dns_share_edit(types.SimpleNamespace(net='172.16.0.0/16', nodes='mx-1', note=''))
+        self.e.dns_share_edit(types.SimpleNamespace(net='10.0.0.0/16', nodes='mx-3', note=''))
+        self.assertEqual(self.answered(), ['172.16.0.0/16'], 'edit opens the net of this node and closes the one gone')
         with self.assertRaises(self.e.EfaError):
-            self.e.dns_share_edit(types.SimpleNamespace(net='10.9.0.0/16', nodes='', note=''))
+            self.e.dns_share_edit(types.SimpleNamespace(net='192.168.0.0/24', nodes='', note=''))
 
     def test_an_entry_of_before_is_for_all_and_a_removed_node_is_unknown(self):
         with open(self.e.DNS_SHARE_FILE, 'w') as f:
-            json.dump({'entries': [{'net': '10.1.0.0/16', 'note': ''}, {'net': '10.2.0.0/16', 'note': '', 'nodes': ['mx-4']}], 'secondary': ''}, f)
+            json.dump({'entries': [{'net': '10.0.0.0/16', 'note': ''}, {'net': '172.16.0.0/16', 'note': '', 'nodes': ['mx-4']}], 'secondary': ''}, f)
         self.e.dns_share_apply(None)
-        self.assertEqual(self.answered(), ['10.1.0.0/16'])
+        self.assertEqual(self.answered(), ['10.0.0.0/16'])
         self.assertEqual([entry['nodes'] for entry in self.e.dns_share_list(None)['entries']], ['all nodes', 'mx-4 (unknown)'])
 
     def test_a_client_follows_its_master(self):
         self.role, self.cluster = 'client', ('mx-2', {'mx-1', 'mx-2'}, {'mx-1': '192.0.2.1'})
-        self.e.dns_share_edit(types.SimpleNamespace(net='10.3.0.0/16', nodes='mx-2', note=''))
-        self.assertEqual(self.answered(), ['10.3.0.0/16'], 'an entry of the master this node did not have comes in')
-        self.e.dns_share_del(types.SimpleNamespace(nets='10.4.0.0/16 10.3.0.0/16'))
+        self.e.dns_share_edit(types.SimpleNamespace(net='169.254.0.0/16', nodes='mx-2', note=''))
+        self.assertEqual(self.answered(), ['169.254.0.0/16'], 'an entry of the master this node did not have comes in')
+        self.e.dns_share_del(types.SimpleNamespace(nets='192.168.1.0/24 169.254.0.0/16'))
         self.assertEqual(self.answered(), [], 'a removal of the master never fails on a node without the net')
 
     def test_outside_a_cluster_nothing_changes(self):
         self.role = 'none'
-        listed = self.add('10.1.0.0/16')
+        listed = self.add('10.0.0.0/16')
         self.assertNotIn('nodes', listed['entries'][0])
         self.assertNotIn('cluster_nodes', listed)
         self.assertEqual(listed['listens_on'], ['192.0.2.1'])
         with self.assertRaises(self.e.EfaError):
-            self.add('10.2.0.0/16', 'mx-2')
+            self.add('172.16.0.0/16', 'mx-2')
 
     def test_the_list_goes_to_every_node(self):
         for name in ('dns-share-add', 'dns-share-edit', 'dns-share-del'):

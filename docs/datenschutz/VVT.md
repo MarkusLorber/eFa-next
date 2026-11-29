@@ -36,7 +36,7 @@ Art. 6 Abs. 1 lit. c DSGVO (Aufbewahrungspflichten); bei Beschäftigten zusätzl
 | Verbindungsdaten: Zeit, IP-Adresse des einliefernden Servers, Queue-ID | Mail-Log (MariaDB `maillog`), Postfix-Log | 30 Tage | Mail-Log: Aufbewahrung (`maillog-retention-set`) |
 | Umschlag und Kopfzeilen: Absender, Empfänger, Betreff, Message-ID, From, Reply-To, Return-Path, X-Mailer | Mail-Log | 30 Tage | wie oben; Betreff-Anzeige abschaltbar |
 | Prüfergebnisse: Spam-Wert, Symbole, SPF/DKIM/DMARC/ARC, Viren-/Bedrohungsname, Größe | Mail-Log | 30 Tage | wie oben |
-| alle Kopfzeilen einer Mail (komprimiert) | `mail_headers` | 30 Tage, je Mandant/Domain änderbar | Domain-Einstellungen: Header speichern / Tage |
+| alle Kopfzeilen einer Mail (komprimiert); die Mail-Seite zeigt sie auch zerlegt (Weg über die Server mit IP und TLS je Station, Mailprogramm aus User-Agent/X-Mailer), ohne weitere Speicherung und ohne Abfrage außerhalb (6.0.0.8) | `mail_headers` | 30 Tage, je Mandant/Domain änderbar | Domain-Einstellungen: Header speichern / Tage |
 | Mail-Inhalt in Quarantäne (zurückgehaltene Mails) | Postfix-Hold-Queue bzw. Quarantäne-Speicher | 30 Tage | Quarantäne-Tage |
 | Originale entschärfter Anhänge (CDR) | `/var/lib/efa-cdr` | 30 Tage | CDR an/aus |
 | gemeldete Phishing-Mails (Inhalt) | MariaDB `train_requests` | Inhalt nach 30 Tagen gelöscht | Phishing-Meldungen an/aus |

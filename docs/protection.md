@@ -184,7 +184,7 @@ signed link token, so the page knows it without any other lookup; links written 
 - **Sandbox of the services**: eFa-next confines its own services in their unit files. Since 6.0.0.6 rspamd, clamd, freshclam,
   redis, unbound and nginx get a drop-in too (`/etc/systemd/system/<unit>.d/efa-hardening.conf`): the system read-only except
   the folders the daemon writes (its data and log folders and /run for the sockets), no /home, an own /tmp, read-only kernel
-  tunables and control groups. Nothing in it needs NoNewPrivileges, which blocks the change into their own SELinux domains (in
+  tunables and control groups; since 6.0.0.8 clamd also has no network (PrivateNetwork, it answers only on its socket). Nothing in it needs NoNewPrivileges, which blocks the change into their own SELinux domains (in
   the tests of 6.0.0.5 unbound did not start with it, and the host had no DNS). Postfix and MariaDB stay without. redis runs as its own user and so gets
   the read-only system without the kernel and control group limits, which would bring NoNewPrivileges for it; the check of the
   security minimum before nginx, Postfix and Dovecot start runs outside their sandbox. `efactl
@@ -263,7 +263,7 @@ Off by default.
 
 ## Community fuzzy store (P7)
 
-`efactl community-set --mode on --server fuzzy.example.eu:11335 --key <public key>` (Spam filter, Community fuzzy store) also
+`efactl community-set --mode on --server fuzzy.example.org:11335 --key <public key>` (Spam filter, Community fuzzy store) also
 asks a fuzzy store that the operators run themselves, for example one store for several eFa-next installations in the EU. A hit
 counts as `EFA_FUZZY_COMMUNITY` (5).
 

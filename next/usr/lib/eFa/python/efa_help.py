@@ -1803,7 +1803,7 @@ FIELD = {
         'apply': 'yes applies the change. Empty shows only the preview.',
     },
     'ssh-root-set': {
-        'mode': 'Key only is the safe default: no passwords for root.',
+        'mode': 'Off is the only mode (eFa-next 6.0.0.8): root keeps the console; admins log in with sudo.',
     },
     'subject-display-set': {
         'mode': 'Off hides subjects, which can hold personal data.',

@@ -205,17 +205,11 @@ STEPS = [
      'from here. A public resolver such as 8.8.8.8 is not offered.', 'check': internal_dns_server, 'unless': 'configrecursion', 'now': 'dns2'},
     {'slug': 'webpassword', 'title': 'Web admin password', 'help': 'The password of the main admin of the web interface.',
      'label': 'Password', 'error': 'At least 12 characters.', 'password': True},
-    {'slug': 'cliusername', 'title': 'Console admin', 'help': 'The user for the admin console over SSH; root cannot log in for it.',
+    {'slug': 'cliusername', 'title': 'Console admin', 'help': 'The user for the admin console over SSH, with sudo rights. Root cannot log in '
+                                                                'through SSH (eFa-next 6.0.0.8): log in as this user from now on.',
      'label': 'User name', 'error': 'Small letters, digits, - and _, not root.', 'check': lambda v: CLI_USER_RE.match(v) and v != 'root'},
     {'slug': 'clipassword', 'title': 'Console admin password', 'help': 'The password of the console admin.',
      'label': 'Password', 'error': 'At least 12 characters.', 'password': True},
-    {'slug': 'rootssh', 'title': 'Root login through SSH',
-     'help': 'Off or with an SSH key only is recommended. Off also stops the SSH keys of root: then only the console admin of the '
-             'steps before (sudo, password) can log in over SSH, so check that login before you close this session. Shown is what '
-             'is in effect now; it stays like that unless you choose another value.',
-     'label': 'Root login through SSH', 'error': 'Choose off, with an SSH key only, or on.', 'choices': lambda: ['off', 'key-only', 'on'],
-     'shown': lambda value: {'off': tr('Off'), 'key-only': tr('With an SSH key only'), 'on': tr('On, also with a password')}.get(value, value),
-     'now': 'rootssh'},
     {'slug': 'configvirtual', 'title': 'Hypervisor tools', 'help': 'The guest tools of the hypervisor this server runs on, if it is a virtual machine.',
      'label': 'Install the hypervisor tools?', 'error': 'Choose yes or no.', 'yesno': True, 'now': 'virtual'},
     {'slug': 'configutc', 'title': 'Hardware clock', 'help': 'Whether the clock of the hardware runs on UTC (recommended; Windows on the same machine uses local time).',
@@ -353,14 +347,6 @@ def system_now():
             found['ntpservers'] = ', '.join(line.split()[1] for line in f if line.split()[:1] in (['server'], ['pool']) and len(line.split()) > 1)
     except OSError:
         pass
-    try:
-        # What sshd takes now; the wizard cannot run sshd -T itself, efa-apply answers through its sudo rule.
-        done = subprocess.run(EFA_TIME_SYNC + ['--root-ssh-status'], capture_output=True, text=True, timeout=30)
-        line = next((line.split() for line in done.stdout.splitlines() if line.startswith('ROOTSSH ')), [])
-        if line[1:2] and line[1] in ('off', 'key-only', 'on'):
-            found['rootssh'] = line[1]
-    except (OSError, subprocess.SubprocessError):
-        pass
     answers['system'] = found
     return found
 BY_SLUG = {step['slug']: step for step in STEPS}
@@ -369,7 +355,7 @@ GROUPS = [('Server', ('hostname', 'domainname', 'email')),
           ('Network', ('interface', 'configipv4', 'ipv4address', 'ipv4netmask', 'ipv4gateway', 'ipv6dns', 'configipv6', 'ipv6address',
                        'ipv6prefix', 'ipv6gateway')),
           ('DNS', ('configrecursion', 'dns1', 'dns2')),
-          ('Admins', ('webpassword', 'cliusername', 'clipassword', 'rootssh')),
+          ('Admins', ('webpassword', 'cliusername', 'clipassword')),
           ('System', ('configvirtual', 'configutc', 'timezone', 'ntpservers')),
           ('Mail server', ('mailserver', 'mailserverdns')),
           ("Let's Encrypt", ('letsencrypt', 'leemail', 'leagree'))]
@@ -1084,7 +1070,7 @@ def commit_answers():
              'IPV6GATEWAY': a['ipv6gateway'] if static6 else '', 'RECURSION': yes_no(a['configrecursion']),
              'DNSIP1': '' if recursion else a.get('dns1', ''), 'DNSIP2': '' if recursion else a.get('dns2', ''),
              'WEBADMINPASSWORD': a['webpassword'], 'CLIUSERNAME': a['cliusername'], 'CLIPASSWORD': a['clipassword'],
-             'ROOTSSH': a.get('rootssh', ''),
+             'ROOTSSH': 'off',
              'VMTOOLS': yes_no(a['configvirtual']), 'ISUTC': yes_no(a['configutc']), 'TZONE': a['timezone'],
              'MAILSERVER': a['mailserver']}
     if a.get('mailserverunresolved') == 'yes':
@@ -1303,11 +1289,11 @@ def self_test():
     answers.clear()
     answers.update(hostname='mx1', domainname='example.org', email='a@example.org', interface='eth0', configipv4='no', ipv6dns='no',
                    configipv6='no', configrecursion='yes', webpassword='web-password-1', cliusername='efaadmin',
-                   clipassword='cli-password-1', rootssh='on', configvirtual='no', configutc='yes', timezone='UTC', ntpservers='192.0.2.123',
+                   clipassword='cli-password-1', configvirtual='no', configutc='yes', timezone='UTC', ntpservers='192.0.2.123',
                    mailserver='10.0.0.5')
     lines = commit_answers().splitlines()
-    # S30: the choice of root login goes to efa-apply as given; a fresh install keeps on unless the admin picks another value.
-    assert 'ROOTSSH:on' in lines
+    # 6.0.0.8: a fresh install has no root login through SSH, there is no choice for it.
+    assert 'ROOTSSH:off' in lines and 'rootssh' not in BY_SLUG
     assert 'RECURSION:YES' in lines and 'IPV4ADDRESS:' in lines and 'WEBADMINPASSWORD:web-password-1' in lines and 'ISUTC:YES' in lines
     assert not [line for line in lines if line.startswith('MAILSERVERDNS')]
     answers.update(mailserver='mail.corp.example', mailserverunresolved='yes', mailserverdns='10.0.0.53')
@@ -1494,7 +1480,7 @@ def self_test():
     values = {'hostname': 'mx1', 'domainname': 'example.org', 'email': 'a@example.org', 'interface': 'eth0', 'configipv4': 'yes',
               'ipv4address': '192.0.2.10', 'ipv4netmask': '255.255.255.0', 'ipv4gateway': '192.0.2.1', 'ipv6dns': 'no', 'configipv6': 'no',
               'configrecursion': 'no', 'dns1': '192.0.2.53', 'dns2': '192.0.2.54', 'webpassword': long_enough, 'cliusername': 'efaadmin',
-              'clipassword': long_enough, 'rootssh': 'on', 'configvirtual': 'no', 'configutc': 'yes', 'timezone': 'UTC', 'ntpservers': '192.0.2.123',
+              'clipassword': long_enough, 'configvirtual': 'no', 'configutc': 'yes', 'timezone': 'UTC', 'ntpservers': '192.0.2.123',
               'mailserver': '192.0.2.25'}
     BY_SLUG['interface']['choices'] = lambda: ['eth0']
     BY_SLUG['timezone']['choices'] = lambda: ['Europe/Vienna', 'UTC']

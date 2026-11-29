@@ -14,7 +14,7 @@ Auditoren ist jederzeit möglich, mit den Mitteln unten.
 
 | Status | Bedeutung |
 | --- | --- |
-| abgedeckt (covered) | eFa-next erfüllt seinen Teil der Anforderung, mit Nachweis. |
+| abgedeckt (covered) | eFa-next leistet seinen Teil der Anforderung, mit Nachweis. |
 | teilweise (partial) | eFa-next deckt einen Teil ab oder nur mit einer Einstellung oder einem Schritt des Betreibers; die Grenzen sagen, was fehlt. |
 | nicht abgedeckt (not covered) | eFa-next leistet es nicht (zum Beispiel FIPS-140-Modus, Login-Banner, BAA-Vorlage). |
 | außerhalb des Umfangs (out of scope) | Eine Anforderung an die Organisation (Richtlinien, Personal, physische Sicherheit), nicht an ein Mail-Gateway. |

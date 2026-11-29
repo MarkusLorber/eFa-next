@@ -69,8 +69,8 @@ class ApplyTests(RootTestCase):
         self.assertIn("forward-addr: 192.0.2.53", self.read("etc/unbound/efa-forward.conf"))
         self.assertIn("nameserver 127.0.0.1", self.read("etc/resolv.conf"))
         self.assertIn("protocols =\n", self.read("etc/dovecot/local.conf"))
-        # S30: no ROOTSSH in the answers: root login through SSH stays as it is.
-        self.assertFalse(any(call[1:2] == ["ssh-root-set"] for call in self.runner.calls if call[0] == "efactl"))
+        # 6.0.0.8: no ROOTSSH in the answers (an unattended install): root login through SSH goes off all the same.
+        self.assertIn(["efactl", "ssh-root-set", "--mode=off", "--confirm=yes"], self.runner.calls)
         self.assertFalse(os.path.exists(self.path("etc/ssh/ssh_host_ed25519_key")))
         self.assertTrue(os.path.exists(self.path("var/lib/eFa/setup-reboot")))
         self.assertTrue(os.path.exists(self.path("var/lib/eFa/firstboot-pending")))
@@ -91,12 +91,15 @@ class ApplyTests(RootTestCase):
         self.assertTrue(any("efa-qr.service" in call for call in enabled), enabled)
         self.assertFalse(any("efa-pyzor.service" in call for call in enabled), enabled)
 
-    def test_root_ssh_only_by_choice(self):
-        code, out = self.apply(["--passwords"], answer_text({"ROOTSSH": "key-only"}))
-        self.assertEqual(code, 0, out + self.all_logs())
-        self.assertIn(["efactl", "ssh-root-set", "--mode=key-only", "--confirm=yes"], self.runner.calls)
-        code, out = self.apply(["--passwords"], answer_text({"ROOTSSH": "maybe"}))
-        self.assertNotEqual(code, 0)
+    def test_root_ssh_always_off(self):
+        """6.0.0.8: every install switches root login through SSH off; on and key-only are no longer taken."""
+        for answer in ({"ROOTSSH": "off"}, {}):
+            code, out = self.apply(["--passwords"], answer_text(answer))
+            self.assertEqual(code, 0, out + self.all_logs())
+            self.assertIn(["efactl", "ssh-root-set", "--mode=off", "--confirm=yes"], self.runner.calls)
+        for answer in ("key-only", "on", "maybe"):
+            code, out = self.apply(["--passwords"], answer_text({"ROOTSSH": answer}))
+            self.assertNotEqual(code, 0, answer)
 
     def test_root_ssh_status(self):
         self.runner.sshd_t = "permitrootlogin yes\n"

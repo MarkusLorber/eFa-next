@@ -81,6 +81,7 @@ Five wrong logins from one address lock that address out for five minutes. Forgo
 - **MailWatch users are not carried over**: eFa-next has one web admin plus its own users. Make the users again on the page
   Users & access, Users, or with `sudo efactl user-set --username <name> --action set --role <role>`.
 - **System accounts and SSH** stay as they were on the eFa 5 host: the migration does not run the setup wizard, so it makes no
-  console user and does not change the root login.
+  console user. Root login through SSH is switched off after the next package change once another admin with full sudo rights
+  has logged in through SSH at least once; until then it stays on and the dashboard is red.
 
 More: [Migrate from eFa 5](migration.md).

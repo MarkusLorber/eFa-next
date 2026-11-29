@@ -97,7 +97,7 @@ def main():
 def self_test():
     # Documentation ranges count as private in Python, so public examples here.
     assert client_ip('9.9.9.9') == '9.9.9.9' and client_ip('[2620:fe::fe]') == '2620:fe::fe'
-    assert client_ip('127.0.0.1') == '' and client_ip('10.1.2.3') == '' and client_ip('unknown') == ''
+    assert client_ip('127.0.0.1') == '' and client_ip('10.0.2.3') == '' and client_ip('unknown') == ''
     # F1: the shared fuzzy store is taught through the queue of efa-cluster, never by rspamc over UDP.
     calls = []
     teach_shared(b'spam', calls.extend)

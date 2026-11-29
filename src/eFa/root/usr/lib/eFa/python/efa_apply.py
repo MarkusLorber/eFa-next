@@ -114,7 +114,7 @@ def _check_value(key, value):
     elif key == "CLIUSERNAME":
         ok = bool(c.USER_RE.match(value)) and value != "root"
     elif key == "ROOTSSH":
-        ok = value in ("", "off", "key-only", "on")
+        ok = value in ("", "off")
     if not ok:
         raise InputError("invalid value for %s" % key)
     return value
@@ -431,13 +431,12 @@ class Steps:
             self.pl.set_password("root", root_pw)
         if cli_pw:
             self.pl.set_password(user, cli_pw)
-        # S30: root login through SSH changes only by the choice of the wizard (ROOTSSH), through the switch of efactl (which
-        # refuses off without another admin and writes the audit); without it, as in an unattended install, it stays as it is.
-        mode = self.cfg.get("ROOTSSH", "").strip().lower()
-        if mode:
-            if mode not in ROOT_SSH_MODES:
-                raise InputError("ROOTSSH: off, key-only or on")
-            c.run([c.which("efactl"), "ssh-root-set", "--mode=" + mode, "--confirm=yes"])
+        # 6.0.0.8: no root login through SSH, also in an unattended install. The switch of efactl writes the audit and refuses
+        # off while no other admin (the console admin above: sudo, password) can log in through SSH: then root stays on, the
+        # dashboard is red, and the check after the next package change switches it off once such an admin exists.
+        res = c.run([c.which("efactl"), "ssh-root-set", "--mode=off", "--confirm=yes"], check=False)
+        if res.returncode != 0:
+            print("efa-apply: root login through SSH stays on for now: %s" % ((res.stderr or res.stdout or "").strip()[-200:]), file=sys.stderr)
 
     # -- self-signed web certificate
     def cert(self):
@@ -568,7 +567,6 @@ def ntp_server_list(text):
     return servers
 
 
-ROOT_SSH_MODES = ("off", "key-only", "on")
 ROOT_SSH_SHOWN = {"no": "off", "prohibit-password": "key-only", "without-password": "key-only", "yes": "on"}
 
 

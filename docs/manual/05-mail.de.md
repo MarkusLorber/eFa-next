@@ -83,6 +83,23 @@ Die Tabelle zeigt die Zeit als Alter (genaue Zeit beim Darüberfahren), das Erge
 die Queue-ID. Ein Klick auf eine Zeile öffnet die Details seitlich: Überblick, der Weg über die Server mit der Zeit je Station,
 die Ergebnisse der Prüfungen, die DNS-Belege und die rohen Header. Mit dem Recht *export*: Header als `.txt` oder Belege als JSON.
 
+**Weg über die Server** listet die Received-Zeilen vom ersten bis zum letzten Server: von welchem Server zu welchem, das
+Protokoll (`ESMTPS` heißt mit TLS), die Verschlüsselung, die der Server eingetragen hat (TLS-Version und Cipher;
+*unverschlüsselt* für eine Station über das Internet ohne TLS, *veraltet* unter TLS 1.2), die Zeit und die Sekunden seit der
+Station davor (*langsam* ab 60 Sekunden, *Uhr falsch*, wenn die Zeit eines Servers zurückgeht), und unter der Tabelle die Zeit
+unterwegs vom ersten bis zum letzten Server. Die mit *dieser Server* markierten Zeilen hat eFa-next selbst geschrieben; die
+Zeilen davor stammen von den früheren Servern oder vom Absender und können gefälscht sein. Alles wird aus den gespeicherten
+Headern auf diesem Server gelesen; nichts wird außerhalb nachgeschlagen.
+
+![Weg über die Server](../images/manual/mail-path.de.png)
+
+**Mailprogramm** im Überblick zeigt, was der Absender in `User-Agent` oder `X-Mailer` angibt (Thunderbird, Outlook, Apple Mail,
+Roundcube, mobile Apps und andere), mit *Skript* markiert für PHPMailer, PHP `mail()` und Ähnliches, oft das Zeichen einer
+gehackten Website. Diesen Header schreibt der Absender selbst. *Mails von diesem Server* öffnet die erweiterte Suche nach der
+Adresse des einliefernden Servers. Land und Netz kommen aus den lokalen GeoIP-Dateien; es gibt keine Links zu fremden Diensten.
+
+![Überblick mit dem Mailprogramm](../images/manual/mail-overview.de.png)
+
 Die Suche steht in der Adresse der Seite nach `#` (Lesezeichen, Links für Kollegen); dieser Teil erreicht nie den Server.
 
 *Mail prüfen* nimmt eine gespeicherte Mail (`.eml`, bis 10 MB) und zeigt das Urteil von rspamd; nichts wird aufbewahrt oder

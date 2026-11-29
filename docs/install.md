@@ -117,9 +117,8 @@ system. It never stops or removes them.
    that is not public, without the data, or if Let's Encrypt fails, the self-signed certificate stays and the rest is set.
    After a failure eFa-next asks Let's Encrypt again only after an hour or with `force=yes` (rate limits).
 
-   After the console admin the wizard asks for **root login through SSH** (off, with an SSH key only, on), prefilled with what
-   sshd takes now. Off or key-only is recommended; off also stops the SSH keys of root, so only the console admin logs in over SSH
-   then. The value changes only when you pick another one; an unattended install keeps it unless its answers name `ROOTSSH`.
+   **Root login through SSH** is off after the setup (eFa-next 6.0.0.8), also for the SSH keys of root and in an unattended
+   install: from then on the console admin logs in over SSH. Check that login before you close the root session.
 
    With an EU link the EU rules apply hard (only services in the EU, no typed exception). Without one the wizard asks for a tick
    and the typed phrase `at my own risk` (German: `auf eigenes Risiko`). Each confirmation is kept with the time and the
@@ -205,8 +204,8 @@ as packages.)
 | Console and SSH | the console, or `ssh <console user>@<host name>` | the console user of the wizard; then `sudo efactl menu` for the text menu |
 
 Root login over SSH is off after the wizard (`/etc/ssh/sshd_config.d/00-efa-root.conf`: `PermitRootLogin no`): log in as the
-console user and use `sudo`. Best with an SSH key (`ssh-copy-id <console user>@<host name>`). To allow root with an SSH key
-only: `sudo efactl ssh-root-set --mode key-only --confirm yes` (`--mode on` for passwords too, `--mode off` back).
+console user and use `sudo`. Best with an SSH key (`ssh-copy-id <console user>@<host name>`). Root keeps the console; root
+login through SSH cannot be switched on again.
 
 Five wrong logins from one address lock that address out of the web interface for five minutes. Some changes ask for your
 password once more ("Your password, to confirm").

@@ -727,7 +727,7 @@ def self_test():
                                    ('smtpd_sender_restrictions', 'hash:/etc/postfix/sender_access')], lost_maps(old, new)
     files = {'etc/MailScanner/rules/content.scanning.rules': 'From:\t127.0.0.1\tno\nFrom:\tpartner@x.example\tno\nFromOrTo:\tdefault\tyes\n',
              'etc/MailScanner/rules/password.rules': 'From: 127.0.0.1 yes\nFrom: *@bank.example yes\nFromOrTo: default no\n',
-             'etc/MailScanner/rules/spam.whitelist.rules': '# list\nFrom: friend@y.example yes\nFrom: 10.1.2.3 yes\nTo: me@own.example yes\n',
+             'etc/MailScanner/rules/spam.whitelist.rules': '# list\nFrom: friend@y.example yes\nFrom: 10.0.2.3 yes\nTo: me@own.example yes\n',
              'etc/MailScanner/rules/spam.blacklist.rules': 'From: *@spam.example yes\nFrom: /regex/ yes\n',
              'etc/MailScanner/rules/sig.text.rules': 'From: *@own.example /etc/MailScanner/reports/sig.txt\n',
              'etc/MailScanner/rules/max.message.size.rules': 'FromOrTo: default 0\nTo: big@own.example 50000000\n',

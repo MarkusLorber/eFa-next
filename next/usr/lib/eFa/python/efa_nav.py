@@ -269,8 +269,8 @@ NAV = [
          'notes': {'admin-idle-set': 'Admin sessions end after this many idle minutes; PCI DSS 8.2.8 and NIST SP 800-53 AC-11 ask for 15 at most. Shorter needs nothing more, longer needs your password again and, while four eyes is on, a second admin. The user portal stays at 60 minutes.',
                    'login-lockout-set': 'Counts the failed logins of the web interface, the user portal, the API and port 587 per address. '
                                         'Relay networks, the firewall allowlist and cluster nodes are never banned.',
-                   'ssh-root-set': 'Off also stops the SSH keys of root: only other users can log in then, with sudo. Key-only keeps root keys and stops '
-                                   'passwords. Off refuses unless another user has full sudo rights and an SSH key or a password login. '
+                   'ssh-root-set': 'Root cannot log in through SSH (eFa-next 6.0.0.8), not with an SSH key either: only other users log in, with sudo. '
+                                   'Off refuses unless another user has full sudo rights and an SSH key or a password login. '
                                    'Log in as that user first, in a second session.',
                    'admin-email-set': 'To change the web password, on the console: efactl admin-password',
                    'rspamd-sso-set': 'Off: /rspamd/ is not reachable. Read only: the main admin can look for 15 minutes to 4 hours, then it closes '
@@ -562,7 +562,8 @@ FORM_SOURCE = {
     'spam-scores-set': ('settings', {'greylist': 'spam_scores.greylist', 'mark': 'spam_scores.rewrite_subject', 'reject': 'spam_scores.reject'}),
     'spool-set': ('spool-status', {'maximal_queue_lifetime': 'maximal_queue_lifetime', 'bounce_queue_lifetime': 'bounce_queue_lifetime',
                                    'initial_destination_concurrency': 'initial_destination_concurrency'}),
-    'ssh-root-set': ('ssh-root-status', {'mode': 'mode'}),
+    # 6.0.0.8: off is the only choice, an action; what sshd takes now is on the status card.
+    'ssh-root-set': ('ssh-root-status', {'mode': None}),
     'flow-set': ('flow-status', {'theme': 'theme', 'animation': 'animation'}),
     'admin-idle-set': ('admin-idle-status', {'minutes': 'minutes'}),
     'login-banner-set': ('login-banner-status', {'text': 'text', 'ssh': 'ssh'}),

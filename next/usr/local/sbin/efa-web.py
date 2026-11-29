@@ -196,7 +196,7 @@ HIDDEN_CARDS = {'notice-ack', 'totp-email-send', 'clam-source-set', 'clam-securi
 DANGER = {'gdpr-delete', 'dkim-remove', 'reboot', 'halt', 'restore', 'release-upgrade', 'update-rollback', 'quarantine-delete', 'quarantine-purge', 'maillog-purge'}
 
 BLOCK = '{% block %}{% endblock %}'
-PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><title>eFa-next: open source mail server protection</title>
+PAGE = """<!doctype html><html lang="{{ ui_lang() }}"><head><meta charset="utf-8"><title>eFa-next: open source mail server protection</title>
 <meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="{{ url_for('favicon') }}" type="image/svg+xml">
 <style>
 """ + efa_style.TOKENS + """*{box-sizing:border-box}
@@ -1622,15 +1622,32 @@ MAIL_PAGE = PAGE.replace(BLOCK, """{%- macro mail_download(href, label) -%}{% if
 <input type="hidden" name="reason" value="{{ reason }}"><button>{{ label }}</button></form>{% else %}<a class="btn" href="{{ href }}">{{ label }}</a>{% endif %}{%- endmacro -%}
 <script src="{{ url_for('copy_js') }}"></script><main><p class="mback"><a class="btn s" href="{{ back }}">{{ _('Back') }}</a></p>
 <h1>Mail {{ view.mail.id }}</h1><p class="sub">{{ view.mail.ts }} · {{ view.mail.sender }} → {{ view.mail.rcpt }}</p>
-<div class="card"><h2>{{ _('Overview') }}</h2><table>{% for key, label in (('subject', 'Subject'), ('action', 'Result'), ('score', 'Score'), ('spf', 'SPF'), ('dkim', 'DKIM'), ('dmarc', 'DMARC'), ('ip', 'Client IP'),
-                      ('qid', 'Queue ID'), ('message_id', 'Message-ID'), ('header_from', 'From header'), ('reply_to', 'Reply-To'), ('return_path', 'Return-Path'), ('x_mailer', 'X-Mailer')) %}
-<tr><td>{{ label }}</td><td>{{ view.mail[key] if view.mail[key] is not none else '' }}</td></tr>{% endfor %}
-{% if view.mail.origin %}<tr><td>{{ _('Origin') }}</td><td>{{ view.mail.origin }}</td></tr>{% endif %}</table></div>
+<div class="card"><h2>{{ _('Overview') }}</h2><table>{% for key, label in (('subject', _('Subject')), ('action', _('Result')), ('score', _('Score')), ('spf', _('SPF')), ('dkim', _('DKIM')), ('dmarc', _('DMARC')), ('ip', _('Client IP')),
+                      ('qid', _('Queue ID')), ('message_id', _('Message-ID')), ('header_from', _('From header')), ('reply_to', _('Reply-To')), ('return_path', _('Return-Path')), ('x_mailer', _('X-Mailer'))) %}
+<tr><td>{{ label }}</td><td>{% if key == 'action' and view.mail.action %}{{ {'no action': _('no action'), 'add header': _('header added'), 'rewrite subject': _('subject rewritten'), 'greylist': _('greylisted'), 'soft reject': _('deferred'), 'reject': _('rejected'), 'virus': _('virus')}.get(view.mail.action, view.mail.action) }}{% else %}{{ view.mail[key] if view.mail[key] is not none else '' }}{% endif %}</td></tr>{% endfor %}
+{% if view.client %}<tr><td>{{ _('Mail program') }}</td><td>{% if view.client.name %}<b>{{ view.client.name }}</b>{% if view.client.version %} {{ view.client.version }}{% endif %}{% else %}{{ view.client.value }}{% endif %}
+{%- if view.client.kind == 'script' %} <span class="pill w">{{ _('script') }}</span>{% elif view.client.kind == 'bulk' %} <span class="pill">{{ _('mass mailer') }}</span>{% elif view.client.kind in ('mobile', 'webmail') %} <span class="pill">{{ {'mobile': _('mobile'), 'webmail': _('webmail')}[view.client.kind] }}</span>{% endif %}
+<br><small class="h">{{ _('As the sender names it in {}; the sender can write anything there.').format(view.client.source) }}</small></td></tr>{% endif %}
+{% if view.mail.origin %}<tr><td>{{ _('Origin') }}</td><td>{{ view.mail.origin }}{% if can_search and view.mail.ip %}
+<form method="post" action="{{ url_for('advanced_search') }}" class="inline" target="efa-advanced-search"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="ip" value="{{ view.mail.ip }}">
+<button class="s">{{ _('Mails from this server') }}</button></form>{% endif %}</td></tr>{% endif %}</table></div>
 <details class="section" open><summary>{{ _('Why this result') }}</summary><div class="card">{% if view.verdict %}<table class="data"><tr><th>Check</th><th>Score</th><th>Meaning</th></tr>
 {% for item in view.verdict %}<tr><td>{{ item.symbol }}</td><td>{{ item.score }}</td><td>{{ (item.text_de if lang == 'de' and item.text_de else item.text) or '' }}</td></tr>{% endfor %}</table>
 {% else %}<p class="h">No checks stored for this mail: mail before this version has none.</p>{% endif %}</div></details>
-<details class="section" open><summary>{{ _('Path over the servers') }}</summary><div class="card">{% if view.received %}{% set geo = view.received|selectattr('origin')|list %}<table class="data"><tr><th>Hop</th><th>Time</th><th>Seconds</th>{% if geo %}<th>{{ _('Origin') }}</th>{% endif %}</tr>
-{% for hop in view.received %}<tr><td>{{ hop.hop }}</td><td>{{ hop.time }}</td><td>{{ hop.seconds if hop.seconds is not none else '' }}</td>{% if geo %}<td>{{ hop.origin or '' }}</td>{% endif %}</tr>{% endfor %}</table>
+<details class="section" open><summary>{{ _('Path over the servers') }}</summary><div class="card">{% if view.received %}{% set geo = view.received|selectattr('origin')|list %}
+{#- HA-1/HA-2 (6.0.0.8): from the oldest line to the newest; this server's lines marked, the encryption each server wrote. -#}
+<div class="tablewrap"><table class="data hops"><tr><th>#</th><th>{{ _('From') }} &rarr; {{ _('By') }}</th><th>{{ _('Protocol') }}</th><th>{{ _('Encryption') }}</th><th>{{ _('Time') }}</th><th>{{ _('Seconds') }}</th>{% if geo %}<th>{{ _('Origin') }}</th>{% endif %}</tr>
+{% for hop in view.received %}<tr title="{{ hop.hop }}"><td>{{ loop.index }}</td>
+<td>{% if hop.from is defined %}<span class="mono">{{ hop.from or '?' }}</span>{% if hop.ip %} <span class="mono h">[{{ hop.ip }}]</span>{% endif %} &rarr; <span class="mono">{{ hop.by or '?' }}</span>{% if hop.own %} <span class="pill g">{{ _('this server') }}</span>{% endif %}{% else %}{{ hop.hop }}{% endif %}</td>
+<td class="mono">{{ hop.protocol or '' }}</td>
+<td>{% if hop.security == 'tls' %}<span class="pill g">{{ hop.tls.version or 'TLS' }}</span>{% if hop.tls.cipher %} <small class="mono">{{ hop.tls.cipher }}</small>{% endif %}
+{%- elif hop.security == 'weak' %}<span class="pill w">{{ hop.tls.version }} &middot; {{ _('outdated') }}</span>{% if hop.tls.cipher %} <small class="mono">{{ hop.tls.cipher }}</small>{% endif %}
+{%- elif hop.security == 'plain' %}<span class="pill w">{{ _('unencrypted') }}</span>{% elif hop.security == 'internal' %}<span class="h">{{ _('internal') }}</span>{% endif %}</td>
+<td class="nw">{{ hop.time }}</td><td class="nw">{{ ('+' ~ hop.seconds ~ ' s') if hop.seconds is not none and hop.seconds >= 0 else (hop.seconds ~ ' s' if hop.seconds is not none else '') }}
+{%- set flags = hop.flags or [] %}{% if 'slow' in flags %} <span class="pill w">{{ _('slow') }}</span>{% endif %}{% if 'clock' in flags %} <span class="pill w">{{ _('clock wrong') }}</span>{% endif %}</td>
+{% if geo %}<td>{{ hop.origin or '' }}</td>{% endif %}</tr>{% endfor %}</table></div>
+{% if view.transit is defined and view.transit is not none %}<p>{{ _('Time on the way, first to last server:') }} <b>{% if view.transit >= 120 %}{{ view.transit // 60 }} min {{ view.transit % 60 }} s{% else %}{{ view.transit }} s{% endif %}</b></p>{% endif %}
+<p class="h">{{ _('The lines marked "this server" were written here. The lines before them come from the earlier servers or from the sender, and can be forged.') }}</p>
 {% if view.geo_credit %}<p class="h">{{ view.geo_credit }}</p>{% endif %}
 {% else %}<p class="h">{{ view.headers_note or 'No Received lines.' }}</p>{% endif %}</div></details>
 <details class="section" open><summary>{{ _('Checks: authentication, ARC, DKIM') }}</summary><div class="card">{% for item in view.checks %}<p><b>{{ item.name }}</b>: {{ item.value }}</p>
@@ -5333,7 +5350,7 @@ def mail_page(mail_id):
     can_download = ok and bool(view.get('headers')) and efactl('whoami')[1].get('permissions', {}).get('export') is not None
     lang = reader_language()
     return render_template_string(MAIL_PAGE, view=view, back=url_for('show_page', slug='log'), can_download=can_download, lang=lang, mailpage=True,
-                                  reason=reason, csrf=csrf_token())
+                                  reason=reason, csrf=csrf_token(), can_search=ok and 'message-search' in commands)
 
 
 def mail_reason_args():
@@ -6870,9 +6887,8 @@ def self_test():
             'rotation-status': {'title': 'Rotation: status', 'args': [], 'writes': False},
             'ssh-root-status': {'title': 'Root login through SSH', 'args': [], 'writes': False},
             'ssh-root-set': {'title': 'Root login through SSH: switch', 'writes': True,
-                             'args': [{'name': 'mode', 'label': 'Root login', 'required': True, 'preselect': 'key-only',
-                                       'choices': [{'value': 'key-only', 'text': 'With an SSH key only'}, {'value': 'on', 'text': 'With a password or a key'},
-                                                   {'value': 'off', 'text': 'Off'}]},
+                             'args': [{'name': 'mode', 'label': 'Root login', 'required': True, 'preselect': 'off',
+                                       'choices': [{'value': 'off', 'text': 'Off'}]},
                                       {'name': 'confirm', 'label': 'Type yes to confirm', 'required': True, 'kind': 'confirm'}]},
             'rbl-show': {'title': 'Blocklists', 'args': [], 'writes': False},
             'rbl-set': {'title': 'Blocklists: set', 'writes': True, 'args': [{'name': key, 'label': key} for key in ('id', 'mode', 'score', 'key')]
@@ -7486,8 +7502,9 @@ def self_test():
     security = client.get('/p/sec', **https).get_data(as_text=True)
     assert 'Root can log in through SSH' in security and 'efaadmin' in security and '<th>bob</th><td>no full sudo rights</td>' in security
     # The pulldown shows what sshd takes now, not its first choice, and says so; the confirmation stays empty.
-    assert '<option value="on" selected>' in security and '<option value="key-only" selected>' not in security, 'prefilled from the status'
-    assert 'Current: With a password or a key' in security and 'id="ssh-root-set-confirm" name="confirm" value="yes" required>' in security
+    # 6.0.0.8: off is the only choice left; the current value (on) is still said.
+    assert '<option value="on"' not in security and '<option value="key-only"' not in security and '<option value="off"' in security
+    assert 'id="ssh-root-set-confirm" name="confirm" value="yes" required>' in security
     outputs['message-search'] = {'csv': 'ts,qid\n', 'rows': 0}
     download = client.post('/run/message-search', data={'csrf': 'token', 'format': 'csv'}, **https)
     assert download.mimetype == 'text/csv' and 'attachment' in download.headers['Content-Disposition']
@@ -8150,7 +8167,12 @@ def self_test():
     outputs['whoami'] = {'permissions': {'export': 'global'}}
     detail = client.get('/mail/7', **https).get_data(as_text=True)
     assert 'Why this result' in detail and 'Message probably spam &lt;x&gt;' in detail
-    assert 'Bayes: Spam.' in client.get('/mail/7', headers={'Accept-Language': 'de-AT,de;q=0.9'}, **https).get_data(as_text=True)
+    detail_de = client.get('/mail/7', headers={'Accept-Language': 'de-AT,de;q=0.9'}, **https).get_data(as_text=True)
+    assert 'Bayes: Spam.' in detail_de
+    # The overview in the language of the reader, the rspamd result too, and the page says which language it is in (WCAG 3.1.1).
+    assert '<html lang="de">' in detail_de and '<td>Betreff</td>' in detail_de and '<td>Client-IP</td>' in detail_de, detail_de[:400]
+    assert '<td>keine Aktion</td>' in detail_de and '<td>Absender-Header (From)</td>' in detail_de and '>Subject<' not in detail_de
+    assert '<html lang="en">' in detail and '<td>no action</td>' in detail and '<td>Client IP</td>' in detail
     assert '&lt;script&gt;x&lt;/script&gt;' in detail and '<script>x' not in detail and '&lt;b&gt;hi' in detail and '/mail/7/headers.txt' in detail
     outputs['whoami'] = {'permissions': {}}
     assert '/mail/7/headers.txt' not in client.get('/mail/7', **https).get_data(as_text=True)
@@ -8161,6 +8183,27 @@ def self_test():
                             'received': [{'hop': 'from a [81.200.1.2] by b', 'time': 't', 'seconds': 3, 'origin': 'AT AS8447'}, {'hop': 'from b by c', 'time': 't', 'seconds': 1}]}
     geo_detail = client.get('/mail/7', **https).get_data(as_text=True)
     assert '<th>Origin</th>' in geo_detail and '<td>AT AS8447</td>' in geo_detail and 'AT AS8447 &lt;A1&gt;' in geo_detail and 'IP geolocation by DB-IP' in geo_detail
+    # HA-1..HA-3 (6.0.0.8): the hops taken apart with their encryption, this server's line marked, the time on the way, the
+    # mail program with its kind; every value escaped, the full line only as a title.
+    hop = {'hop': 'from a <x> [81.200.1.2]', 'from': 'a<x>', 'by': 'b', 'ip': '81.200.1.2', 'protocol': 'ESMTP', 'time': 't', 'flags': ['slow']}
+    outputs['mail-show'] = {**outputs['mail-show'], 'mail': {**outputs['mail-show']['mail'], 'ip': '81.200.1.2'}, 'transit': 250,
+                            'client': {'name': 'PHPMailer', 'version': '6.9.1', 'kind': 'script', 'source': 'X-Mailer', 'value': 'PHPMailer 6.9.1'},
+                            'received': [{**hop, 'seconds': None, 'tls': None, 'security': 'plain', 'own': False, 'origin': 'AT AS8447'},
+                                         {**hop, 'from': 'b', 'by': 'mx.example', 'protocol': 'ESMTPS', 'seconds': 90, 'own': True, 'security': 'tls',
+                                          'tls': {'version': 'TLS 1.3', 'cipher': 'TLS_AES_256_GCM_SHA384', 'weak': False}},
+                                         {**hop, 'seconds': -5, 'flags': ['clock'], 'security': 'weak', 'own': True, 'tls': {'version': 'TLS 1.0', 'cipher': 'X', 'weak': True}}]}
+    had_search = outputs['schema'].get('message-search')
+    outputs['schema']['message-search'] = {'title': 'Message search', 'writes': False, 'args': []}
+    hops = client.get('/mail/7', **https).get_data(as_text=True)
+    assert 'title="from a &lt;x&gt; [81.200.1.2]"' in hops and 'a&lt;x&gt;' in hops and '<x>' not in hops, 'header text escaped, also in the title'
+    assert '>unencrypted</span>' in hops and '>TLS 1.3</span> <small class="mono">TLS_AES_256_GCM_SHA384</small>' in hops and 'TLS 1.0 &middot; outdated' in hops
+    assert hops.count('>this server</span>') == 2 and '+90 s' in hops and '-5 s' in hops and '>slow</span>' in hops and '>clock wrong</span>' in hops
+    assert '<b>4 min 10 s</b>' in hops and '<b>PHPMailer</b> 6.9.1' in hops and '>script</span>' in hops and 'the sender can write anything there' in hops
+    assert 'name="ip" value="81.200.1.2"' in hops and 'Mails from this server' in hops and 'ipinfo' not in hops, 'the search is the own one, no outside link'
+    outputs['schema'].pop('message-search')
+    assert 'Mails from this server' not in client.get('/mail/7', **https).get_data(as_text=True), 'no search button without the search permission'
+    if had_search:
+        outputs['schema']['message-search'] = had_search
     outputs['mail-show'] = {'raw': 'Subject: x\r\n', 'filename': '2026-11-05_ABC.headers.txt'}
     raw = client.get('/mail/7/headers.txt', **https)
     assert raw.get_data() == b'Subject: x\r\n' and 'ABC.headers.txt' in raw.headers['Content-Disposition']

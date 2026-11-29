@@ -11,7 +11,7 @@
 %global __brp_python_bytecompile %{nil}
 
 Name:           eFa-next
-Version:        6.0.0.7
+Version:        6.0.0.8
 Release:        1%{?dist}
 Summary:        eFa-next email filter appliance
 License:        AGPL-3.0-or-later
@@ -153,6 +153,9 @@ fi
 %config(noreplace) /etc/cron.d/eFa-Backup.cron
 
 %changelog
+* Sun Nov 29 2026 Markus Lorber - 6.0.0.8-1
+- 6.0.0.8: no root login through SSH, pre-patch mitigations, header analysis on the mail page, language of a mail with FastText, clamd without network; see CHANGELOG.md.
+
 * Wed Nov 25 2026 Markus Lorber - 6.0.0.7-1
 - 6.0.0.7: content rules, shared cluster fuzzy store and quarantine, DKIM keys in a PKCS#11 module, uplink failover, mail flow picture, community YARA rules, outbound CDR; see CHANGELOG.md.
 

@@ -1582,10 +1582,10 @@ def status(_args):
     """Service and milter state from the health service."""
     try:
         with urllib.request.urlopen(HEALTH_URL, timeout=5) as reply:
-            return {**json.load(reply), 'dkim_rotation': _rotation_notices(), 'system_notices': _system_notices(), 'feature_notices': _safe(feature_notices, []), 'cve_banner': _safe(cve_banner, []) + _safe(floor_banner, []) + _safe(totp_banner, []) + _safe(dev_flag_banner, []) + _safe(acme_banner, []) + _safe(os_check_banner, []) + _safe(el9_banner, []) + _safe(lua_banner, []), 'security_minimum': _safe(floor_banner, []), 'notice_acks': _safe(notice_acks, []),
+            return {**json.load(reply), 'dkim_rotation': _rotation_notices(), 'system_notices': _system_notices(), 'feature_notices': _safe(feature_notices, []), 'cve_banner': _safe(cve_banner, []) + _safe(floor_banner, []) + _safe(totp_banner, []) + _safe(dev_flag_banner, []) + _safe(acme_banner, []) + _safe(os_check_banner, []) + _safe(mitigation_banner, []) + _safe(ssh_root_banner, []) + _safe(el9_banner, []) + _safe(lua_banner, []), 'security_minimum': _safe(floor_banner, []), 'notice_acks': _safe(notice_acks, []),
                     'dkim_rotation_last_check': _rotation_state()['last_run'], 'dkim_rotation_next_check': _rotation_next_check()}
     except urllib.error.HTTPError as err:
-        return {**json.load(err), 'dkim_rotation': _rotation_notices(), 'system_notices': _system_notices(), 'feature_notices': _safe(feature_notices, []), 'cve_banner': _safe(cve_banner, []) + _safe(floor_banner, []) + _safe(dev_flag_banner, []) + _safe(os_check_banner, []) + _safe(el9_banner, []) + _safe(lua_banner, []), 'security_minimum': _safe(floor_banner, []), 'notice_acks': _safe(notice_acks, []),
+        return {**json.load(err), 'dkim_rotation': _rotation_notices(), 'system_notices': _system_notices(), 'feature_notices': _safe(feature_notices, []), 'cve_banner': _safe(cve_banner, []) + _safe(floor_banner, []) + _safe(dev_flag_banner, []) + _safe(os_check_banner, []) + _safe(mitigation_banner, []) + _safe(ssh_root_banner, []) + _safe(el9_banner, []) + _safe(lua_banner, []), 'security_minimum': _safe(floor_banner, []), 'notice_acks': _safe(notice_acks, []),
                 'dkim_rotation_last_check': _rotation_state()['last_run'], 'dkim_rotation_next_check': _rotation_next_check()}
     except OSError as err:
         raise EfaError(f'health service not reachable: {err}')
@@ -2621,12 +2621,11 @@ def _system_notices():
         found += _notice_at('sec', 'breakglass-status', [_text('Break-glass admin: {count} tries in the last 24 hours, the last: {text}',
                                                                count=len(recent), text=str(recent[-1].get('text', ''))[:200])])
     # Hans 2026-11-19: the SSH profile of BSI TR-02102-4 / CIS is not set by the setup (it needs a new SSH login within 10
-    # minutes): a notice with the way there until it is set, or hidden. Root login off stays a choice of its own.
+    # minutes): a notice with the way there until it is set, or hidden. Root login through SSH is off on its own (6.0.0.8).
     if not os.path.exists(SSH_BSI_FILE) and _safe(lambda: setup_variant_state().get('set'), None):
         found += _notice_at('standards', 'standards-set', [_text('SSH still uses the settings of the operating system: the hardening wizard sets the SSH '
                                                                    'profile of BSI TR-02102-4 and CIS (keep a second SSH session open, then log in again '
-                                                                   'within 10 minutes to confirm it). Root login off is a choice of its own (Security, '
-                                                                   'Admin access).')])
+                                                                   'within 10 minutes to confirm it).')])
     return found + _system_notices_rest()
 
 
@@ -2713,6 +2712,7 @@ def _system_notices_rest():
         found += _notice_at('domset', 'eu-relation-set', [_text('Answer the EU question: do the domains belong to persons or companies in the EU, or does this server run in the EU? '
                            '(Domain settings, EU relation). Until then eFa-next treats them as EU.')])
     found += _notice_at('sec', 'cve-watch-status', _safe(cve_notices, []))
+    found += _notice_at('sec', 'cve-watch-status', _safe(mitigation_notices, []))
     found += _notice_at('sec', 'setup-variant-status', _safe(_setup_notices, []))
     found += _notice_at('sec', 'floor-status', _safe(floor_notices, []))
     if setup_guided() and not (_safe(lambda: _totp_row('@admin'), None) or {}).get('active'):
@@ -3399,6 +3399,11 @@ def ssh_admin_problem(user, groups, sudo_text, has_key, password_hash, sshd_text
     for line in sshd_text.lower().splitlines():
         key, _, value = line.partition(' ')
         settings.setdefault(key, []).extend(value.split())
+    # Pre-check 6.0.0.8: user@host patterns and AuthenticationMethods decide per address or method; eFa-next cannot judge them.
+    if any('@' in entry for key in ('allowusers', 'denyusers') for entry in settings.get(key, [])):
+        return 'unclear: AllowUsers or DenyUsers names hosts'
+    if settings.get('authenticationmethods', ['any']) != ['any']:
+        return 'unclear: AuthenticationMethods is set'
     name, member = user.lower(), {group.lower() for group in groups}
     if name in settings.get('denyusers', []) or member & set(settings.get('denygroups', [])):
         return 'denied by the SSH settings'
@@ -3568,13 +3573,15 @@ SSH_ROOT_MODES = {'on': 'yes', 'key-only': 'prohibit-password', 'off': 'no'}
 
 
 def ssh_root_set(args):
-    """Root login through SSH: on, with an SSH key only, or off. Off also refuses the SSH keys of root,
-    so it needs another user with full sudo rights and SSH access."""
+    """Root login through SSH off, also for the SSH keys of root: it needs another user with full sudo rights and SSH access.
+    6.0.0.8: off is the only mode; on and key-only are refused (root keeps the console)."""
     _confirm(args)
     mode = args.mode.strip().lower()
     mode = {'yes': 'on', 'no': 'off', 'prohibit-password': 'key-only'}.get(mode, mode)
     if mode not in SSH_ROOT_MODES:
-        raise EfaError('Mode: on, key-only or off.')
+        raise EfaError('Mode: off.')
+    if mode != 'off':
+        raise EfaError('Refused: root cannot log in through SSH (eFa-next 6.0.0.8). Log in as an admin with sudo rights; root keeps the console.')
     previous = open(SSH_ROOT_DROPIN).read() if os.path.exists(SSH_ROOT_DROPIN) else None
     if mode == 'off' and not _ssh_admins()[0]:
         raise EfaError('Refused: no other user with full sudo rights and an SSH key or a password login. Root login stays on.')
@@ -3601,7 +3608,55 @@ def ssh_root_set(args):
             pass
         raise
     _audit(f'root login through SSH set to {mode} by {_dmarc_who()}')
-    return {'ssh_root_login': _ssh_root_value()}
+    value = _ssh_root_value()
+    os.makedirs(os.path.dirname(SSH_ROOT_STATE), exist_ok=True)
+    _json_write(SSH_ROOT_STATE, {'ssh_root_login': value, 'admins': True, 'checked': time.strftime('%Y-%m-%d %H:%M:%S')}, mode=0o644)
+    return {'ssh_root_login': value}
+
+
+# 6.0.0.8: root never logs in through SSH. A root login still on (an upgrade) is switched off after a package change once
+# another admin with full sudo rights has logged in through SSH once; until then it stays on and the dashboard is red (Hans 2026-11-29).
+SSH_ROOT_STATE = '/var/lib/eFa/ssh-root.json'
+
+
+def _ssh_logged_in(users):
+    """The users of these that logged in through SSH successfully at least once (the journal of sshd)."""
+    platform_now = _platform()
+    return [user for user in users if platform_now.ssh_login_seen(user)]
+
+
+def ssh_root_heal(_args=None):
+    """From os_check_run: off when another admin can take over and has logged in through SSH at least once (Hans 2026-11-29:
+    no lockout by a forgotten password), else unchanged; the state for the banner either way."""
+    value = _ssh_root_value()
+    admins = _ssh_admins()[0] if value != 'no' else []
+    logged = _ssh_logged_in(admins) if admins else []
+    if logged:
+        try:
+            return ssh_root_set(argparse.Namespace(mode='off', confirm='yes'))
+        except EfaError:
+            value = _ssh_root_value()  # another sshd file comes first: ssh_root_set took itself back; the banner says so
+    os.makedirs(os.path.dirname(SSH_ROOT_STATE), exist_ok=True)
+    _json_write(SSH_ROOT_STATE, {'ssh_root_login': value, 'admins': bool(admins), 'logged_in': bool(logged), 'candidates': admins[:5],
+                                 'checked': time.strftime('%Y-%m-%d %H:%M:%S')}, mode=0o644)
+    return {'ssh_root_login': value}
+
+
+def ssh_root_banner():
+    """Red on the dashboard while root can still log in through SSH (from the state of the last check, no sshd -T here)."""
+    state = _json_read(SSH_ROOT_STATE, {})
+    value = state.get('ssh_root_login')
+    if not value or value == 'no':
+        return []
+    if not state.get('admins'):
+        return [_text('Root can log in through SSH (PermitRootLogin {value}), which eFa-next 6.0.0.8 no longer allows. It switches off as soon as '
+                      'another admin with full sudo rights can log in through SSH: create one (Security, Root login through SSH).', value=value)]
+    if state.get('logged_in') is False:
+        return [_text('Root can log in through SSH (PermitRootLogin {value}), which eFa-next 6.0.0.8 no longer allows. It switches off after '
+                      'another admin with full sudo rights has logged in through SSH once: log in once as {users} (Security, Root login '
+                      'through SSH).', value=value, users=', '.join(state.get('candidates') or []))]
+    return [_text('Root can log in through SSH (PermitRootLogin {value}), which eFa-next 6.0.0.8 no longer allows: another setting of sshd '
+                  'comes first (Security, Root login through SSH).', value=value)]
 
 
 def _admin_db():
@@ -8344,6 +8399,9 @@ SANDBOX_PATHS = {
     'unbound': ('/run', '/var/lib/unbound'),
     'nginx': ('/run', '/var/lib/nginx', '/var/log/nginx', '-/var/cache/nginx'),
 }
+# 6.0.0.8 (pre-check, ClamAV CVE-2026-76421/-76430): clamd needs no network, it answers on its socket in /run and freshclam
+# loads the signatures. A clamd taken over by a mail could otherwise send what it scans away.
+SANDBOX_EXTRA = {'clamd@scan': 'PrivateNetwork=yes\n'}
 
 
 def sandbox_text(name):
@@ -8351,7 +8409,7 @@ def sandbox_text(name):
     base = SANDBOX_BASE
     if name in SANDBOX_USER_UNITS:
         base = ''.join(line + '\n' for line in base.splitlines() if line.split('=')[0] not in ('ProtectKernelTunables', 'ProtectControlGroups'))
-    return '[Service]\n' + base + f"ReadWritePaths={' '.join(SANDBOX_PATHS[name])}\n"
+    return '[Service]\n' + base + SANDBOX_EXTRA.get(name, '') + f"ReadWritePaths={' '.join(SANDBOX_PATHS[name])}\n"
 
 
 HARDENED_SERVICES = tuple(SANDBOX_PATHS)
@@ -10625,6 +10683,13 @@ def os_check_run(_args=None):
         return {'skipped': 'the setup wizard runs; the check follows the next package change'}
     # The services that still run a replaced file restart first; the checks below see them as they run from now on.
     restarted = _safe(lambda: restart_stale_services(_platform()), [])
+    # 6.0.0.8: the pre-patch mitigations of a hotfix switch on (and off when lifted) here, before the tests see the services.
+    try:
+        mitigation_run()
+    except Exception as err:  # noqa: BLE001 - a security function that fails must not stay silent
+        _event('mitigation_failed', 'critical', count=1)
+        _admin_notify('eFa-next: pre-patch mitigation', f'The run after a package change failed: {str(err)[:300]}')
+    _safe(ssh_root_heal, {})  # 6.0.0.8: root login through SSH off once another admin can take over
     tests = {}
     for name, cmd in OS_CHECK_TESTS:
         if shutil.which(cmd[0]) is None:
@@ -10672,6 +10737,138 @@ def os_check_banner():
     """Red on the dashboard while the last check after a package change failed."""
     state = _json_read(OS_CHECK_FILE, {})
     return [_text('After a package update: {finding}', finding=item) for item in state.get('findings', [])] if state.get('ok') is False else []
+
+
+# 6.0.0.8: pre-patch mitigations (efa_mitigations, docs/security/pre-patch-mitigation.md). A signed hotfix brings a file in
+# /etc/eFa/mitigations.d and its apply and revert programs; after each package change (os_check_run, efa-os-check.path)
+# they run, and the lift condition is compared with the installed packages. Nothing runs in between.
+def mitigation_files():
+    """(entries, refused [(file name, why)]) of /etc/eFa/mitigations.d. Read only."""
+    lib, hooks = _lib('efa_mitigations'), _lib('efa_update_hooks')
+    if not os.path.lexists(lib.DIR):
+        return [], []
+    problem = hooks._folder_problem(lib.DIR)
+    try:
+        names = [name for name in sorted(os.listdir(lib.DIR)) if not name.startswith('.') and not name.endswith(lib.SKIPPED)]
+    except OSError as err:
+        return [], [(lib.DIR, err.strerror)]
+    if problem:
+        return [], [(name, problem) for name in names] or [(lib.DIR, problem)]
+    entries, refused = [], []
+    for name in names:
+        if not name.endswith('.conf'):
+            refused.append((name, 'not a .conf file'))
+            continue
+        try:
+            fd = os.open(os.path.join(lib.DIR, name), os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
+        except OSError as err:
+            refused.append((name, 'a symlink' if err.errno == 40 else err.strerror))
+            continue
+        try:
+            why = lib.mode_problem(os.fstat(fd))
+            text = '' if why else os.read(fd, lib.MAX_SIZE + 1).decode('utf-8')
+        except (OSError, UnicodeDecodeError) as err:
+            why = str(err)[:80]
+        finally:
+            os.close(fd)
+        entry, why = (None, why) if why else lib.parse(text, name)
+        if entry:
+            entries.append(entry)
+        else:
+            refused.append((name, why))
+    return entries, refused
+
+
+def mitigation_list(_args):
+    """The mitigation files as they are now, the refused ones with the reason. Read only."""
+    entries, refused = mitigation_files()
+    return {'folder': _lib('efa_mitigations').DIR, 'entries': entries, 'refused': [{'file': name, 'why': why} for name, why in refused]}
+
+
+def mitigation_status(_args):
+    """The result of the last run after a package change: applied, lift condition met, errors. Read only."""
+    return {'checked': None, 'entries': {}, 'refused': [], **_json_read(_lib('efa_mitigations').STATE, {})}
+
+
+def mitigation_run(_args=None):
+    """Switch on the new mitigations, switch off the lifted ones (their programs, checked before they run), check the lift
+    conditions and write the state. Root only: from os_check_run, or efactl mitigation-run on the console."""
+    with open('/run/efa-mitigations.lock', 'a') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)  # the run after a package change and one on the console never overlap
+        return _mitigation_run_locked()
+
+
+def _mitigation_run_locked():
+    lib, hooks = _lib('efa_mitigations'), _lib('efa_update_hooks')
+    entries, refused = mitigation_files()
+    before = _json_read(lib.STATE, {})
+    if not entries and not refused and not before.get('entries') and not before.get('refused'):
+        return {'entries': 0}
+
+    def run_hook(path, action):
+        fd, problem = hooks.open_checked(path)
+        if problem:
+            return 126, f'refused: {problem}'
+        try:
+            env = {'PATH': '/usr/sbin:/usr/bin', 'LANG': 'C.UTF-8', 'EFA_MITIGATION_ACTION': action}
+            return hooks.run_fd(fd, (action,), lib.HOOK_TIMEOUT, env)
+        finally:
+            os.close(fd)
+    platform_now = _platform()
+    state = lib.run(entries, refused, before, platform_now.package_versions(), platform_now.version_older, run_hook,
+                    time.strftime('%Y-%m-%d %H:%M:%S'))
+    os.makedirs(os.path.dirname(lib.STATE), exist_ok=True)
+    _json_write(lib.STATE, state, mode=0o640)  # it holds the last lines of the root hooks
+    old = before.get('entries', {})
+    for ident, item in state['entries'].items():
+        was = old.get(ident, {})
+        if item.get('applied') != bool(was.get('applied')):
+            _audit(f'pre-patch mitigation {ident} ({", ".join(item.get("cves", []))}) ' + ('switched on' if item.get('applied') else 'lifted'))
+            _event('mitigation_' + ('applied' if item.get('applied') else 'lifted'), 'warning', id=ident, cves=item.get('cves', []))
+        if item.get('lift_met') and not was.get('lift_met'):
+            _event('mitigation_lift_met', 'info', id=ident, installed=item.get('installed', ''))
+    errors = {ident: item['error'] for ident, item in state['entries'].items() if item.get('error')}
+    news = sorted(f'{ident}: {item["action"]}: {item["output"]}' for ident, item in errors.items()) + \
+        sorted(f'{name}: refused: {why}' for name, why in refused)
+    olds = sorted(f'{ident}: {item["error"]["action"]}: {item["error"]["output"]}' for ident, item in old.items() if item.get('error')) + \
+        sorted(f'{name}: refused: {why}' for name, why in before.get('refused', []))
+    if news and news != olds:
+        _event('mitigation_failed', 'critical', count=len(news))
+        _admin_notify('eFa-next: pre-patch mitigation', '\n'.join(news))
+    return {'entries': len(state['entries']), 'errors': len(errors), 'refused': len(refused)}
+
+
+def mitigation_notices():
+    """The dashboard: each active mitigation, and the one whose fixed package is installed (it can be lifted)."""
+    found = []
+    for ident, item in sorted(_json_read(_lib('efa_mitigations').STATE, {}).get('entries', {}).items()):
+        if not item.get('applied') or item.get('error'):
+            continue
+        values = {'cves': ', '.join(item.get('cves', [])), 'advisory_id': ident}
+        if item.get('lift_met'):
+            found.append(_text('Pre-patch protection for {cves} ({advisory_id}) can be lifted: {component} {installed} is installed. The next '
+                               'release of eFa-next lifts it.', component=item.get('component', ''), installed=item.get('installed', ''), **values))
+        else:
+            found.append(_text('Pre-patch protection active for {cves} ({advisory_id}): the hole has no fixed package yet. It is lifted once '
+                               '{lift} is installed and a release of eFa-next requires it.', lift=item.get('lift', ''), **values))
+    return found
+
+
+def mitigation_banner():
+    """Red on the dashboard: a refused mitigation file, a program that failed, a file gone while its mitigation is active."""
+    state = _json_read(_lib('efa_mitigations').STATE, {})
+    found = [_text('Pre-patch protection: the file {name} in /etc/eFa/mitigations.d was refused, none of its programs runs (efactl '
+                   'mitigation-list).', name=name) for name, _why in state.get('refused', [])]
+    for ident, item in sorted(state.get('entries', {}).items()):
+        action = (item.get('error') or {}).get('action')
+        if action == 'apply':
+            found.append(_text('Pre-patch protection {advisory_id}: switching it on failed (efactl mitigation-status).', advisory_id=ident))
+        elif action == 'revert':
+            found.append(_text('Pre-patch protection {advisory_id}: lifting it failed (efactl mitigation-status).', advisory_id=ident))
+        elif action:
+            found.append(_text('Pre-patch protection {advisory_id}: its file is missing or refused while it is active (efactl '
+                               'mitigation-status).', advisory_id=ident))
+    return found
 
 
 # T-3: the own Lua modules of rspamd load through pcall: one that fails to load (or finds no settings) is otherwise only a line in
@@ -10981,6 +11178,10 @@ def hardening_checks(f):
         ('CIS AlmaLinux 9: SSH server', 'Root cannot log in with a password', ssh.get('permitrootlogin') in ('no', 'prohibit-password', 'without-password'),
          f"PermitRootLogin {ssh.get('permitrootlogin', '?')}" + ''.join(f'; {item}' for item in _safe(ssh_root_overridden, [])),
          'Security: Root login through SSH.'),
+        # 6.0.0.8: root never logs in through SSH, not with a key either.
+        ('CIS AlmaLinux 9: SSH server', 'Root cannot log in through SSH', ssh.get('permitrootlogin') == 'no',
+         f"PermitRootLogin {ssh.get('permitrootlogin', '?')}" + ''.join(f'; {item}' for item in _safe(ssh_root_overridden, [])),
+         'Security: Root login through SSH (it goes off once another admin with full sudo rights has logged in through SSH once).'),
         ('CIS AlmaLinux 9: SSH server', 'No empty passwords over SSH', ssh.get('permitemptypasswords') == 'no', '', 'PermitEmptyPasswords no'),
         ('CIS AlmaLinux 9: SSH server', 'No X11 forwarding', ssh.get('x11forwarding') == 'no', f"X11Forwarding {ssh.get('x11forwarding', '?')}", 'X11Forwarding no'),
         ('CIS AlmaLinux 9: SSH server', 'At most 4 login attempts per connection', ssh.get('maxauthtries', '6').isdigit() and int(ssh.get('maxauthtries', '6')) <= 4,
@@ -25182,8 +25383,102 @@ def headers_parse(text):
     return found
 
 
-def received_path(headers):
-    """The Received lines from the first hop to the last, with the seconds each hop took."""
+# HA-1/HA-2 (6.0.0.8): each Received line taken apart: from, by, the protocol after "with", TLS version and cipher where the
+# server wrote them. Read from the stored headers only: nothing is looked up, stored or sent anywhere.
+RECEIVED_WITH_RE = re.compile(r'\bwith\s+(Microsoft SMTP Server|[A-Za-z0-9][A-Za-z0-9/._-]{0,31})')
+RECEIVED_TLS_RES = (
+    # Postfix (smtpd_tls_received_header): (using TLSv1.3 with cipher TLS_AES_256_GCM_SHA384 (256/256 bits) ...)
+    re.compile(r'\busing\s+(TLSv?1(?:\.[0-3])?|SSLv[23])\s+with\s+cipher\s+([A-Za-z0-9_-]{4,80})'),
+    # Microsoft, Google, Sendmail: version=TLS1_2, cipher=TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384 / version=TLSv1.3 cipher=...
+    re.compile(r'\bversion=(TLSv?1(?:[._][0-3])?|SSLv[23]),?\s*cipher=([A-Za-z0-9_-]{4,80})'),
+    # Exim: with esmtps (TLS1.3) tls TLS_AES_256_GCM_SHA384
+    re.compile(r'\((TLSv?1(?:\.[0-3])?)(?::[^)]*)?\)\s*tls\s+([A-Za-z0-9_-]{4,80})'),
+)
+# RFC 3848 and the like: with ...S means the hop ran over TLS, even where the server wrote no version.
+RECEIVED_TLS_PROTOCOLS = ('ESMTPS', 'ESMTPSA', 'UTF8SMTPS', 'UTF8SMTPSA', 'LMTPS', 'LMTPSA', 'HTTPS')
+RECEIVED_PLAIN_PROTOCOLS = ('SMTP', 'ESMTP', 'ESMTPA', 'UTF8SMTP', 'UTF8SMTPA', 'LMTP', 'LMTPA', 'HTTP')
+RECEIVED_SLOW = 60          # seconds on one hop from which the page marks it as slow
+RECEIVED_CLOCK = -2         # seconds back in time from which the clock of a server is wrong (a second or two is rounding)
+# Pre-check 6.0.0.8: a real Received line is under 1 KB; a long forged one made the TLS pattern of Exim cost seconds of CPU.
+RECEIVED_LINE_MAX = 2000
+
+
+def received_comments(text):
+    """(the text with its comments in brackets taken out, the comments), brackets inside brackets kept in their comment."""
+    plain, comments, depth, current = [], [], 0, []
+    for char in text:
+        if char == '(':
+            depth += 1
+            if depth == 1:
+                current = []
+                continue
+        elif char == ')' and depth:
+            depth -= 1
+            if depth == 0:
+                comments.append(''.join(current))
+                plain.append(' ')
+                continue
+        (current if depth else plain).append(char)
+    if depth:
+        comments.append(''.join(current))
+    return ' '.join(''.join(plain).split()), comments
+
+
+def received_tls(text, protocol):
+    """{'version', 'cipher', 'weak'} the server wrote into its Received line, {'version': ''} for "with ...S" alone, else None."""
+    for pattern in RECEIVED_TLS_RES:
+        found = pattern.search(text)
+        if found:
+            raw = found.group(1).upper().replace('TLSV', 'TLS').replace('_', '.')
+            version = ('TLS ' + (raw[3:] or '1.0')) if raw.startswith('TLS') else raw.replace('SSLV', 'SSL ')
+            return {'version': version, 'cipher': found.group(2), 'weak': version not in ('TLS 1.2', 'TLS 1.3')}
+    if protocol.upper() in RECEIVED_TLS_PROTOCOLS:
+        return {'version': '', 'cipher': '', 'weak': False}
+    return None
+
+
+def received_internal(ip, sender):
+    """True for a hop inside this server or a private network: a loopback or private address, or no address and no outside name."""
+    if ip:
+        try:
+            return not ipaddress.ip_address(ip).is_global
+        except ValueError:
+            return False
+    return not sender or sender.lower() in ('localhost', 'localhost.localdomain')
+
+
+def received_hop(value):
+    """One Received line: its text, from, by, IP, protocol and TLS."""
+    value = value[:RECEIVED_LINE_MAX]
+    head = value.rsplit(';', 1)[0] if ';' in value else value
+    plain, comments = received_comments(head)
+    words = plain.split()
+    after = {}
+    for index, word in enumerate(words[:-1]):
+        following = words[index + 1]
+        if word.lower() in ('from', 'by') and word.lower() not in after and following.lower() not in ('from', 'by', 'with', 'id', 'for', 'via'):
+            after[word.lower()] = following[:255]
+    found = RECEIVED_WITH_RE.search(plain)
+    protocol = found.group(1)[:32] if found else ''
+    address = HOP_IP_RE.search(head)
+    ip = address.group(1) if address else ''
+    tls = received_tls(head, protocol)
+    if tls is None and protocol.upper() in RECEIVED_PLAIN_PROTOCOLS:
+        state = 'plain'
+    elif tls is None:
+        state = ''
+    else:
+        state = 'weak' if tls['weak'] else 'tls'
+    if state == 'plain' and received_internal(ip, after.get('from', '')):
+        state = 'internal'
+    return {'hop': head[:300], 'from': after.get('from', ''), 'by': after.get('by', ''), 'ip': ip, 'protocol': protocol, 'tls': tls, 'security': state}
+
+
+def received_chain(headers, own_names=()):
+    """{'hops', 'transit'}: the Received lines from the first hop to the last, taken apart (received_hop), with the seconds each
+    hop took, and the seconds from the first to the last line with a readable time.
+    'own': written by this server: the newest line (Postfix puts it on top as the mail arrives) and the lines below it written
+    by a name of this server. Every line below that comes from the earlier servers or the sender and can be forged."""
     hops = []
     for name, value in reversed(headers):
         if name.lower() != 'received':
@@ -25192,13 +25487,81 @@ def received_path(headers):
         when = value.rsplit(';', 1)[1].strip() if ';' in value else ''
         try:
             stamp = email.utils.parsedate_to_datetime(when).timestamp() if when else None
-        except (TypeError, ValueError, IndexError):
+        except (TypeError, ValueError, IndexError, OverflowError):
             stamp = None
-        hops.append({'hop': value.split(';', 1)[0][:300], 'time': when[:60], 'seconds': None if stamp is None or not hops or hops[-1]['_ts'] is None
-                     else round(stamp - hops[-1]['_ts']), '_ts': stamp})
-    for hop in hops:
-        hop.pop('_ts')
-    return hops
+        seconds = None if stamp is None or not hops or hops[-1]['_ts'] is None else round(stamp - hops[-1]['_ts'])
+        flags = (['slow'] if seconds is not None and seconds >= RECEIVED_SLOW else []) + (['clock'] if seconds is not None and seconds <= RECEIVED_CLOCK else [])
+        hops.append({**received_hop(value), 'time': when[:60], 'seconds': seconds, 'flags': flags, 'own': False, '_ts': stamp})
+    names = {name.lower().rstrip('.') for name in own_names if name}
+    # Pre-check 6.0.0.8: a line below is this server's only when the line above was handed over inside this server; else
+    # the sender could write "by <this server>" under the real top line and get the badge (and a green TLS) for it.
+    above = None
+    for hop in reversed(hops):
+        if above is not None and (hop['by'].lower().rstrip('.') not in names or
+                                  not (above['security'] == 'internal' or above['from'].lower().rstrip('.') in names)):
+            break
+        hop['own'] = True
+        above = hop
+    stamps = [hop.pop('_ts') for hop in hops]
+    known = [stamp for stamp in stamps if stamp is not None]
+    return {'hops': hops, 'transit': round(known[-1] - known[0]) if len(known) > 1 else None}
+
+
+def received_path(headers, own_names=()):
+    """The hops of received_chain."""
+    return received_chain(headers, own_names)['hops']
+
+
+# HA-3 (6.0.0.8): the mail program the sender names in User-Agent or X-Mailer, from a short local list. The sender writes these
+# headers himself: the page says so. Scripts and mass mailers get their own kind, a hint for phishing from a hacked web site.
+MAIL_CLIENTS = (
+    ('Thunderbird', 'client', r'\bThunderbird/([\d.]+)|Mozilla Thunderbird(?: ([\d.]+))?|Betterbird/([\d.]+)'),
+    ('Outlook for iOS', 'mobile', r'\bOutlook-iOS/([\d.]+)'),
+    ('Outlook for Android', 'mobile', r'\bOutlook-Android/([\d.]+)'),
+    ('Microsoft Outlook', 'client', r'\bMicrosoft (?:Office )?Outlook(?: Express)?[ /]([\d.]+)|\bMicrosoft (?:Office )?Outlook\b()'),
+    ('Apple Mail', 'client', r'\bApple Mail \(([\d.]+)\)|\bApple Mail\b()'),
+    ('iPhone Mail', 'mobile', r'\biPhone Mail \(([\w.]+)\)'),
+    ('iPad Mail', 'mobile', r'\biPad Mail \(([\w.]+)\)'),
+    ('Roundcube Webmail', 'webmail', r'\bRoundcube Webmail/([\d.]+)|\bRoundcube\b()'),
+    ('SOGo', 'webmail', r'\bSOGoMail ([\d.]+)|\bSOGo\b()'),
+    ('Horde', 'webmail', r'\bHorde Application Framework ([\d.]+)|\bInternet Messaging Program \(IMP\) ([\d.]+)'),
+    ('Zimbra', 'webmail', r'\bZimbra(?: \[?([\d.]+))?'),
+    ('eM Client', 'client', r'\beM_Client/([\d.]+)'),
+    ('Evolution', 'client', r'\bEvolution ([\d.]+)'),
+    ('KMail', 'client', r'\bKMail/([\d.]+)'),
+    ('Claws Mail', 'client', r'\bClaws Mail ([\d.]+)'),
+    ('Mutt', 'client', r'\b(?:Neo)?Mutt/([\d.]+)'),
+    ('K-9 Mail', 'mobile', r'\bK-9 Mail(?: for Android)?(?:[ /]([\d.]+))?'),
+    ('FairEmail', 'mobile', r'\bFairEmail(?: ([\d.]+))?'),
+    ('Android', 'mobile', r'\bAndroid\b(?:[ /]([\d.]+))?'),
+    ('Mailspring', 'client', r'\bMailspring\b()'),
+    ('PHPMailer', 'script', r'\bPHPMailer(?: ([\d.]+))?'),
+    ('PHP mail()', 'script', r'^PHP/([\d.]+)'),
+    ('Symfony Mailer', 'script', r'\b(?:Symfony|Swift) ?Mailer\b(?: v?([\d.]+))?'),
+    ('Nodemailer', 'script', r'\bNodemailer \(([\d.]+)'),
+    ('Python', 'script', r'\bPython(?:[ /]([\d.]+))?'),
+    ('PowerShell', 'script', r'\bPowerShell\b()'),
+    ('Microsoft CDO', 'script', r'\bMicrosoft CDO\b()'),
+    ('Mass mailer', 'bulk', r'\b(?:Mailchimp|Mailjet|SendGrid|Sendinblue|Brevo|CleverReach|rapidmail|Newsletter2Go|MailPoet|Acumbamail)\b()'),
+)
+MAIL_CLIENT_RES = [(name, kind, re.compile(pattern, re.IGNORECASE)) for name, kind, pattern in MAIL_CLIENTS]
+
+
+def mail_client(headers):
+    """{'name', 'version', 'kind', 'source', 'value'} of the first User-Agent or X-Mailer header that names a mail program,
+    kind 'other' for one not in the list, None without either header."""
+    for source in ('User-Agent', 'X-Mailer'):
+        value = next((text for name, text in headers if name.lower() == source.lower() and text.strip()), '')
+        if not value:
+            continue
+        value = ' '.join(value.split())[:200]
+        for name, kind, pattern in MAIL_CLIENT_RES:
+            found = pattern.search(value)
+            if found:
+                version = next((part for part in found.groups() if part), '')
+                return {'name': name, 'version': version[:20], 'kind': kind, 'source': source, 'value': value}
+        return {'name': '', 'version': '', 'kind': 'other', 'source': source, 'value': value}
+    return None
 
 
 AUTH_HEADERS = ('authentication-results', 'arc-authentication-results', 'arc-seal', 'arc-message-signature', 'dkim-signature', 'received-spf')
@@ -25433,10 +25796,11 @@ def mail_show(args):
     headers = headers_parse(raw or '')
     verdict = mail_verdict(mail.pop('symbols', None), _symbol_texts())
     # G7-6: country and network of the sending server and of each hop, from the local GeoIP files while GeoIP is on.
-    hops = received_path(headers)
+    # HA-1/HA-2: the hops taken apart, which of them this server wrote, the time on the way.
+    chain = received_chain(headers, (_safe(own_hostname, ''), socket.gethostname()))
+    hops = chain['hops']
     for hop in hops:
-        found = HOP_IP_RE.search(hop['hop'])
-        origin = geo_info(found.group(1)) if found else None
+        origin = geo_info(hop['ip']) if hop['ip'] else None
         if origin:
             hop['origin'] = origin['text']
     origin = geo_info(mail.get('ip'))
@@ -25445,7 +25809,7 @@ def mail_show(args):
     geo_credit = {'geo_credit': GEOIP_CREDIT} if origin or any('origin' in hop for hop in hops) else {}
     return {**geo_credit, 'mail': mail, 'verdict': verdict, 'headers': raw, 'evidence': evidence, 'headers_note': 'No headers stored for this mail.' if raw is None else
             (f"Cut at {HEADERS_MAX // 1024} KB of {rows[0]['raw_size']} bytes." if rows[0]['truncated'] else ''),
-            'received': hops, 'checks': [{'name': name, 'value': value} for name, value in headers if name.lower() in AUTH_HEADERS],
+            'received': hops, 'transit': chain['transit'], 'client': mail_client(headers), 'checks': [{'name': name, 'value': value} for name, value in headers if name.lower() in AUTH_HEADERS],
             'spam': [{'name': name, 'value': value} for name, value in headers if name.lower().startswith(('x-spam', 'x-rspamd'))],
             'content': 'Content not stored: eFa-next stores the content only of mail in quarantine.'}
 
@@ -32532,7 +32896,7 @@ def community_set(args):
     if on:
         host, _, port = server.rpartition(':')
         if not port.isdigit() or not DOMAIN_RE.match(host.lower()) and not _safe(lambda: ipaddress.ip_address(host), None):
-            raise EfaError('Server: host:port of the community store, such as fuzzy.example.eu:11335.')
+            raise EfaError('Server: host:port of the community store, such as fuzzy.example.org:11335.')
         if not re.fullmatch(r'[a-z0-9]{40,60}', key):
             raise EfaError('Key: the public key of the store (rspamadm keypair, base32, about 52 letters).')
         try:
@@ -35532,8 +35896,8 @@ def pyzor_set(args):
 # replies to own mail (thread), marketing mail, the language of a mail, hidden characters and mixed scripts (obfuscation).
 # P7-1: while one rule is on, every X-eFa-* header of incoming mail is removed first; only eFa-next sets them. Mail stays on this
 # server: the thread rule keeps only a hash of the Message-ID and the recipient domain (P7-2), in the local Redis, shared in a
-# cluster through the master (efa-cluster, P7-7/P7-13). The language comes from rspamd itself; FastText (G7-12, step 2) only
-# after the owner said yes to shipping its model (CONTENT_FASTTEXT).
+# cluster through the master (efa-cluster, P7-7/P7-13). The language comes from rspamd; with the language rule on, rspamd uses
+# the FastText model eFa-next ships (G7-12 step 2, 6.0.0.8: lid.176.ftz, local file, nothing loaded from the network).
 CONTENT_FILE_RULES = ETC + '/eFa/content-rules.json'
 CONTENT_RULES_CONF = RSPAMD_DIR + '/efa-content-rules.json'
 CONTENT_RULES_LUA = RSPAMD_DIR + '/efa-content-rules.lua'
@@ -35553,8 +35917,20 @@ CONTENT_RULE_TEXTS = {
     'obfuscation': 'Invisible characters inside Latin words and words mixing Latin with Cyrillic or Greek letters are counted; the score is 0 unless set.',
 }
 CONTENT_LANG_RE = re.compile(r'^[a-z]{2,3}$')
-# G7-12 step 2: FastText (lid.176.ftz, CC BY-SA 3.0) waits for the owner's yes to ship the model; until then rspamd's own detection.
-CONTENT_FASTTEXT = False
+# G7-12 step 2 (Hans 2026-11-28): the FastText language model of Meta (lid.176.ftz, CC BY-SA 3.0, THIRD-PARTY-NOTICES.md), read
+# by the FastText code inside rspamd. Only while the language rule is on: the model costs rspamd memory (N5), unused it stays out.
+CONTENT_FASTTEXT_MODEL = '/usr/share/eFa/fasttext/lid.176.ftz'
+CONTENT_FASTTEXT_MARK = '# efa-fasttext'
+# rspamd 4.x reads the model in its section lang_detection (fasttext_model), not in options.
+CONTENT_LANG_DETECTION = RSPAMD_DIR + '/local.d/lang_detection.inc'
+
+
+def content_fasttext_options(options, on, model=CONTENT_FASTTEXT_MODEL):
+    """The text of local.d/lang_detection.inc with the model line of eFa-next (on and the model there) or without it; other lines stay."""
+    text = re.sub(r'^.*' + re.escape(CONTENT_FASTTEXT_MARK) + r'\n', '', options or '', flags=re.M)
+    if on and os.path.exists(model) and not re.search(r'^\s*fasttext_model\s*=', text, re.M):
+        text += ('\n' if text and not text.endswith('\n') else '') + f'fasttext_model = "{model}"; {CONTENT_FASTTEXT_MARK}\n'
+    return text
 CONTENT_RULES_LUA_TEXT = r'''-- Written by efactl content-rules-set. Do not edit.
 -- G7-10 to G7-13: thread, marketing, language, obfuscation. Every X-eFa-* header of incoming mail goes first (P7-1).
 local rspamd_redis = require 'rspamd_redis'
@@ -35785,6 +36161,7 @@ def content_rules_conf(state, salt, cluster):
 
 
 def _content_rules_apply(state):
+    previous = _json_read(CONTENT_FILE_RULES, None)
     with open(RSPAMD_LOCAL_LUA) as f:
         before = f.read()
     text = re.sub(r'^.*-- efa-content-rules\n', '', before, flags=re.M)
@@ -35795,18 +36172,45 @@ def _content_rules_apply(state):
         _write(CONTENT_RULES_LUA, CONTENT_RULES_LUA_TEXT)
         text = text.rstrip('\n') + '\n' + CONTENT_RULES_LOAD_LINE
     _write(RSPAMD_LOCAL_LUA, text)
+    options = open(CONTENT_LANG_DETECTION).read() if os.path.exists(CONTENT_LANG_DETECTION) else None
+    wanted = content_fasttext_options(options, state['language']['enabled'])
+    if wanted != (options or ''):
+        _write(CONTENT_LANG_DETECTION, wanted)
     if not _rspamd_config_ok():
         _write(RSPAMD_LOCAL_LUA, before)
+        if options is None:
+            if os.path.exists(CONTENT_LANG_DETECTION):
+                os.remove(CONTENT_LANG_DETECTION)
+        elif wanted != options:
+            _write(CONTENT_LANG_DETECTION, options)
         raise EfaError('rspamd rejected the content rules, nothing changed.')
     _json_write(CONTENT_FILE_RULES, state)
-    _reload_rspamd()
+    # The model is read when rspamd starts: a change of it needs a restart, everything else a reload.
+    if wanted != (options or ''):
+        _platform().service_restart('rspamd', check=False)
+        if not _platform().service_is_active('rspamd'):
+            # Pre-check 6.0.0.8: rspamd did not start with the model (memory?): back to the files of before, mail flows again.
+            _write(RSPAMD_LOCAL_LUA, before)
+            if options is None:
+                if os.path.exists(CONTENT_LANG_DETECTION):
+                    os.remove(CONTENT_LANG_DETECTION)
+            else:
+                _write(CONTENT_LANG_DETECTION, options)
+            if previous is None:
+                os.remove(CONTENT_FILE_RULES)
+            else:
+                _json_write(CONTENT_FILE_RULES, previous)
+            _platform().service_restart('rspamd', check=False)
+            raise EfaError('rspamd did not start with the language model; the content rules are as before.')
+    else:
+        _reload_rspamd()
 
 
 def content_rules_status(_args):
     """G7-10 to G7-13: the four content rules, each with its switch, score and one sentence."""
     state = content_rules_state()
     return {'rules': [{'rule': rule, **state[rule], 'text': CONTENT_RULE_TEXTS[rule]} for rule in CONTENT_RULES],
-            'fasttext': CONTENT_FASTTEXT, **{rule: state[rule] for rule in CONTENT_RULES}}
+            'fasttext': os.path.exists(CONTENT_FASTTEXT_MODEL), **{rule: state[rule] for rule in CONTENT_RULES}}
 
 
 def content_rules_set(args):
@@ -39260,6 +39664,8 @@ COMMANDS = {
     'update-post-boot': {'func': update_post_boot, 'title': 'Update system: check after reboot', 'args': [], 'writes': True},
     'os-check-status': {'func': os_check_status, 'title': 'Check after package updates', 'args': [], 'writes': False},
     'os-check-run': {'func': os_check_run, 'title': 'Check after package updates: run now', 'args': [], 'writes': True},
+    'mitigation-list': {'func': mitigation_list, 'title': 'Pre-patch mitigations: the files', 'args': [], 'writes': False},
+    'mitigation-status': {'func': mitigation_status, 'title': 'Pre-patch mitigations: last check', 'args': [], 'writes': False},
     'release-upgrade-status': {'func': release_upgrade_status, 'title': 'Release upgrade to EL10: status and log', 'args': [], 'writes': False},
     'release-upgrade': {'func': release_upgrade, 'title': 'Release upgrade to EL10', 'writes': True,
                         'args': [{'name': 'action', 'label': 'Step', 'required': True},
@@ -39543,6 +39949,8 @@ COMMANDS = {
                                    {'name': 'org', 'label': 'Organization (when active)', 'required': False}]},
 }
 CLI_ONLY = {
+    # 6.0.0.8: the pre-patch mitigations now (os_check_run runs it after every package change).
+    'mitigation-run': {'func': mitigation_run, 'args': []},
     # The end of the package setup (efa-next-setup): rpm and the setup changed files outside efactl; updates through eFa-next
     # (update-run, update-system) were checked before dnf ran.
     'fim-renew': {'func': lambda _args: _fim_renew() if fim_on() else None, 'args': []},
@@ -41126,8 +41534,8 @@ def self_test():
         assert wazuh_read_conf('<client><server><address>m.example</address><port>1515</port></server></client>'
                                '<active-response><disabled>yes</disabled></active-response>') == {
             'manager': 'm.example', 'protocol': 'tcp', 'port': 1515, 'enrollment_port': 1515, 'agent_name': '', 'groups': '', 'active_response': False}
-        log = ['2026/11/06 11:08:33 wazuh-agentd: ERROR: Invalid group: efa-test. Unable to add agent (from manager)']
-        assert wazuh_last_error(log) == 'Invalid group: efa-test. Unable to add agent (from manager)'
+        log = ['2026/11/06 11:08:33 wazuh-agentd: ERROR: Invalid group: mailgw. Unable to add agent (from manager)']
+        assert wazuh_last_error(log) == 'Invalid group: mailgw. Unable to add agent (from manager)'
         assert wazuh_last_error(log + ["2026/11/06 11:10:01 wazuh-agentd: INFO: (4102): Connected to the server ([192.0.2.3]:1514/tcp)."]) == ''
         globals().update(WAZUH_FILE=saved[0], _wazuh_installed=saved[1])
         record = event_record('login_failed', 'warning', now=0, user='a', src_ip='192.0.2.1', count=3, empty='')
@@ -41404,7 +41812,7 @@ def self_test():
         assert found == {'cc': 'US', 'country': 'United States', 'flag': geo.flag('US'), 'asn': 15169, 'org': 'Google LLC',
                          'text': geo.flag('US') + ' US AS15169 Google LLC'}, found
         assert geo_info('2a00:1450:4001::1')['cc'] == 'IE' and geo_info('2a00:1450:4001::1')['asn'] is None
-        assert geo_info('10.1.2.3') is None and geo_info('192.0.2.1') is None and geo_info('') is None and geo_info('x') is None and geo_info('1.1.1.1') is None
+        assert geo_info('10.0.2.3') is None and geo_info('192.0.2.1') is None and geo_info('') is None and geo_info('x') is None and geo_info('1.1.1.1') is None
         assert geo_rows([{'ip': '81.200.9.9'}, {'ip': '10.0.0.1'}]) == [{'ip': '81.200.9.9', 'origin': geo.flag('AT') + ' AT AS8447 A1 Telekom Austria AG'}, {'ip': '10.0.0.1'}]
         assert HOP_IP_RE.search('from mx.example (mx.example [81.200.1.2]) by mx.efa (Postfix)').group(1) == '81.200.1.2'
         assert HOP_IP_RE.search('from a (a [IPv6:2a00:1450::5]) by b').group(1) == '2a00:1450::5'
@@ -41591,7 +41999,7 @@ def self_test():
         assert _bound_username('carl', 'https://idp.example|s3', account_query) == 'carl'
         rejected(lambda item: _bound_username(item, 'https://idp.example|s9', account_query), 'anna')
         # A login directory is never this host, its loopback, link-local (cloud metadata) or another special address.
-        names = {'dc1.example': {'10.1.2.3'}, 'me.example': {'192.0.2.10'}, 'meta.example': {'169.254.169.254'}, 'lo.example': {'127.0.0.1'},
+        names = {'dc1.example': {'10.0.2.3'}, 'me.example': {'192.0.2.10'}, 'meta.example': {'169.254.169.254'}, 'lo.example': {'127.0.0.1'},
                  'v6.example': {'::1'}}
 
         def resolve(name):
@@ -41734,7 +42142,48 @@ def self_test():
         assert parsed[0] == ('Received', 'from mx2.example (mx2.example [192.0.2.2]) by mx1.example; Thu, 5 Nov 2026 21:00:05 +0100') and len(parsed) == 5
         hops = received_path(parsed)
         assert [hop['seconds'] for hop in hops] == [None, 5] and hops[0]['hop'].startswith('from client')
-        assert received_path(headers_parse('Received: from x by y; not a date\r\n')) == [{'hop': 'from x by y', 'time': 'not a date', 'seconds': None}]
+        assert [(hop['time'], hop['seconds'], hop['from'], hop['by']) for hop in received_path(headers_parse('Received: from x by y; not a date\r\n'))] == [('not a date', None, 'x', 'y')]
+        # HA-1/HA-2 (6.0.0.8): the hops taken apart; TLS as Postfix, Microsoft and Exim write it; this server's lines; the time on the way.
+        chain_sample = ('Received: from mx.efa.example (localhost [127.0.0.1])\r\n\tby mx.efa.example (Postfix) with ESMTP id 4QQ; Thu, 5 Nov 2026 21:00:09 +0100\r\n'
+                        'Received: from mail.example.org (mail.example.org [81.200.1.2])\r\n\t(using TLSv1.3 with cipher TLS_AES_256_GCM_SHA384 (256/256 bits)\r\n'
+                        '\t key-exchange X25519 server-signature RSA-PSS (2048 bits) server-digest SHA256)\r\n\t(No client certificate requested)\r\n'
+                        '\tby mx.efa.example (Postfix) with ESMTPS id 4PP\r\n\tfor <a@b.example>; Thu, 5 Nov 2026 21:00:08 +0100\r\n'
+                        'Received: from DB9PR01 (2603:10a6:10:1::1) by mail.example.org (2603:10a6:20:2::2) with Microsoft SMTP Server (version=TLS1_2, '
+                        'cipher=TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384) id 15.20.1; Thu, 5 Nov 2026 20:00:00 +0000\r\n'
+                        'Received: from shop.example (shop.example [81.200.1.9]) by DB9PR01 with ESMTP; Thu, 5 Nov 2026 19:57:00 +0000\r\n'
+                        'Received: from h (h [81.200.1.7]) by shop.example with esmtps (TLS1.0) tls TLS_RSA_WITH_AES_128_CBC_SHA; Thu, 5 Nov 2026 19:57:05 +0000\r\n'
+                        'Received: from (evil (fake) [81.200.1.8]) by mx.efa.example with ESMTPS; Thu, 5 Nov 2026 19:56:00 +0000\r\n')
+        chain = received_chain(headers_parse(chain_sample), ('mx.efa.example',))
+        got = [(hop['from'], hop['by'], hop['ip'], hop['protocol'], hop['security'], (hop['tls'] or {}).get('version'), hop['seconds'], hop['flags'], hop['own'])
+               for hop in chain['hops']]
+        assert got == [('', 'mx.efa.example', '81.200.1.8', 'ESMTPS', 'tls', '', None, [], False),
+                       ('h', 'shop.example', '81.200.1.7', 'esmtps', 'weak', 'TLS 1.0', 65, ['slow'], False),
+                       ('shop.example', 'DB9PR01', '81.200.1.9', 'ESMTP', 'plain', None, -5, ['clock'], False),
+                       ('DB9PR01', 'mail.example.org', '', 'Microsoft SMTP Server', 'tls', 'TLS 1.2', 180, ['slow'], False),
+                       ('mail.example.org', 'mx.efa.example', '81.200.1.2', 'ESMTPS', 'tls', 'TLS 1.3', 8, [], True),
+                       ('mx.efa.example', 'mx.efa.example', '127.0.0.1', 'ESMTP', 'internal', None, 1, [], True)], got
+        assert chain['hops'][4]['tls']['cipher'] == 'TLS_AES_256_GCM_SHA384' and chain['transit'] == 249, chain['transit']
+        assert [hop['own'] for hop in received_path(headers_parse(chain_sample))][-2:] == [False, True], 'without own names only the newest line'
+        assert received_comments('a (b (c) d) e (f') == ('a e', ['b (c) d', 'f']) and received_chain([]) == {'hops': [], 'transit': None}
+        # A forged line "by this server" right under the real top line from outside is not this server's.
+        forged = ('Received: from evil.example (evil.example [81.200.1.66]) by mx.efa.example with ESMTP; Thu, 5 Nov 2026 21:00:09 +0100\r\n'
+                  'Received: from trusted.example (trusted.example [81.200.1.67]) by mx.efa.example with ESMTPS (version=TLS1_3, '
+                  'cipher=TLS_AES_256_GCM_SHA384); Thu, 5 Nov 2026 21:00:08 +0100\r\n')
+        assert [hop['own'] for hop in received_chain(headers_parse(forged), ('mx.efa.example',))['hops']] == [False, True]
+        # A very long forged line is cut before the patterns run: no seconds of CPU per view.
+        started = time.monotonic()
+        assert received_hop('from x by y ' + '(TLS1:' * 10000)['by'] == 'y' and time.monotonic() - started < 0.5
+        assert received_hop('from x (x [10.0.0.5]) by y with SMTP')['security'] == 'internal' and received_hop('from x by y with HTTP')['security'] == 'plain'
+        assert received_hop('from x by y with SMTP (version=SSLv3 cipher=RC4-SHA)')['tls'] == {'version': 'SSL 3', 'cipher': 'RC4-SHA', 'weak': True}
+        # HA-3: the mail program the sender names; User-Agent before X-Mailer; one not in the list as it is written.
+        client = mail_client(headers_parse('X-Mailer: PHPMailer 6.9.1 (https://github.com/PHPMailer/PHPMailer)\r\n'
+                                           'User-Agent: Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Thunderbird/128.5.0\r\n'))
+        assert (client['name'], client['version'], client['kind'], client['source']) == ('Thunderbird', '128.5.0', 'client', 'User-Agent'), client
+        assert mail_client(headers_parse('X-Mailer: PHPMailer 6.9.1\r\n'))['kind'] == 'script' and mail_client([]) is None
+        assert mail_client(headers_parse('X-Mailer: iPhone Mail (22B91)\r\n'))[('name')] == 'iPhone Mail'
+        assert mail_client(headers_parse('X-Mailer: Microsoft Outlook 16.0\r\n'))['version'] == '16.0'
+        assert mail_client(headers_parse('X-Mailer: Own <b>tool</b> 1\r\n')) == {'name': '', 'version': '', 'kind': 'other', 'source': 'X-Mailer', 'value': 'Own <b>tool</b> 1'}
+        assert len(mail_client(headers_parse('X-Mailer: ' + 'x' * 5000 + '\r\n'))['value']) == 200
         assert '%(max)d' not in EXPORTER_TEXT and 'r.headers = text:sub(1, 65536)' in EXPORTER_TEXT
         assert layer_value('headers_store', 'off') == 'off' and layer_value('headers_days', '7') == '7'
         # The release check: a private repository is a state, an unchanged release a 304, a new one only available once its packages check out.
@@ -41807,7 +42256,7 @@ def self_test():
             raise AssertionError(interfaces)
         uplink = interface_settings('uplink', 'manual', '198.51.100.10/24', '198.51.100.1', '', 60, 101)
         assert uplink['ipv4.routing-rules'] == 'priority 101 from 198.51.100.10 table 101' and uplink['connection.zone'] == 'public' and uplink['ipv4.route-metric'] == '60'
-        internal = interface_settings('internal', 'manual', '10.20.0.1/24', '10.20.0.254', '', 0, None)
+        internal = interface_settings('internal', 'manual', '10.0.20.1/24', '10.0.20.254', '', 0, None)
         assert internal['ipv4.never-default'] == 'yes' and internal['ipv4.gateway'] == '' and internal['connection.zone'] == 'internal'
         unused = interface_settings('unused', 'manual', '', '', '', 0, None)
         assert unused['ipv4.method'] == 'disabled' and unused['ipv4.route-table'] == '0' and unused['ipv4.routing-rules'] == ''
@@ -42016,6 +42465,9 @@ def self_test():
         assert ssh_admin_problem('a', [], sudo, False, '$6$x', sshd + 'allowusers b\n') == 'not in AllowUsers'
         assert ssh_admin_problem('a', ['g'], sudo, False, '$6$x', sshd + 'allowusers a\nallowgroups g\n') is None
         assert ssh_admin_problem('a', ['g'], sudo, False, '$6$x', sshd + 'denygroups g\n') == 'denied by the SSH settings'
+        assert ssh_admin_problem('a', [], sudo, True, '$6$x', sshd + 'authenticationmethods publickey,password\n').startswith('unclear')
+        assert ssh_admin_problem('a', [], sudo, True, '$6$x', sshd + 'authenticationmethods any\n') is None
+        assert ssh_admin_problem('a', [], sudo, True, '$6$x', sshd + 'allowusers a@192.0.2.1\n').startswith('unclear')
         global SSH_ROOT_DROPIN, _ssh_admins, _sshd_apply, _ssh_root_value, _audit, _platform_path, SSH_ROOT_OLD_DROPIN
         saved_ssh = SSH_ROOT_DROPIN, _ssh_admins, _sshd_apply, _ssh_root_value, _audit
         SSH_ROOT_DROPIN, _audit = tmp + '/00-efa-root.conf', lambda text: None
@@ -42042,15 +42494,30 @@ def self_test():
         except EfaError:
             assert not os.path.exists(SSH_ROOT_DROPIN)
         _sshd_apply = lambda: None
+        global SSH_ROOT_STATE
+        saved_ssh_state, SSH_ROOT_STATE = SSH_ROOT_STATE, tmp + '/ssh-root.json'
         ssh_root_set(ns(mode='off', confirm='yes'))
-        assert open(SSH_ROOT_DROPIN).read() == 'PermitRootLogin no\n'
-        ssh_root_set(ns(mode='on', confirm='yes'))
-        assert open(SSH_ROOT_DROPIN).read() == 'PermitRootLogin yes\n', 'one place for every mode'
-        # Key-only keeps the SSH keys of root and needs no other admin; the old values still work.
-        ssh_root_set(ns(mode='key-only', confirm='yes'))
-        assert open(SSH_ROOT_DROPIN).read() == 'PermitRootLogin prohibit-password\n'
-        ssh_root_set(ns(mode='yes', confirm='yes'))
-        assert open(SSH_ROOT_DROPIN).read() == 'PermitRootLogin yes\n'
+        assert open(SSH_ROOT_DROPIN).read() == 'PermitRootLogin no\n' and ssh_root_banner() == []
+        # 6.0.0.8: on and key-only (and their old names) are refused, the file stays off.
+        for mode in ('on', 'key-only', 'yes', 'prohibit-password'):
+            rejected(lambda item: ssh_root_set(item), ns(mode=mode, confirm='yes'))
+            assert open(SSH_ROOT_DROPIN).read() == 'PermitRootLogin no\n', mode
+        # The heal after a package change: without another admin root stays and the banner is red; with one it goes off.
+        os.remove(SSH_ROOT_DROPIN)
+        _ssh_admins = lambda: ([], {})
+        assert ssh_root_heal() == {'ssh_root_login': 'yes'} and not os.path.exists(SSH_ROOT_DROPIN)
+        assert ssh_root_banner()[0].startswith('Root can log in through SSH (PermitRootLogin yes), which eFa-next 6.0.0.8 no longer allows. It switches off')
+        _ssh_admins = lambda: (['a'], {})
+        # Hans 2026-11-29: an admin that never logged in through SSH does not count yet: root stays, the banner says log in once.
+        global _ssh_logged_in
+        saved_logged_in, _ssh_logged_in = _ssh_logged_in, lambda users: []
+        assert ssh_root_heal() == {'ssh_root_login': 'yes'} and not os.path.exists(SSH_ROOT_DROPIN)
+        assert 'has logged in through SSH once: log in once as a ' in ssh_root_banner()[0], ssh_root_banner()
+        _ssh_logged_in = lambda users: users
+        assert ssh_root_heal() == {'ssh_root_login': 'no'} and open(SSH_ROOT_DROPIN).read() == 'PermitRootLogin no\n' and ssh_root_banner() == []
+        _ssh_logged_in = saved_logged_in
+        assert ssh_root_heal() == {'ssh_root_login': 'no'}, 'off stays off'
+        SSH_ROOT_STATE = saved_ssh_state
         os.remove(SSH_ROOT_DROPIN)
         rejected(lambda item: ssh_root_set(item), ns(mode='maybe', confirm='yes'))
         # An earlier file with PermitRootLogin yes wins: the switch says so with file and line and takes itself back.
@@ -42265,9 +42732,9 @@ def self_test():
         assert _unbound_forwards('forward-zone:\n  name: "."\n  forward-addr: 8.8.8.8\n')
         # MIG-DNS: the forwarders file of eFa 5, its internal zones, public or not, and the root servers over UDP and TCP.
         zones5, other5 = unbound_forward_zones('server:\n  domain-insecure: "corp.example"\nforward-zone:\n  name: "."\n  forward-addr: 8.8.8.8\n'
-                                               '  forward-addr: 10.0.40.1\nforward-zone:\n  name: "corp.example."\n  forward-addr: 10.1.1.1@5353\n')
+                                               '  forward-addr: 10.0.40.1\nforward-zone:\n  name: "corp.example."\n  forward-addr: 10.0.1.1@5353\n')
         assert not other5 and zones5 == [{'name': '.', 'addrs': ['8.8.8.8', '10.0.40.1'], 'insecure': False},
-                                          {'name': 'corp.example', 'addrs': ['10.1.1.1@5353'], 'insecure': True}], zones5
+                                          {'name': 'corp.example', 'addrs': ['10.0.1.1@5353'], 'insecure': True}], zones5
         assert unbound_forward_zones('server:\n  verbosity: 1\nforward-zone:\n  name: "."\n  forward-addr: 1.1.1.1\n')[1], 'more than zones'
         assert public_resolver(['8.8.8.8', '10.0.40.1']) and not public_resolver(['10.0.40.1', 'fd00::53', '192.168.1.1@53'])
         root_ns = ';; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 1\n.\t\t518400\tIN\tNS\ta.root-servers.net.\n'
@@ -42278,10 +42745,10 @@ def self_test():
 
         # DNS-SHARE: never an open resolver; each net in unbound and as two rich rules from that source only.
         rejected(lambda item: dns_share_net(item), '0.0.0.0/0', '::/0', '10.0.0.0/7', '2001:db8::/31', '127.0.0.1', 'not-an-ip', '224.0.0.1')
-        assert str(dns_share_net('10.1.2.3/24')) == '10.1.2.0/24' and str(dns_share_net('192.0.2.11')) == '192.0.2.11/32'
+        assert str(dns_share_net('10.0.2.3/24')) == '10.0.2.0/24' and str(dns_share_net('192.0.2.11')) == '192.0.2.11/32'
         assert str(dns_share_net('2001:db8::/48')) == '2001:db8::/48' and not dns_share_net('8.8.8.0/24').is_private and dns_share_net('10.0.0.0/8').is_private
-        conf = dns_share_conf(['192.0.2.11/32', '10.1.2.0/24'], {'192.0.2.10'})
-        assert 'interface: 192.0.2.10' in conf and 'access-control: 10.1.2.0/24 allow' in conf and 'ip-ratelimit: 100' in conf
+        conf = dns_share_conf(['192.0.2.11/32', '10.0.2.0/24'], {'192.0.2.10'})
+        assert 'interface: 192.0.2.10' in conf and 'access-control: 10.0.2.0/24 allow' in conf and 'ip-ratelimit: 100' in conf
         assert 'access-control: 0.0.0.0/0' not in conf and dns_share_conf([], {'192.0.2.10'}) == ''
         assert dns_share_rules('192.0.2.11/32') == ['rule family="ipv4" source address="192.0.2.11/32" port port="53" protocol="udp" accept',
                                                     'rule family="ipv4" source address="192.0.2.11/32" port port="53" protocol="tcp" accept']
@@ -43237,8 +43704,8 @@ def self_test():
         _json_write(SETUP_VARIANT_FILE, {'variant': 'manual', 'eulink': 'no', 'noeu': 'x'})
         _json_write(EU_FILE, {'global': 'no', 'domains': {}})
         assert setup_eu_autolock() is None and not eu_hard() and _setup_notices()[0].startswith('No EU link confirmed')
-        globals()['_local_domains'] = lambda: ['example.at']
-        assert setup_eu_autolock() == ['own domain example.at'] and eu_hard() and eu_state()['global'] == 'yes'
+        globals()['_local_domains'] = lambda: ['eu-lock.efa-next.eu']
+        assert setup_eu_autolock() == ['own domain eu-lock.efa-next.eu'] and eu_hard() and eu_state()['global'] == 'yes'
         lib_sv = _lib('efa_setup')
         good_sv = dict(variant='guided', eulink='no', notice=lib_sv.confirmation('0' * 16), noeu='', frameworks='nis2, x', note='', lang='en')
         rejected(lambda item: _setup_state_from(ns(**item), lib_sv), good_sv, {**good_sv, 'variant': 'x', 'noeu': lib_sv.confirmation('1' * 16)},
@@ -43654,6 +44121,7 @@ def self_test():
                 assert word not in text, (name, word)
             assert 'ProtectSystem=strict' in text and 'ReadWritePaths=/run ' in text and text.startswith('[Service]'), name
         assert '/var/lib/clamav' in sandbox_text('clamav-freshclam') and '/var/lib/unbound' in sandbox_text('unbound')
+        assert 'PrivateNetwork=yes' in sandbox_text('clamd@scan') and 'PrivateNetwork' not in sandbox_text('clamav-freshclam')
         class SandboxPlatform:
             def __init__(self):
                 self.on, self.active, self.checks = {'unbound'}, {'rspamd': True, 'nginx': True, 'redis': True, 'unbound': False}, {}
@@ -44065,7 +44533,7 @@ def self_test():
         assert 'servers = "127.0.0.1:11335";' in conf and 'flag = 11;' in conf and 'max_score = 8;' in conf and conf.startswith(FUZZY_MARK)
         assert 'allow_update = ["127.0.0.1", "::1"];' in FUZZY_WORKER_TEXT and '0.0.0.0' not in FUZZY_WORKER_TEXT
         # P7: both rules in one file; the community one only asks unless sharing is on.
-        both = fuzzy_check_text({'enabled': True, 'score': 8.0}, {'enabled': True, 'server': 'fuzzy.example.eu:11335', 'key': 'k' * 52, 'share': False, 'score': 5.0})
+        both = fuzzy_check_text({'enabled': True, 'score': 8.0}, {'enabled': True, 'server': 'fuzzy.example.org:11335', 'key': 'k' * 52, 'share': False, 'score': 5.0})
         assert both.count('rule "') == 2 and 'read_only = true;' in both and 'flag = 12;' in both and both.startswith(FUZZY_MARK)
         assert 'efa_community' not in fuzzy_check_text({'enabled': True, 'score': 8.0}, {'enabled': False})
         # M6: the map of trap senders, one address a line; no loopback or private sender ever stored (efa-trap).
@@ -44138,7 +44606,7 @@ def self_test():
             assert len(pyzor_notices()) == 1 and 'TimeoutExpired' in pyzor_notices()[0] and PYZOR_SERVER in pyzor_notices()[0]
             _json_write(PYZOR_RUN_STATE, {'errors': 0, 'paused_until': time.time() - 1, 'last_error': 'old'})
             assert pyzor_notices() == [], 'the pause is over'
-            rejected(lambda item: pyzor_set(ns(mode='on', server=item, weight='', accept='', confirm='')), 'pyzor.example.eu:24441')
+            rejected(lambda item: pyzor_set(ns(mode='on', server=item, weight='', accept='', confirm='')), 'pyzor.example.org:24441')
             pz_ok[0] = False
             rejected(lambda item: pyzor_set(ns(mode=item, server='', weight='', accept='', confirm='')), 'off')
             assert _pyzor_state()['enabled'] and open(RSPAMD_LOCAL_LUA).read().count('-- efa-pyzor') == 1, 'rspamd said no: nothing changed'
@@ -45389,6 +45857,30 @@ def self_test():
         assert _report_day('Dec', '31', datetime.date(2027, 1, 1)) == '2026-12-31' and _report_day('Jan', '1', datetime.date(2027, 1, 1)) == '2027-01-01'
         assert mailreport_yesterday(ns())['summary']['received'] == 0 and mailreport_week(ns())['summary']['received'] == 1
         rejected(lambda item: mailreport_set(item), ns(mode='x'))
+    # 6.0.0.8: the dashboard texts of the pre-patch mitigations from their state (efa_mitigations tests the rest).
+    kept_read, mitigation_state = globals()['_json_read'], {'entries': {
+        'EFA-2099-901': {'applied': True, 'lift_met': False, 'cves': ['CVE-2026-1'], 'lift': 'nginx >= 1.2-3', 'component': 'nginx'},
+        'EFA-2099-902': {'applied': True, 'lift_met': True, 'cves': ['CVE-2026-2'], 'installed': '1.2-3', 'component': 'nginx'},
+        'EFA-2099-903': {'applied': False, 'cves': ['CVE-2026-3'], 'error': {'action': 'apply'}},
+        'EFA-2099-904': {'applied': False, 'cves': ['CVE-2026-4'], 'reverted_at': 'x'}}, 'refused': [['EFA-2099-905.conf', 'not owned by root:root']]}
+    try:
+        globals()['_json_read'] = lambda path, default=None: mitigation_state if path == _lib('efa_mitigations').STATE else kept_read(path, default)
+        notices, banner = mitigation_notices(), mitigation_banner()
+        assert len(notices) == 2 and notices[0].startswith('Pre-patch protection active for CVE-2026-1 (EFA-2099-901)') and             'can be lifted: nginx 1.2-3 is installed' in notices[1], notices
+        assert len(banner) == 2 and 'EFA-2099-905.conf' in banner[0] and 'EFA-2099-903: switching it on failed' in banner[1], banner
+    finally:
+        globals()['_json_read'] = kept_read
+    # G7-12 step 2: the model line comes and goes alone, the other lines of options.inc stay; no model file, no line.
+    with tempfile.NamedTemporaryFile() as model:
+        on = content_fasttext_options('short_text_limit = 10;\n', True, model.name)
+        assert on == f'short_text_limit = 10;\nfasttext_model = "{model.name}"; # efa-fasttext\n', on
+        assert content_fasttext_options(on, True, model.name) == on, 'one line only'
+        assert content_fasttext_options(on, False, model.name) == 'short_text_limit = 10;\n'
+    assert content_fasttext_options('', True, '/nonexistent/lid.176.ftz') == '' and content_fasttext_options(None, False) == ''
+    with tempfile.NamedTemporaryFile() as model:
+        assert content_fasttext_options('short_text_limit = 10;', True, model.name).startswith('short_text_limit = 10;\nfasttext_model')
+        own = 'fasttext_model = "/srv/other.ftz";\n'
+        assert content_fasttext_options(own, True, model.name) == own, 'the line of the admin wins, no second key'
     print('self-test ok')
 
 
@@ -45614,8 +46106,7 @@ ARG_CHOICES = {
     ('report-show', 'period'): ('Period', [('day', 'Yesterday'), ('week', 'Last 7 days'), ('month', 'Last 30 days')]),
     ('service-restart', 'name'): ('Service', [(name, name) for name in RESTARTABLE]),
     ('web-allowlist-set', 'mode'): ('Admin access', [('all', 'All addresses'), ('allowed', 'Only allowed admin IPs')]),
-    ('ssh-root-set', 'mode'): ('Root login', [('key-only', 'With an SSH key only (prohibit-password)'), ('on', 'With a password or a key'),
-                                              ('off', 'Off: also no SSH keys for root')]),
+    ('ssh-root-set', 'mode'): ('Root login', [('off', 'Off: also no SSH keys for root')]),
     ('interface-set', 'role'): ('Role', [('unused', 'Unused'), ('uplink', 'Uplink (internet)'), ('internal', 'Internal (mail servers)'), ('management', 'Management')]),
     ('interface-set', 'method'): ('IPv4 method', [('manual', 'Static'), ('auto', 'DHCP')]),
     ('log-show', 'name'): ('Log', [('mail', 'Mail (Postfix)'), ('efa', 'eFa-next setup'), ('audit', 'Audit'), ('firewall', 'Firewall'), ('update', 'System update')]),

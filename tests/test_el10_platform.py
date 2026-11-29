@@ -7,6 +7,7 @@ differences (Valkey, lmdb tables), and the Postfix table type in the setup steps
 import importlib.machinery
 import importlib.util
 import os
+import subprocess
 import sys
 import types
 import unittest
@@ -199,6 +200,56 @@ class SelinuxDomains(RootTestCase):
         listed = "repo id    repo name\nbaseos     AlmaLinux 10 - BaseOS\ncrb        AlmaLinux 10 - CRB\n"
         with mock.patch.object(c, 'run', lambda cmd, **kw: subprocess.CompletedProcess(cmd, 0, listed, '')):
             self.assertEqual(efa_platform_el9.EL9().repos_enabled(), ['baseos', 'crb'])
+
+
+class SshLoginSeen(RootTestCase):
+    """Hans 2026-11-29: root login through SSH goes off on an upgrade only after the other admin logged in through SSH once.
+    The journal of sshd, wtmp (also rotated) and lastlog; a console login, root's own login and a forged line do not count."""
+
+    W = efa_platform_el9.EL9.WTMP
+    L = efa_platform_el9.EL9.LASTLOG
+
+    def wtmp(self, name, *records):
+        data = b''.join(self.W.pack(kind, 1, line, b'', user, host, 0, 0, 0, 0, 0, 0, 0, 0, 0, b'')
+                        for kind, line, user, host in records)
+        with open(self.path('var/log/' + name), 'wb') as fh:
+            fh.write(data)
+
+    def seen(self, user='admin'):
+        with mock.patch('pwd.getpwnam', return_value=types.SimpleNamespace(pw_uid=3)):
+            return efa_platform_el9.EL9().ssh_login_seen(user)
+
+    def test_no_record_no_login(self):
+        os.makedirs(self.path('var/log'), exist_ok=True)
+        self.assertFalse(self.seen())
+        journal = [call for call in self.runner.calls if call[0] == 'journalctl'][0]
+        self.assertIn('_COMM=sshd', journal)   # fields journald sets itself: logger -t sshd does not count
+        self.assertIn('_COMM=sshd-session', journal)
+
+    def test_journal(self):
+        self.runner._journalctl = lambda cmd, _: subprocess.CompletedProcess(cmd, 0, 'Accepted password for admin from 192.0.2.7 port 5 ssh2' + chr(10), '')
+        self.assertTrue(self.seen())
+
+    def test_wtmp(self):
+        os.makedirs(self.path('var/log'), exist_ok=True)
+        self.wtmp('wtmp', (7, b'tty1', b'admin', b''), (7, b'pts/0', b'root', b'192.0.2.7'), (8, b'pts/1', b'admin', b'192.0.2.7'))
+        self.assertFalse(self.seen(), 'console, root and a dead process do not count')
+        with open(self.path('var/log/wtmp-20261101.gz'), 'wb') as fh:
+            fh.write(bytes([31, 139]) + b'x' * 100)
+        self.wtmp('wtmp-20261101', (7, b'pts/2', b'admin', b'192.0.2.7'))
+        self.assertTrue(self.seen(), 'a login in the rotated wtmp')
+        self.assertFalse(self.seen('admin2'))
+
+    def test_lastlog(self):
+        os.makedirs(self.path('var/log'), exist_ok=True)
+        with open(self.path('var/log/lastlog'), 'wb') as fh:
+            fh.write(b'\0' * self.L.size * 3 + self.L.pack(1700000000, b'tty1', b''))
+        self.assertFalse(self.seen(), 'a console login')
+        with open(self.path('var/log/lastlog'), 'wb') as fh:
+            fh.write(b'\0' * self.L.size * 3 + self.L.pack(1700000000, b'pts/0', b'192.0.2.7'))
+        self.assertTrue(self.seen())
+        with mock.patch('pwd.getpwnam', side_effect=KeyError('admin')):
+            self.assertFalse(efa_platform_el9.EL9().ssh_login_seen('admin'))
 
 
 if __name__ == '__main__':

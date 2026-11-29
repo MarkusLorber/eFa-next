@@ -918,8 +918,8 @@ def self_test():
     assert efa_arc.verify(new + headers, b'Hello http://t.example/\r\n', public)
     assert arc_reseal_headers(base, changed, keys, 'mx.own.example') == [], 'rspamd did not seal: nothing'
     # G7-25: the relay networks send out, the internet does not; the DKIM key comes only for a clean domain and selector.
-    inside = ['127.0.0.0/8', '::1/128', '10.1.0.0/16']
-    assert from_inside('10.1.2.3', inside) and from_inside('127.0.0.1', inside) and from_inside('::1', inside)
+    inside = ['127.0.0.0/8', '::1/128', '10.0.0.0/16']
+    assert from_inside('10.0.2.3', inside) and from_inside('127.0.0.1', inside) and from_inside('::1', inside)
     assert not from_inside('192.0.2.7', inside) and not from_inside('', inside) and not from_inside('unknown', inside)
     with open(os.path.join(keys, 'dkim-sign_own.example.s1.key'), 'wb') as f:
         f.write(private)

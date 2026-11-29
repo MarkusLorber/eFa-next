@@ -107,8 +107,10 @@ keine eigenen mitschicken.
   Kopfzeilen von Versanddiensten); die Mail bekommt ``X-eFa-Marketing``. Die Behandlung je Benutzer bleibt bei *Newsletter
   (Graymail)*.
 - **Sprache:** Die Sprache, die rspamd im Text erkennt, steht in ``X-eFa-Language``; Sprachen, die Sie nicht erwarten
-  (``--languages "ru zh"``), können Punkte geben. Ein FastText-Modell für bessere Erkennung ist für 6.0.0.8
-  geplant.
+  (``--languages "ru zh"``), können Punkte geben. Ab 6.0.0.8 erkennt rspamd die Sprache mit dem FastText-Modell, das
+  eFa-next mitliefert (``lid.176.ftz`` von Meta, CC BY-SA 3.0, eine lokale Datei; nichts wird aus dem Netz geladen). Es
+  wird nur benutzt, solange diese Regel an ist: das Schalten der Regel startet rspamd neu, und das Modell kostet rspamd
+  etwas Speicher.
 - **Versteckte Zeichen:** unsichtbare Zeichen in lateinischen Wörtern, weiche Trennstriche nach fast jedem Buchstaben und
   Wörter aus lateinischen mit kyrillischen oder griechischen Buchstaben. Zeichen, die eine Schrift braucht (ZWNJ und ZWJ im
   Persischen, Arabischen, in indischen Schriften, ZWJ in Emoji), zählen nie.

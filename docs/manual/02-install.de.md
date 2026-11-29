@@ -82,7 +82,8 @@ Der Assistent beginnt auf Englisch (der Link oben schaltet auf Deutsch) und geht
    Kapitel 9). Die Einrichtung setzt den strengsten Wert aller gewählten, nie unter dem Sicherheitsminimum. Port 25 bleibt
    opportunistisch, und das SSH-Profil nach BSI TR-02102-4 setzt die Einrichtung nicht (es braucht eine neue SSH-Anmeldung
    innerhalb von 10 Minuten): später im Härtungs-Assistenten setzen. Ohne Auswahl bleiben die Standardwerte von eFa-next.
-3. **Root-Anmeldung über SSH:** aus, nur mit SSH-Schlüssel oder an. Aus oder nur Schlüssel ist empfohlen.
+3. **Root-Anmeldung über SSH:** ab 6.0.0.8 immer aus, auch mit SSH-Schlüssel; der Konsolen-Admin des Assistenten meldet
+   sich mit `sudo` an. Der Assistent fragt nicht mehr danach.
 4. **EU-Bezug:** Mit EU-Bezug gelten die EU-Regeln hart. Ohne fragt der Assistent nach einem Häkchen und dem getippten Satz
    `auf eigenes Risiko`. Jede Bestätigung wird mit Zeit und einem Hash des gezeigten Textes aufbewahrt.
 5. **Host und Netz:** Hostname und Domain, Adresse für Benachrichtigungen, Schnittstelle, statisches IPv4 oder DHCP, IPv6, DNS

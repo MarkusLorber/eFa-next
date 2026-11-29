@@ -5,6 +5,7 @@
 *.png binary
 *.ico binary
 *.gz binary
+*.ftz binary
 
 # Custom for Visual Studio
 *.cs     diff=csharp

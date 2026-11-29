@@ -4,7 +4,7 @@
 """SSO-1: the single sign-on commands oidc-set, oidc-start, oidc-finish and tenant-oidc-set as a whole, against a test
 provider in memory. The provider has a real RSA key of 2048 bits and signs real RS256 ID tokens; it answers the discovery
 document, the token request and the key set the way Keycloak and Entra ID do, and it checks PKCE like they do. Only the HTTPS
-transport (_oidc_json) and the database are replaced. A live test against a real Keycloak is in docs (portal, on a test host)."""
+transport (_oidc_json) and the database are replaced. A live test against a real Keycloak is described in the docs (portal)."""
 
 import base64
 import hashlib

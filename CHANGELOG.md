@@ -1,6 +1,90 @@
 # Changelog
 
-## 6.0.0.7 (release date: pending)
+## 6.0.0.8 (2026-11-29)
+
+### Upgrade notes
+- Root can no longer log in through SSH, not with an SSH key either. A fresh install switches it off. On an upgrade it goes
+  off after the next package change once another admin with full sudo rights (an SSH key or a password) has logged in
+  through SSH successfully at least once; until then it stays on and the dashboard shows it in red with that admin's name.
+  Log in once as that admin and use `sudo`; root keeps the console.
+
+### Root login through SSH is off
+- `efactl ssh-root-set` takes only `--mode off`; `on` and `key-only` are refused. The setup wizard no longer asks: every install,
+  also an unattended one, switches root login off through efactl (with the audit log entry).
+- The check after a package change (`efa-os-check.path`) switches a root login still on off once another admin with full
+  sudo rights has logged in through SSH at least once (a successful login in the journal of sshd, by the fields journald sets
+  itself, so a forged log line does not count; or in wtmp or lastlog, which keep a login with a terminal over a reboot (the
+  journal of a default install does not)). Until then the dashboard shows a red notice; it also names an sshd setting of
+  another file that comes first.
+- New hardening check "Root cannot log in through SSH" (passes only with `PermitRootLogin no`); the compliance file names it for
+  NIST 800-53 AC-17 and CIS 5.1. See docs/manual/09-security.md.
+
+### clamd without network
+- The sandbox of clamd (`efa-hardening.conf`) also has `PrivateNetwork=yes`: clamd answers only on its socket in /run and needs
+  no network (freshclam loads the signatures). A clamd taken over by a crafted attachment can no longer send mail it scans
+  elsewhere. The drop-in is written again by the next `efactl service-harden` (setup and update).
+
+### Pre-patch mitigation
+- For a high or critical hole without a fixed package, a signed hotfix can bring a pre-patch mitigation: a file in
+  `/etc/eFa/mitigations.d/<EFA-ID>.conf` with the CVE, the component, the means (feature off, configuration hardened, a rule
+  in front of the service, sandbox tightened), the advisory and the lift condition (the fixed package as a fixed version).
+  A mitigation never switches off TLS, the virus scan or a signature check. See docs/security/pre-patch-mitigation.md.
+- `efactl mitigation-list` and `efactl mitigation-status` (read only). A file that is not owned by root, is writable by others,
+  is a symlink or does not follow the schema is refused whole; none of its programs runs, and the dashboard is red.
+- After every package change (the same check as above, nothing runs in between) every active mitigation is applied again
+  (an update may have replaced the hardened file; the programs are idempotent), lifted ones go off, and each lift condition
+  is compared with the installed packages. The dashboard says "Pre-patch protection active for CVE-…"
+  and, once the fixed package is installed, "… can be lifted". The release that requires the fixed package lifts it; a
+  setting the admin changed stays.
+- The CI switches a test mitigation on and off with a mail test before and after, and refuses a malformed file.
+
+### Language of a mail with FastText (G7-12)
+- With the content rule *Language* on, rspamd detects the language with the FastText model `lid.176.ftz` that eFa-next now
+  ships (Meta, CC BY-SA 3.0; THIRD-PARTY-NOTICES.md and the SBOM name it with its SHA-256). A local file only: nothing is
+  loaded from the network. It is used only while the rule is on; switching the rule restarts rspamd. See docs/manual/06-spam.md.
+- The CI checks that rspamd loads the model and finds the language of a German mail.
+- The public source tree on GitHub leaves the model file out; `build/build-rpms.py` then fetches it from its source and stops
+  unless it has the SHA-256 pinned in `third-party/fasttext`. The packages ship it as before.
+
+### Header analysis on the mail page (HA-1 to HA-3)
+- **Path over the servers:** the Received lines taken apart from the first server to the last: from which server to which,
+  the protocol, the time and the seconds since the hop before (*slow* from 60 seconds, *clock wrong* when the time of a server
+  goes back), and the time on the way. The lines this server wrote are marked; the earlier ones can be forged.
+- **TLS per hop:** the TLS version and cipher each server wrote down; *unencrypted* for a hop over the internet without TLS,
+  *outdated* below TLS 1.2.
+- **Mail program:** what the sender names in `User-Agent` or `X-Mailer`, marked *script* for PHPMailer, PHP `mail()` and the
+  like. *Mails from this server* opens the advanced search for the sending server.
+- All of it is read from the stored headers on this server; country and network come from the local GeoIP files. Nothing is
+  looked up outside, there are no links to outside services. See docs/manual/05-mail.md.
+- The overview of the mail page is in the language of the reader, the result of rspamd too (*keine Aktion*, *abgewiesen*);
+  every page of the web interface says its language (`<html lang>`, WCAG 3.1.1), it said English before.
+
+### Compliance file: technical status, operator share, German texts
+- The status of each requirement rates only what eFa-next does technically. What only the operator can do (contracts, processes,
+  notifications, restore tests, settings per partner) is in the new field `operator_share`, no longer in `limits`. 23
+  requirements went from partial to covered by this alone, without a change in function; with no root login through SSH, CIS
+  5.1 is covered as well. Now: 143 covered, 9 partial, 0 not covered, 12 out of scope.
+- Every requirement and standard also has its texts in German (`title_de`, `scope_de`, `limits_de`, `operator_share_de`,
+  `applies_de`); the German Markdown file uses them. New column "operator share" in both Markdown files; in the OSCAL file it
+  is a property of each requirement.
+- The build refuses: partial without a technical limit, covered with an operator duty in `limits`, an operator share on out of
+  scope, owner operator and covered without an operator share, and a missing German text.
+- docs/compliance/EU.md uses the status words of the compliance file (covered, partial, not covered) instead of met and
+  partly, and points to DISCLAIMER.md: no legally binding statement.
+
+### Compliance file: changes against 6.0.0.7
+- Model change: the status rates only what eFa-next does technically; the share of the operator is in the new field
+  `operator_share` (56 controls). 24 statuses changed, all partial -> covered: 23 by the model change alone, without a change in
+  function (GDPR Art. 28, 33-34, 35; NIS2 Art. 21(2)(b), (c); DORA Art. 12, 17-19; PCI DSS 4.2.1; HIPAA 164.312(e)(1), 164.314;
+  NIST SP 800-53 CP-9, IR-4, RA-5, SC-8; NIST CSF RS.MA, RC.RP; SOC 2 CC6.7, A1.2; ISO/IEC 27001 A.8.13, A.8.24; BSI TR-02102-4,
+  TR-03108; RFC 9325 3.9), and CIS 5.1 (SSH server configuration) with no root login through SSH (evidence 6 -> 7).
+- New evidence: CRA Annex I 2(1) SBOM (2 -> 3, the FastText model), CRA Annex I 2(2) (4 -> 6, the pre-patch mitigations),
+  NIST SP 800-53 AC-17 (3 -> 4, the hardening check "Root cannot log in through SSH"); NIST SP 800-53 SI-8 scope reworded.
+- Now 143 covered, 9 partial, 0 not covered, 12 out of scope. No control added or removed. Made with
+  `scripts/compliance_diff.py` against `compliance/eFa-next-6.0.0.7.compliance.json`. No legally binding statement; see
+  DISCLAIMER.md.
+
+## 6.0.0.7 (2026-11-26)
 
 ### Upgrade notes
 - DKIM keys in a hardware module (F2): the PIN is now kept in a file of its own, never in the address of the key. A key set up

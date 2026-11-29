@@ -62,7 +62,7 @@ in sechs Schritten:
 6. **Prüfen und anwenden:** Passwort und 2FA-Code einmal, ein Rücksprungpunkt für alles, danach die neue Prüfung je Standard.
    Wurde das SSH-Profil geändert: innerhalb von 10 Minuten neu per SSH anmelden und bestätigen, sonst geht es von selbst zurück.
 
-Nur strenger, nie schwächer; `PermitRootLogin` wird nie angefasst (eigener Schalter unter *Sicherheit*). `efactl os-harden-status`
+Nur strenger, nie schwächer; `PermitRootLogin` wird hier nicht gesetzt (Root-Anmeldung über SSH ist immer aus, siehe unten). `efactl os-harden-status`
 und `os-harden-set` setzen die Punkte des Betriebssystems auf der Konsole.
 
 ## Dienst-Sandbox (systemd)
@@ -94,11 +94,21 @@ ECDHE, AEAD-Verfahren.
 
 *Sicherheit › Admin-Zugang*:
 
-- **Root-Anmeldung über SSH:** aus, nur Schlüssel oder an, in einer Datei (`00-efa-root.conf`). Die Seite warnt und lehnt das
-  Abschalten ab, solange kein anderer Admin sich anmelden kann.
+- **Root-Anmeldung über SSH:** ab eFa-next 6.0.0.8 immer aus (`00-efa-root.conf`: `PermitRootLogin no`), auch für die
+  SSH-Schlüssel von root. Melden Sie sich als Admin mit sudo-Rechten an; root bleibt die Konsole. Bei einem Upgrade bleibt die
+  Root-Anmeldung an, bis sich ein anderer Admin mit vollen sudo-Rechten mindestens einmal erfolgreich über SSH angemeldet hat
+  (das Journal von sshd, wtmp oder lastlog zeigt es), damit ein vergessenes Passwort nie aussperrt: bis dahin ist das Dashboard rot und nennt den
+  Admin, als der Sie sich einmal anmelden; danach schaltet die Prüfung nach der nächsten Paketänderung sie ab (oder sofort
+  `sudo efactl ssh-root-set --mode off --confirm yes`).
 - **Web-Zulassungsliste:** Nur diese Netze erreichen SSH und die Weboberfläche. Eine Änderung wird nach 5 Minuten zurückgenommen,
   wenn Sie sie nicht bestätigen, damit ein Fehler Sie nicht aussperrt.
 - **Fail2Ban**, die **Admin-Adresse** für Benachrichtigungen, Single Sign-on zur rspamd-Weboberfläche, Härtung des Webservers.
+
+![Admin-Zugang: Root-Login über SSH](../images/manual/root-ssh.de.png)
+
+Beim Upgrade, bis sich der andere Admin einmal angemeldet hat:
+
+![Roter Hinweis im Dashboard](../images/manual/root-ssh-notice.de.png)
 
 ## Firewall
 

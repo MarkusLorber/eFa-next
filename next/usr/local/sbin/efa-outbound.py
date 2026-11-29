@@ -1065,9 +1065,9 @@ def self_test():
     headers = [('Received', 'from pc1 [10.0.0.5]'), ('Received', 'from exch [10.0.0.2]'), ('X-Mailer', 'Outlook 16'), ('Subject', 'x'),
                ('DKIM-Signature', 'v=1; a=rsa-sha256; d=own.example; h=From:Subject:X-Mailer; b=x'), ('User-Agent', 'Thunderbird')]
     assert private_deletions(headers) == [('Received', 2), ('Received', 1), ('User-Agent', 1)]
-    assert private_deletions([('X-Originating-IP', '[10.1.1.1]')]) == [('X-Originating-IP', 1)]
-    wanted = {'privacy': {'all': False, 'domains': ['own.example'], 'logins': ['app'], 'networks': ['10.9.0.0/16']}}
-    assert privacy_wanted(wanted, 'a@own.example', '', '') and privacy_wanted(wanted, 'a@x.example', 'app', '') and privacy_wanted(wanted, 'a@x.example', '', '10.9.1.1')
+    assert private_deletions([('X-Originating-IP', '[10.0.1.1]')]) == [('X-Originating-IP', 1)]
+    wanted = {'privacy': {'all': False, 'domains': ['own.example'], 'logins': ['app'], 'networks': ['172.16.0.0/16']}}
+    assert privacy_wanted(wanted, 'a@own.example', '', '') and privacy_wanted(wanted, 'a@x.example', 'app', '') and privacy_wanted(wanted, 'a@x.example', '', '172.16.1.1')
     assert not privacy_wanted(wanted, 'a@x.example', 'other', '192.0.2.1') and privacy_wanted({'privacy': {'all': True}}, 'a@x', '', '')
     assert active({'privacy': {'all': True}}) and not active({'privacy': {'all': False, 'domains': []}})
     assert outgoing('10.0.0.5', False, ['10.0.0.0/8']) and outgoing('203.0.113.1', True, []) and not outgoing('203.0.113.1', False, ['10.0.0.0/8'])

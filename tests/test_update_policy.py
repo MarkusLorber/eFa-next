@@ -379,7 +379,7 @@ class Hooks(unittest.TestCase):
         self.program(self.dir + '/pre.d/10-veto', 'exit 1')
         result = efactl.update_system_run(args)
         self.assertIn('a pre hook said no', result['result'])
-        self.assertEqual(backups, [], 'itw-safe-update can veto an update')
+        self.assertEqual(backups, [], 'a pre hook can veto an update')
 
 
 if __name__ == '__main__':

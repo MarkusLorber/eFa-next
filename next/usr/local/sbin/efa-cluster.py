@@ -1300,7 +1300,7 @@ def sync_self_test():
         ETC, BASE = os.path.join(temp, 'no-cluster-etc'), os.path.join(temp, 'no-cluster-base')
         served = os.path.join(temp, 'served')
         os.makedirs(served)
-        data = b'EFA-TEST-SIGNATURE:0:*:414243\n' * 1000
+        data = b'EFA-SAMPLE-SIGNATURE:0:*:414243\n' * 1000
         with open(os.path.join(served, 'efa-securiteinfo-test.hdb'), 'wb') as f:
             f.write(data)
         with open(os.path.join(temp, 'secret.txt'), 'w') as f:

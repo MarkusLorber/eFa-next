@@ -166,7 +166,7 @@ class RootTestCase(unittest.TestCase):
     """Each test gets a fresh temporary root and a fresh fake runner."""
 
     def setUp(self):
-        self.root = tempfile.mkdtemp(prefix="efa-test-")
+        self.root = tempfile.mkdtemp(prefix="efa-unit-")
         self.addCleanup(shutil.rmtree, self.root, True)
         for rel, text in SEED_FILES.items():
             self.write(rel, text)

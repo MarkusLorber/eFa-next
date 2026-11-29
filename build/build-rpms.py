@@ -103,6 +103,40 @@ def sha256(path):
     return digest.hexdigest()
 
 
+FASTTEXT = os.path.join("usr", "share", "eFa", "fasttext", "lid.176.ftz")
+
+
+def fasttext_part(next_dir, work, fetch=None):
+    """The FastText model of the package (third-party/fasttext): the file of the tree if it is there, else fetched from its
+    source (the public GitHub tree leaves the binary out). Either way it must have the pinned SHA-256, or the build stops.
+    Returns an extra (folder, "next") part when the file was fetched, else None."""
+    sys.path.insert(0, HERE)
+    import sbom
+    [item] = [entry for entry in sbom.BUNDLED if entry["name"] == "lid.176.ftz"]
+    path = os.path.join(next_dir, FASTTEXT)
+    part = None
+    if not os.path.exists(path):
+        [url] = [ref["url"] for ref in item["externalReferences"] if ref["type"] == "distribution"]
+        if fetch is None:
+            import urllib.request
+
+            def fetch(address):
+                with urllib.request.urlopen(address, timeout=120) as answer:  # https only: the URL of the SBOM
+                    return answer.read(200 * 1024 * 1024)
+        if not url.startswith("https://"):
+            sys.exit("the FastText model has no https source")
+        data = fetch(url)
+        part = os.path.join(work, "fasttext")
+        path = os.path.join(part, FASTTEXT)
+        os.makedirs(os.path.dirname(path))
+        with open(path, "wb") as fh:
+            fh.write(data)
+        print("fetched %s (%d bytes)" % (url, len(data)))
+    if sha256(path) != sbom.FASTTEXT_SHA256:
+        sys.exit("%s does not have the pinned SHA-256 %s" % (path, sbom.FASTTEXT_SHA256))
+    return (part, "next") if part else None
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--next-dir", help="eFa-next programs as a root tree")
@@ -136,6 +170,9 @@ def main():
         parts = [(os.path.join(src, "eFa", "root"), "root")]
         if args.next_dir:
             parts.append((os.path.abspath(args.next_dir), "next"))
+            model = fasttext_part(os.path.abspath(args.next_dir), top)
+            if model:
+                parts.append(model)
             # 5y: the legal texts with their digest and as PDF, made here so the package carries the ones of this source.
             sys.path.insert(0, os.path.join(os.path.abspath(args.next_dir), "usr", "lib", "eFa", "python"))
             import efa_legal

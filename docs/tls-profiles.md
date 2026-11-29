@@ -126,7 +126,7 @@ superadmin with a fresh second factor) lists the standards below with their vers
 | Mozilla modern (`moz-modern`) | 6.0 | web interface TLS 1.3 only; port 587 stays at TLS 1.2 (intermediate) | – |
 | Mozilla intermediate (`moz-inter`) | 6.0 | TLS profile `rfc9325` | – |
 | NIST SP 800-52 Rev. 2 (`nist-80052`) | August 2019 | TLS profile `rfc9325` | – |
-| CIS AlmaLinux OS 9/10, sshd, sysctl and crypto policy only (`cis-el`) | Benchmark 2.0 | SSH profile `bsi`, kernel hardening | not checked against the current text; root login by key is the admin's choice |
+| CIS AlmaLinux OS 9/10, sshd, sysctl and crypto policy only (`cis-el`) | Benchmark 2.0 | SSH profile `bsi`, kernel hardening | not checked against the current text; root login through SSH is always off (6.0.0.8) |
 
 The values come from the texts named, kept in `/usr/share/eFa/standards.json` with the version and the link. A standard
 marked *not verified* is shown as such in the check.

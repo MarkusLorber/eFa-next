@@ -61,7 +61,7 @@ The page starts with the wizard **Harden this server** (super admins; *Security*
 6. **Check and apply:** password and 2FA code once, one rollback point for everything, then the new check per standard. If the
    SSH profile changed: log in again by SSH within 10 minutes and confirm, or it goes back by itself.
 
-Only stricter, never weaker; `PermitRootLogin` is never touched (own switch under *Security*). `efactl os-harden-status` and
+Only stricter, never weaker; `PermitRootLogin` is not set here (root login through SSH is always off, see below). `efactl os-harden-status` and
 `os-harden-set` do the operating system items on the console.
 
 ## Service sandbox (systemd)
@@ -92,11 +92,20 @@ or **custom**. The lower limit holds for every profile and cannot be lowered: TL
 
 *Security › Admin access*:
 
-- **Root login through SSH:** off, key only or on, in one file (`00-efa-root.conf`). The page warns and refuses to turn it off
-  unless another admin can log in.
+- **Root login through SSH:** always off from eFa-next 6.0.0.8 (`00-efa-root.conf`: `PermitRootLogin no`), also for the SSH
+  keys of root. Log in as an admin with sudo rights; root keeps the console. On an upgrade root login stays on until another
+  admin with full sudo rights has logged in through SSH successfully at least once (the journal of sshd, wtmp or lastlog shows it), so a forgotten
+  password never locks you out: the dashboard is red until then and names the admin to log in as once; the check after the
+  next package change then switches it off (or `sudo efactl ssh-root-set --mode off --confirm yes` at once).
 - **Web allowlist:** only these networks reach SSH and the web interface. A change reverts after 5 minutes unless you confirm
   it, so a mistake does not lock you out.
 - **Fail2Ban**, the **admin address** for notifications, single sign-on to the rspamd web interface, web hardening.
+
+![Admin access: root login through SSH](../images/manual/root-ssh.png)
+
+On an upgrade, until the other admin has logged in once:
+
+![Red notice on the dashboard](../images/manual/root-ssh-notice.png)
 
 ## Firewall
 

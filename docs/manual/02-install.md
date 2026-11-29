@@ -80,7 +80,8 @@ The wizard starts in English (the link at the top switches to German) and goes t
    setup applies the strictest value of all chosen ones, never below the security minimum. Port 25 stays opportunistic, and the
    SSH profile after BSI TR-02102-4 is not set by the setup (it needs a new SSH login within 10 minutes): set it later in the
    hardening wizard. None chosen keeps the defaults of eFa-next.
-3. **Root login through SSH:** off, with an SSH key only, or on. Off or key-only is recommended.
+3. **Root login through SSH:** always off from 6.0.0.8, also with an SSH key; the console admin of the wizard logs in with
+   `sudo`. There is no choice for it in the wizard.
 4. **EU link:** with an EU link the EU rules apply hard. Without one the wizard asks for a tick and the typed phrase
    `at my own risk`. Each confirmation is kept with time and a digest of the text shown.
 5. **Host and network:** host name and domain, the address for notifications, the interface, static IPv4 or DHCP, IPv6,

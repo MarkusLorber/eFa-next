@@ -23,7 +23,7 @@ demselben Audit-Log. English: [FEATURES.md](FEATURES.md). Wie man sie nutzt, Kap
 - **Ausbruchsfilter**: eine neue Welle mit demselben Anhang oder Text wird 15 bis 60 Minuten zurückgehalten und dann neu geprüft. Standardmäßig aus.
 - **Prüfung nach der Zustellung**: Hashes zugestellter Mails gegen jede Feed-Aktualisierung, Treffer werden gemeldet. Standardmäßig aus.
 - **Spamfallen**: Fallenadressen trainieren Bayes und den Fuzzy-Speicher und werten die sendenden Server ab. Standardmäßig aus.
-- **Inhaltsregeln** (6.0.0.7): Antworten auf eigene Mail, Werbe-Mail, Sprache einer Mail (wie rspamd sie erkennt; FastText für 6.0.0.8 geplant), versteckte Zeichen; jede standardmäßig aus, eine Karte. [Spam](manual/06-spam.de.md)
+- **Inhaltsregeln** (6.0.0.7): Antworten auf eigene Mail, Werbe-Mail, Sprache einer Mail (rspamd mit dem FastText-Sprachmodell, 6.0.0.8), versteckte Zeichen; jede standardmäßig aus, eine Karte. [Spam](manual/06-spam.de.md)
 - **Newsletter (Graymail)**: an ihren Listen-Headern erkannt, pro Benutzer zugestellt, markiert oder zurückgehalten. Standardmäßig aus.
 - **Eigene Spam-Grenzen** pro Benutzer innerhalb der Grenzen des Admins. Standardmäßig aus.
 - **Junge Domains** werden höher bewertet; die Tage als Auswahl.

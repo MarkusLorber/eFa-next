@@ -164,14 +164,14 @@ def self_test():
     def check(raw, server):
         asked.append((raw, server))
         return {b'one': (12, 0), b'two': (12, 3), b'three': (2, 0)}[raw]
-    conf = {'enabled': True, 'server': 'pyzor.example.eu:24441'}
-    assert server_of(conf) == 'pyzor.example.eu:24441' and server_of({}) == 'public.pyzor.org:24441'
+    conf = {'enabled': True, 'server': 'pyzor.example.org:24441'}
+    assert server_of(conf) == 'pyzor.example.org:24441' and server_of({}) == 'public.pyzor.org:24441'
     assert ask(b'one', conf, 1000, check) == {'state': 'hit', 'count': 12, 'wl': 0}
     assert ask(b'one', conf, 1100, check)['state'] == 'hit' and len(asked) == 1, 'known: asked once'
     assert ask(b'one', conf, 1000 + KEEP + 1, check)['state'] == 'hit' and len(asked) == 2, 'after 10 minutes again'
     assert ask(b'two', conf, 1000, check)['state'] == 'clean', 'whitelisted too: no hit'
     assert ask(b'three', conf, 1000, check) == {'state': 'clean', 'count': 2, 'wl': 0}
-    assert asked[0][1] == 'pyzor.example.eu:24441'
+    assert asked[0][1] == 'pyzor.example.org:24441'
     assert ask(b'', conf, 0, check)['state'] == 'error' and ask(b'x' * (MAX_MAIL + 1), conf, 0, check)['state'] == 'error'
 
     def broken(*_args):
@@ -203,9 +203,9 @@ def self_test():
 
     def run(command, **kwargs):
         calls.append((command, kwargs['input']))
-        return subprocess.CompletedProcess(command, 1, b"pyzor.example.eu:24441\t(200, 'OK')\t0\t0\n", b'')
-    assert pyzor_check(b'mail', 'pyzor.example.eu:24441', run) == (0, 0)
-    assert calls[0][0][-1] == 'check' and calls[0][1] == b'mail' and open(HOME + '/servers').read() == 'pyzor.example.eu:24441\n'
+        return subprocess.CompletedProcess(command, 1, b"pyzor.example.org:24441\t(200, 'OK')\t0\t0\n", b'')
+    assert pyzor_check(b'mail', 'pyzor.example.org:24441', run) == (0, 0)
+    assert calls[0][0][-1] == 'check' and calls[0][1] == b'mail' and open(HOME + '/servers').read() == 'pyzor.example.org:24441\n'
     assert calls[0][0][-3:-1] == ['-t', '2'], 'the server gets 2 seconds'
     cache.clear()
     for number in range(CACHE_MAX + 10):

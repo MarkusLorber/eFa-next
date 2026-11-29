@@ -74,9 +74,9 @@ def lookalike(candidate, protected):
 
 
 def self_test():
-    own = ['example.com', 'example.example', 'partner.example']
+    own = ['example.com', 'partner.example']
     assert lookalike('mail.example.com', own) is None and lookalike('example.com', own) is None
-    assert lookalike('examp1e.example', own) == ('example.example', 'homoglyph') and lookalike('exarnple.com', own) == ('example.com', 'homoglyph')
+    assert lookalike('examp1e.example', ['example.example']) == ('example.example', 'homoglyph') and lookalike('exarnple.com', own) == ('example.com', 'homoglyph')
     idn = 'xn--' + 'exаmple'.encode('punycode').decode() + '.com'
     assert lookalike(idn, own) == ('example.com', 'homoglyph'), (idn, lookalike(idn, own))
     assert lookalike('exаmple.com', own)[1] == 'homoglyph', 'Cyrillic a'

@@ -175,6 +175,17 @@ def component(fields, kind='library', namespace=None, scope=None):
     return item
 
 
+# G7-12 step 2 (6.0.0.8): files of others shipped inside the package, with the SHA-256 they must have (test_fasttext_model).
+FASTTEXT_SHA256 = '8f3472cfe8738a7b6099e8e999c3cbfae0dcd15696aac7d7738a8039db603e83'
+BUNDLED = [{'type': 'file', 'bom-ref': 'pkg:generic/facebookresearch/lid.176.ftz@sha256-8f3472cf', 'name': 'lid.176.ftz',
+            'version': 'sha256-8f3472cf', 'purl': 'pkg:generic/facebookresearch/lid.176.ftz@sha256-8f3472cf',
+            'description': 'FastText language identification model (Meta), in /usr/share/eFa/fasttext of eFa-next',
+            'licenses': [{'expression': 'CC-BY-SA-3.0'}], 'hashes': [{'alg': 'SHA-256', 'content': FASTTEXT_SHA256}],
+            'supplier': {'name': 'Meta Platforms, Inc.'},
+            'externalReferences': [{'type': 'distribution', 'url': 'https://dl.fbaipublicfiles.com/fasttext/supervised-models/lid.176.ftz'},
+                                   {'type': 'website', 'url': 'https://fasttext.cc/docs/en/language-identification.html'}]}]
+
+
 def sbom(rpm_files, stamp):
     own = [component(line.split('\t'), 'application', 'efa-next') for line in rpm(['-qp', '--qf', QF] + rpm_files)]
     names = [name for name in closure(rpm_files) if name not in {item['name'] for item in own}]
@@ -190,7 +201,7 @@ def sbom(rpm_files, stamp):
             'serialNumber': 'urn:uuid:' + str(uuid.uuid5(uuid.NAMESPACE_URL, 'efa-next:' + ','.join(item['purl'] for item in own + deps))),
             'version': 1,
             'metadata': {'timestamp': when, 'component': main, 'tools': {'components': [{'type': 'application', 'name': 'eFa-next build/sbom.py'}]}},
-            'components': sorted(own + deps, key=lambda item: item['purl']),
+            'components': sorted(own + deps + BUNDLED, key=lambda item: item['purl']),
             'dependencies': [{'ref': item['purl'], 'dependsOn': [dep['purl'] for dep in deps]} for item in own]}
 
 

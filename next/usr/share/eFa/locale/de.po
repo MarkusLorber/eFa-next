@@ -631,8 +631,8 @@ msgstr "Admin-Sitzungen enden nach so vielen Minuten ohne Aktivität; PCI DSS 8.
 msgid "Counts the failed logins of the web interface, the user portal, the API and port 587 per address. Relay networks, the firewall allowlist and cluster nodes are never banned."
 msgstr "Zählt die Fehlanmeldungen an Weboberfläche, Benutzerportal, API und Port 587 je Adresse. Relay-Netze, Firewall-Allowlist und Cluster-Knoten werden nie gesperrt."
 
-msgid "Off also stops the SSH keys of root: only other users can log in then, with sudo. Key-only keeps root keys and stops passwords. Off refuses unless another user has full sudo rights and an SSH key or a password login. Log in as that user first, in a second session."
-msgstr "Aus sperrt auch die SSH-Schlüssel von root: dann melden sich nur andere Benutzer an, mit sudo. Nur-Schlüssel behält die root-Schlüssel und sperrt Passwörter. Aus wird verweigert, solange kein anderer Benutzer volle sudo-Rechte und einen SSH-Schlüssel oder Passwort-Login hat. Melden Sie sich zuerst in einer zweiten Sitzung als dieser Benutzer an."
+msgid "Root cannot log in through SSH (eFa-next 6.0.0.8), not with an SSH key either: only other users log in, with sudo. Off refuses unless another user has full sudo rights and an SSH key or a password login. Log in as that user first, in a second session."
+msgstr "Root kann sich nicht über SSH anmelden (eFa-next 6.0.0.8), auch nicht mit einem SSH-Schlüssel: nur andere Benutzer melden sich an, mit sudo. Aus wird abgelehnt, solange kein anderer Benutzer volle sudo-Rechte und einen SSH-Schlüssel oder eine Passwort-Anmeldung hat. Melden Sie sich zuerst als dieser Benutzer an, in einer zweiten Sitzung."
 
 msgid "To change the web password, on the console: efactl admin-password"
 msgstr "Um das Web-Passwort zu ändern, an der Konsole: efactl admin-password"
@@ -984,6 +984,7 @@ msgstr "Berichte per Mail und die tägliche Mail"
 
 msgid "Content rules: thread, marketing, language, obfuscation"
 msgstr "Inhaltsregeln: Thread, Werbung, Sprache, Verschleierung"
+
 msgid "YARA rules of the community: the switch"
 msgstr "YARA-Regeln der Community: der Schalter"
 
@@ -2363,6 +2364,7 @@ msgstr "Entschärfung von Inhalten: auch ausgehende Mail"
 
 msgid "Disarm outgoing mail too, its DKIM signatures made again: on or off"
 msgstr "Auch ausgehende Mail entschärfen, ihre DKIM-Signaturen neu erstellen: an oder aus"
+
 msgid "Bulk mail: delivery and complaints"
 msgstr "Massenversand: Zustellung und Beschwerden"
 
@@ -4589,6 +4591,12 @@ msgstr "Prüfung nach Paket-Updates"
 msgid "Check after package updates: run now"
 msgstr "Prüfung nach Paket-Updates: jetzt ausführen"
 
+msgid "Pre-patch mitigations: the files"
+msgstr "Vorab-Schutz: die Dateien"
+
+msgid "Pre-patch mitigations: last check"
+msgstr "Vorab-Schutz: letzte Prüfung"
+
 msgid "Release upgrade to EL10: status and log"
 msgstr "Release-Upgrade auf EL10: Status und Protokoll"
 
@@ -5240,8 +5248,8 @@ msgstr "Notfall-Admin fehlt: dieser Host eines Clusters hat keinen eigenen Zugan
 msgid "Break-glass admin: {count} tries in the last 24 hours, the last: {text}"
 msgstr "Notfall-Admin: {count} Versuche in den letzten 24 Stunden, zuletzt: {text}"
 
-msgid "SSH still uses the settings of the operating system: the hardening wizard sets the SSH profile of BSI TR-02102-4 and CIS (keep a second SSH session open, then log in again within 10 minutes to confirm it). Root login off is a choice of its own (Security, Admin access)."
-msgstr "SSH nutzt noch die Einstellungen des Betriebssystems: Der Härtungs-Assistent setzt das SSH-Profil nach BSI TR-02102-4 und CIS (eine zweite SSH-Sitzung offen lassen, dann innerhalb von 10 Minuten neu anmelden, um es zu bestätigen). Root-Anmeldung aus ist eine eigene Entscheidung (Sicherheit, Admin-Zugang)."
+msgid "SSH still uses the settings of the operating system: the hardening wizard sets the SSH profile of BSI TR-02102-4 and CIS (keep a second SSH session open, then log in again within 10 minutes to confirm it)."
+msgstr "SSH nutzt noch die Einstellungen des Betriebssystems: Der Härtungs-Assistent setzt das SSH-Profil nach BSI TR-02102-4 und CIS (eine zweite SSH-Sitzung offen lassen, dann innerhalb von 10 Minuten neu anmelden, um es zu bestätigen)."
 
 msgid "eFa-next security update {version} is available, published {published}."
 msgstr "eFa-next-Sicherheitsupdate {version} ist verfügbar, veröffentlicht {published}."
@@ -5339,6 +5347,15 @@ msgstr "Root kann sich über SSH mit einem SSH-Schlüssel anmelden (PermitRootLo
 msgid "No other user can take over yet: it needs full sudo rights and an SSH key or a password login."
 msgstr "Noch kann kein anderer Benutzer übernehmen: Er braucht volle sudo-Rechte und einen SSH-Schlüssel oder eine Passwort-Anmeldung."
 
+msgid "Root can log in through SSH (PermitRootLogin {value}), which eFa-next 6.0.0.8 no longer allows. It switches off as soon as another admin with full sudo rights can log in through SSH: create one (Security, Root login through SSH)."
+msgstr "Root kann sich über SSH anmelden (PermitRootLogin {value}), was eFa-next 6.0.0.8 nicht mehr erlaubt. Das wird abgeschaltet, sobald sich ein anderer Admin mit vollen sudo-Rechten über SSH anmelden kann: legen Sie einen an (Sicherheit, Root-Login über SSH)."
+
+msgid "Root can log in through SSH (PermitRootLogin {value}), which eFa-next 6.0.0.8 no longer allows. It switches off after another admin with full sudo rights has logged in through SSH once: log in once as {users} (Security, Root login through SSH)."
+msgstr "Root kann sich über SSH anmelden (PermitRootLogin {value}), was eFa-next 6.0.0.8 nicht mehr erlaubt. Das wird abgeschaltet, sobald sich ein anderer Admin mit vollen sudo-Rechten einmal über SSH angemeldet hat: melden Sie sich einmal als {users} an (Sicherheit, Root-Login über SSH)."
+
+msgid "Root can log in through SSH (PermitRootLogin {value}), which eFa-next 6.0.0.8 no longer allows: another setting of sshd comes first (Security, Root login through SSH)."
+msgstr "Root kann sich über SSH anmelden (PermitRootLogin {value}), was eFa-next 6.0.0.8 nicht mehr erlaubt: eine andere Einstellung von sshd kommt zuerst (Sicherheit, Root-Login über SSH)."
+
 msgid "No EU link confirmed in the setup: settings outside the EU rules are possible. A new EU link locks them again (Security, Setup variant)."
 msgstr "Bei der Einrichtung wurde kein EU-Bezug bestätigt: Einstellungen außerhalb der EU-Regeln sind möglich. Ein neuer EU-Bezug sperrt sie wieder (Sicherheit, Einrichtungsvariante)."
 
@@ -5374,6 +5391,24 @@ msgstr "Mozilla modern und BSI verlangen im Web verschiedene Cipher-Suites: BSI 
 
 msgid "After a package update: {finding}"
 msgstr "Nach einem Paket-Update: {finding}"
+
+msgid "Pre-patch protection for {cves} ({advisory_id}) can be lifted: {component} {installed} is installed. The next release of eFa-next lifts it."
+msgstr "Vorab-Schutz für {cves} ({advisory_id}) kann aufgehoben werden: {component} {installed} ist installiert. Das nächste Release von eFa-next hebt ihn auf."
+
+msgid "Pre-patch protection active for {cves} ({advisory_id}): the hole has no fixed package yet. It is lifted once {lift} is installed and a release of eFa-next requires it."
+msgstr "Vorab-Schutz aktiv für {cves} ({advisory_id}): für die Lücke gibt es noch kein korrigiertes Paket. Er wird aufgehoben, sobald {lift} installiert ist und ein Release von eFa-next es voraussetzt."
+
+msgid "Pre-patch protection: the file {name} in /etc/eFa/mitigations.d was refused, none of its programs runs (efactl mitigation-list)."
+msgstr "Vorab-Schutz: Die Datei {name} in /etc/eFa/mitigations.d wurde abgelehnt, keines ihrer Programme läuft (efactl mitigation-list)."
+
+msgid "Pre-patch protection {advisory_id}: switching it on failed (efactl mitigation-status)."
+msgstr "Vorab-Schutz {advisory_id}: Das Einschalten ist fehlgeschlagen (efactl mitigation-status)."
+
+msgid "Pre-patch protection {advisory_id}: lifting it failed (efactl mitigation-status)."
+msgstr "Vorab-Schutz {advisory_id}: Das Aufheben ist fehlgeschlagen (efactl mitigation-status)."
+
+msgid "Pre-patch protection {advisory_id}: its file is missing or refused while it is active (efactl mitigation-status)."
+msgstr "Vorab-Schutz {advisory_id}: Seine Datei fehlt oder wurde abgelehnt, während er aktiv ist (efactl mitigation-status)."
 
 msgid "rspamd has not loaded the switched-on module {module}: its protection is off. The reason is in the log of the rspamd service; after the fix restart rspamd."
 msgstr "rspamd hat das eingeschaltete Modul {module} nicht geladen: sein Schutz ist aus. Der Grund steht im Log des Dienstes rspamd; nach der Behebung rspamd neu starten."
@@ -5702,14 +5737,125 @@ msgstr "Zurück"
 msgid "Overview"
 msgstr "Übersicht"
 
+msgid "Subject"
+msgstr "Betreff"
+
+msgid "SPF"
+msgstr "SPF"
+
+msgid "DKIM"
+msgstr "DKIM"
+
+msgid "DMARC"
+msgstr "DMARC"
+
+msgid "Client IP"
+msgstr "Client-IP"
+
+msgid "Message-ID"
+msgstr "Message-ID"
+
+msgid "From header"
+msgstr "Absender-Header (From)"
+
+msgid "Reply-To"
+msgstr "Reply-To"
+
+msgid "Return-Path"
+msgstr "Return-Path"
+
+msgid "X-Mailer"
+msgstr "X-Mailer"
+
+msgid "no action"
+msgstr "keine Aktion"
+
+msgid "header added"
+msgstr "Header ergänzt"
+
+msgid "subject rewritten"
+msgstr "Betreff umgeschrieben"
+
+msgid "greylisted"
+msgstr "Greylisting"
+
+msgid "deferred"
+msgstr "vorläufig abgewiesen"
+
+msgid "rejected"
+msgstr "abgewiesen"
+
+msgid "virus"
+msgstr "Virus"
+
+msgid "Mail program"
+msgstr "Mailprogramm"
+
+msgid "script"
+msgstr "Skript"
+
+msgid "mass mailer"
+msgstr "Massenversand"
+
+msgid "mobile"
+msgstr "mobil"
+
+msgid "webmail"
+msgstr "Webmail"
+
+msgid "As the sender names it in {}; the sender can write anything there."
+msgstr "So wie der Absender es in {} angibt; der Absender kann dort alles hineinschreiben."
+
 msgid "Origin"
 msgstr "Herkunft"
+
+msgid "Mails from this server"
+msgstr "Mails von diesem Server"
 
 msgid "Why this result"
 msgstr "Warum dieses Ergebnis"
 
 msgid "Path over the servers"
 msgstr "Weg über die Server"
+
+msgid "From"
+msgstr "Von"
+
+msgid "By"
+msgstr "An"
+
+msgid "Encryption"
+msgstr "Verschlüsselung"
+
+msgid "Time"
+msgstr "Zeit"
+
+msgid "Seconds"
+msgstr "Sekunden"
+
+msgid "this server"
+msgstr "dieser Server"
+
+msgid "outdated"
+msgstr "veraltet"
+
+msgid "unencrypted"
+msgstr "unverschlüsselt"
+
+msgid "internal"
+msgstr "intern"
+
+msgid "slow"
+msgstr "langsam"
+
+msgid "clock wrong"
+msgstr "Uhr falsch"
+
+msgid "Time on the way, first to last server:"
+msgstr "Zeit unterwegs, erster bis letzter Server:"
+
+msgid "The lines marked \"this server\" were written here. The lines before them come from the earlier servers or from the sender, and can be forged."
+msgstr "Die mit „dieser Server“ markierten Zeilen wurden hier geschrieben. Die Zeilen davor stammen von den früheren Servern oder vom Absender und können gefälscht sein."
 
 msgid "Checks: authentication, ARC, DKIM"
 msgstr "Prüfungen: Authentifizierung, ARC, DKIM"
@@ -6161,14 +6307,8 @@ msgstr "Diese Mails endgültig löschen?"
 msgid "Deleted mail cannot be brought back."
 msgstr "Gelöschte Mail lässt sich nicht zurückholen."
 
-msgid "Time"
-msgstr "Zeit"
-
 msgid "Recipient"
 msgstr "Empfänger"
-
-msgid "Subject"
-msgstr "Betreff"
 
 msgid "Firewall table"
 msgstr "Firewall-Tabelle"
@@ -7067,9 +7207,6 @@ msgstr "Letzte Meldung"
 msgid "Not reachable now, so its held mail is missing here:"
 msgstr "Gerade nicht erreichbar, seine zurückgehaltenen Mails fehlen hier:"
 
-msgid "virus"
-msgstr "Virus"
-
 msgid "asked"
 msgstr "angefragt"
 
@@ -7177,9 +7314,6 @@ msgstr "Alle auswählen"
 
 msgid "Received"
 msgstr "Empfangen"
-
-msgid "From"
-msgstr "Von"
 
 msgid "To"
 msgstr "An"
@@ -8678,8 +8812,8 @@ msgstr "Mindestens 12 Zeichen."
 msgid "Console admin"
 msgstr "Konsolen-Admin"
 
-msgid "The user for the admin console over SSH; root cannot log in for it."
-msgstr "Der Benutzer für die Admin-Konsole über SSH; root kann sich dafür nicht anmelden."
+msgid "The user for the admin console over SSH, with sudo rights. Root cannot log in through SSH (eFa-next 6.0.0.8): log in as this user from now on."
+msgstr "Der Benutzer für die Admin-Konsole über SSH, mit sudo-Rechten. Root kann sich nicht über SSH anmelden (eFa-next 6.0.0.8): melden Sie sich ab jetzt mit diesem Benutzer an."
 
 msgid "Small letters, digits, - and _, not root."
 msgstr "Kleinbuchstaben, Ziffern, - und _, nicht root."
@@ -8689,12 +8823,6 @@ msgstr "Passwort des Konsolen-Admins"
 
 msgid "The password of the console admin."
 msgstr "Das Passwort des Konsolen-Admins."
-
-msgid "Off or with an SSH key only is recommended. Off also stops the SSH keys of root: then only the console admin of the steps before (sudo, password) can log in over SSH, so check that login before you close this session. Shown is what is in effect now; it stays like that unless you choose another value."
-msgstr "Empfohlen ist aus oder nur mit SSH-Schlüssel. Aus sperrt auch die SSH-Schlüssel von root: dann meldet sich über SSH nur noch der Konsolen-Admin der Schritte davor an (sudo, Passwort), prüfen Sie diese Anmeldung, bevor Sie diese Sitzung schließen. Angezeigt ist, was jetzt gilt; es bleibt so, wenn Sie keinen anderen Wert wählen."
-
-msgid "Choose off, with an SSH key only, or on."
-msgstr "Wählen Sie aus, nur mit SSH-Schlüssel oder an."
 
 msgid "Hypervisor tools"
 msgstr "Hypervisor-Werkzeuge"
@@ -9007,12 +9135,6 @@ msgstr "Rückgabecodes, die zählen"
 
 msgid "Empty for all real listings"
 msgstr "Leer: alle echten Einträge"
-
-msgid "With an SSH key only (prohibit-password)"
-msgstr "Nur mit SSH-Schlüssel (prohibit-password)"
-
-msgid "With a password or a key"
-msgstr "Mit Passwort oder Schlüssel"
 
 msgid "Off: also no SSH keys for root"
 msgstr "Aus: auch keine SSH-Schlüssel für root"
@@ -11074,6 +11196,7 @@ msgstr "Löscht jeden Hash des Fuzzy-Speichers, den die Knoten des Clusters teil
 
 msgid "On a node: takes the settings of the shared fuzzy store from the master (runs by itself after a change)."
 msgstr "Auf einem Knoten: übernimmt die Einstellungen des geteilten Fuzzy-Speichers vom Master (läuft nach einer Änderung von selbst)."
+
 msgid "Disarms outgoing mail too and signs it again with the DKIM keys of this server; off by default, outgoing mail is then never changed."
 msgstr "Entschärft auch ausgehende Mail und signiert sie mit den DKIM-Schlüsseln dieses Servers neu; standardmäßig aus, ausgehende Mail wird dann nie verändert."
 
@@ -11088,8 +11211,10 @@ msgstr "Lässt das Modul eine Test-Kopfzeile signieren und prüft die Signatur m
 
 msgid "Emergency mode: the software key signs the domain again while the module does not answer."
 msgstr "Notbetrieb: Der Software-Schlüssel signiert die Domain wieder, solange das Modul nicht antwortet."
+
 msgid "What the bulk transports delivered per provider (sent, deferred, bounced) and the complaints per day and sender domain."
 msgstr "Was die Transporte des Massenversands je Anbieter zugestellt haben (gesendet, verschoben, abgewiesen), und die Beschwerden je Tag und Absenderdomain."
+
 msgid "Whether outgoing mail can switch to a backup uplink, which one sends now, and why it would not switch."
 msgstr "Ob ausgehende Mail auf einen Ersatz-Uplink umschalten kann, welcher gerade sendet und warum er nicht umschalten würde."
 
@@ -11098,13 +11223,16 @@ msgstr "Ausgehende Mail schaltet auf einen Ersatz-Uplink um, wenn der Haupt-Upli
 
 msgid "One round of the failover watch (it runs every minute by itself)."
 msgstr "Eine Runde der Überwachung (läuft jede Minute von selbst)."
+
 msgid "A whole mailbox of the emergency access as ZIP or mbox: you get a number, the download works once within 15 minutes."
 msgstr "Ein ganzes Postfach des Notfallzugriffs als ZIP oder mbox: Sie bekommen eine Nummer, der Download geht einmal innerhalb von 15 Minuten."
 
 msgid "Downloads an export you asked for, once and within 15 minutes; then ask for a new one."
 msgstr "Lädt einen angeforderten Export herunter, einmal und innerhalb von 15 Minuten; danach einen neuen anfordern."
+
 msgid "The icons of the mail flow picture on the dashboard: a theme is a folder under /usr/share/eFa/flow with one SVG per stage."
 msgstr "Die Symbole des Mailfluss-Bildes im Dashboard: Ein Theme ist ein Ordner unter /usr/share/eFa/flow mit einer SVG-Datei je Stufe."
+
 msgid "The YARA rules of the community: how many loaded, their version, the load time and the last check."
 msgstr "Die YARA-Regeln der Community: wie viele geladen, ihre Version, die Ladezeit und die letzte Prüfung."
 
@@ -12796,6 +12924,7 @@ msgstr "Nur Thread-Regel: Punkte einer Mail, die vorgibt, auf eine nie von hier 
 
 msgid "Thread rule only: how long a sent Message-ID is kept, 7 to 365 days."
 msgstr "Nur Thread-Regel: wie lange eine gesendete Message-ID behalten wird, 7 bis 365 Tage."
+
 msgid "One of your domains."
 msgstr "Eine Ihrer Domains."
 
@@ -12825,6 +12954,7 @@ msgstr "Eine Domain, deren Schlüssel in einem Modul liegt."
 
 msgid "On: the software key signs; off: the module again."
 msgstr "An: Der Software-Schlüssel signiert; aus: wieder das Modul."
+
 msgid "On: the watch asks every minute and switches after 3 misses; off: back to the main uplink."
 msgstr "An: Die Überwachung fragt jede Minute und schaltet nach 3 Fehlschlägen um; aus: zurück auf den Haupt-Uplink."
 
@@ -12833,6 +12963,7 @@ msgstr "Eine Schnittstelle mit der Rolle Uplink und fester Adresse, mit PTR-Eint
 
 msgid "Empty: the gateway of the main uplink must answer a ping (no third party is asked). Or three host:port of your own choice, comma separated: two of them must answer."
 msgstr "Leer: Das Gateway des Haupt-Uplinks muss auf einen Ping antworten (kein Dritter wird gefragt). Oder drei Host:Port Ihrer Wahl, mit Komma getrennt: Zwei davon müssen antworten."
+
 msgid "The mailbox: as a user your own address, as an admin one of your domains."
 msgstr "Das Postfach: als Benutzer die eigene Adresse, als Admin eine Ihrer Domains."
 
@@ -12847,6 +12978,10 @@ msgstr "Optional: eine Adresse, die einen kurzen Hinweis bekommt (wer, welches P
 
 msgid "The number you got when you asked for the export."
 msgstr "Die Nummer, die Sie beim Anfordern des Exports bekommen haben."
+
+msgid "A folder under /usr/share/eFa/flow with one SVG icon per stage; default comes with eFa-next."
+msgstr "Ein Ordner unter /usr/share/eFa/flow mit einem SVG-Symbol je Stufe; default kommt mit eFa-next."
+
 msgid "On: the signed rules come daily, are tested with ClamAV and loaded; off: they are removed."
 msgstr "An: Die signierten Regeln kommen täglich, werden mit ClamAV getestet und geladen; aus: Sie werden entfernt."
 
@@ -14572,8 +14707,8 @@ msgstr "on verlangt TLS von jedem Server, der an Port 25 sendet; off lässt es o
 msgid "yes applies the change. Empty shows only the preview."
 msgstr "yes wendet die Änderung an. Leer zeigt nur die Vorschau."
 
-msgid "Key only is the safe default: no passwords for root."
-msgstr "Nur mit Schlüssel ist die sichere Vorgabe: keine Passwörter für root."
+msgid "Off is the only mode (eFa-next 6.0.0.8): root keeps the console; admins log in with sudo."
+msgstr "Aus ist die einzige Einstellung (eFa-next 6.0.0.8): root bleibt die Konsole; Admins melden sich mit sudo an."
 
 msgid "Off hides subjects, which can hold personal data."
 msgstr "Aus verbirgt Betreffzeilen, die personenbezogene Daten enthalten können."
@@ -15238,9 +15373,6 @@ msgstr "Ausgehend"
 msgid "Chosen domains"
 msgstr "Ausgewählte Domains"
 
-msgid "Encryption"
-msgstr "Verschlüsselung"
-
 msgid "Required, certificate checked"
 msgstr "Pflicht, Zertifikat geprüft"
 
@@ -15432,6 +15564,3 @@ msgstr "Pakete prüfen"
 
 msgid "Health check"
 msgstr "Gesundheitscheck"
-
-msgid "A folder under /usr/share/eFa/flow with one SVG icon per stage; default comes with eFa-next."
-msgstr "Ein Ordner unter /usr/share/eFa/flow mit einem SVG-Symbol je Stufe; default kommt mit eFa-next."
