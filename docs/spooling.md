@@ -13,3 +13,11 @@ defaults are the usual Postfix values.
   works, so a recovered server is not flooded.
 
 Nothing is lost: a mail that cannot be delivered stays in the queue until its lifetime ends.
+
+## Outage mode (6.0.0.9)
+
+For a longer outage of the servers behind eFa-next, the outage mode keeps mail 30 days, refuses new mail for a while before the
+disk of the queue is full, greets the receiving servers every minute (on by itself after 30 minutes down, when that is on),
+delivers the waiting mail as soon as a server is back, and goes back to the lifetime of before only once no mail is older than
+that. Alarms go outside too (an address outside the own domains, a webhook). `continuity-status`, `continuity-set`; see
+[the manual](manual/05-mail.md#outage-mode).

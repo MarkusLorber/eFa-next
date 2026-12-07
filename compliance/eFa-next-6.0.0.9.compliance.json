@@ -1,0 +1,5487 @@
+{
+ "format": "efa-next-compliance",
+ "schema": 1,
+ "product": "eFa-next",
+ "version": "6.0.0.9",
+ "commit": "7d43cedabe9d8886a8a141ab2648a86e0334f88e",
+ "date": "2026-12-07",
+ "source_sha256": "6b585afe20270f308b0eadf759a4fddc67fed4164ae154cb21544c22fb17ccb4",
+ "notice": {
+  "legally_binding": false,
+  "en": "Not a legally binding statement. This file lists which technical requirements of the standards eFa-next covers, how far, and how each claim can be checked. It is no certification, no confirmation of conformity by a third party and no legal advice. Warranty and liability: DISCLAIMER.md applies, to the maximum extent permitted by law. The operator stays responsible for the conformity of their organisation. Anyone can have this information verified independently at any time by auditors of their own choice, with: the SHA-256 of this file in the signed SHA256SUMS of the release, \"efactl compliance-verify\" on an installed host, and the open source code (AGPL-3.0).",
+  "de": "Keine rechtlich verbindliche Aussage. Diese Datei listet, welche technischen Anforderungen der Standards eFa-next abdeckt, in welchem Umfang und wie jede Angabe geprüft werden kann. Sie ist keine Zertifizierung, keine Konformitätsbestätigung durch Dritte und keine Rechtsberatung. Gewährleistung und Haftung: Es gilt DISCLAIMER.md, soweit gesetzlich zulässig. Der Betreiber bleibt für die Konformität seiner Organisation verantwortlich. Eine unabhängige Überprüfung durch eigene Prüfer oder Auditoren ist jederzeit möglich, mit: der SHA-256-Prüfsumme dieser Datei in der signierten SHA256SUMS des Release, \"efactl compliance-verify\" auf einem installierten Host und dem offenen Quellcode (AGPL-3.0)."
+ },
+ "disclaimer": "DISCLAIMER.md",
+ "ci": {
+  "unit_tests": "Ran 908 tests",
+  "self_tests": "ok",
+  "tests_referenced": 74
+ },
+ "summary": {
+  "gdpr": {
+   "covered": 11,
+   "partial": 0,
+   "not-covered": 0,
+   "out-of-scope": 0
+  },
+  "cra": {
+   "covered": 10,
+   "partial": 1,
+   "not-covered": 0,
+   "out-of-scope": 0
+  },
+  "nis2": {
+   "covered": 7,
+   "partial": 1,
+   "not-covered": 0,
+   "out-of-scope": 2
+  },
+  "dora": {
+   "covered": 4,
+   "partial": 0,
+   "not-covered": 0,
+   "out-of-scope": 1
+  },
+  "pci-dss": {
+   "covered": 13,
+   "partial": 2,
+   "not-covered": 0,
+   "out-of-scope": 2
+  },
+  "hipaa": {
+   "covered": 6,
+   "partial": 0,
+   "not-covered": 0,
+   "out-of-scope": 2
+  },
+  "nist-800-53": {
+   "covered": 32,
+   "partial": 4,
+   "not-covered": 0,
+   "out-of-scope": 1
+  },
+  "nist-csf": {
+   "covered": 5,
+   "partial": 1,
+   "not-covered": 0,
+   "out-of-scope": 1
+  },
+  "soc2": {
+   "covered": 9,
+   "partial": 0,
+   "not-covered": 0,
+   "out-of-scope": 1
+  },
+  "iso27001": {
+   "covered": 12,
+   "partial": 0,
+   "not-covered": 0,
+   "out-of-scope": 1
+  },
+  "bsi": {
+   "covered": 7,
+   "partial": 0,
+   "not-covered": 0,
+   "out-of-scope": 0
+  },
+  "cis-el": {
+   "covered": 10,
+   "partial": 0,
+   "not-covered": 0,
+   "out-of-scope": 0
+  },
+  "gpg13": {
+   "covered": 8,
+   "partial": 0,
+   "not-covered": 0,
+   "out-of-scope": 1
+  },
+  "rfc9325": {
+   "covered": 3,
+   "partial": 0,
+   "not-covered": 0,
+   "out-of-scope": 0
+  },
+  "eu-sovereignty": {
+   "covered": 6,
+   "partial": 0,
+   "not-covered": 0,
+   "out-of-scope": 0
+  }
+ },
+ "standards": [
+  {
+   "id": "gdpr",
+   "title": "GDPR (Regulation (EU) 2016/679)",
+   "title_de": "DSGVO (Verordnung (EU) 2016/679)",
+   "version": "2016/679",
+   "applies": "Always for an operator in the EU or for mail of people in the EU. The operator is the controller.",
+   "applies_de": "Immer für einen Betreiber in der EU oder für Mail von Personen in der EU. Der Betreiber ist der Verantwortliche.",
+   "controls": [
+    {
+     "id": "Art. 5(1)(c)",
+     "title": "Data minimisation",
+     "title_de": "Datenminimierung",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "No mail content in logs; subjects only for permitted roles; pseudonyms in the mail log; header privacy outbound.",
+     "scope_de": "Keine Mail-Inhalte in Logs; Betreffzeilen nur für berechtigte Rollen; Pseudonyme im Mail-Log; Header-Datenschutz für ausgehende Mails.",
+     "limits": "Pseudonyms after 14 days only on new installs; an upgrade keeps the old setting.",
+     "limits_de": "Pseudonyme nach 14 Tagen nur bei Neuinstallationen; ein Upgrade behält die alte Einstellung.",
+     "evidence": [
+      {
+       "type": "command",
+       "ref": "pseudonymise-status",
+       "key": "enabled",
+       "equals": true
+      },
+      {
+       "type": "test",
+       "ref": "test_maillog_privacy_menu.Menu.test_privacy_page_holds_the_three_sections"
+      },
+      {
+       "type": "selftest",
+       "ref": "next/usr/sbin/efactl"
+      }
+     ]
+    },
+    {
+     "id": "Art. 5(1)(e)",
+     "title": "Storage limitation",
+     "title_de": "Speicherbegrenzung",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "Retention days per kind of data and tenant, nightly purge with an audit entry.",
+     "scope_de": "Aufbewahrungstage je Datenart und Mandant, nächtliche Bereinigung mit einem Audit-Eintrag.",
+     "limits": "Backups keep data up to their own age.",
+     "limits_de": "Sicherungen behalten Daten bis zu ihrem eigenen Alter.",
+     "evidence": [
+      {
+       "type": "command",
+       "ref": "retention-status"
+      },
+      {
+       "type": "selftest",
+       "ref": "next/usr/sbin/efactl"
+      },
+      {
+       "type": "file",
+       "ref": "docs/gdpr-requests.md"
+      }
+     ]
+    },
+    {
+     "id": "Art. 15",
+     "title": "Right of access",
+     "title_de": "Auskunftsrecht der betroffenen Person",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "gdpr-export of everything about one mail address. 6.0.0.7 (G7-24): the PDF reports and exports show every script (CJK, right-to-left), with only the used glyphs embedded. 6.0.0.9: Arabic and Hebrew in Noto Sans where installed, right-to-left text ordered by the Unicode bidirectional algorithm (UAX #9), which helps a data subject read names and text in these scripts in the order they were written.",
+     "scope_de": "gdpr-export aller Daten zu einer Mail-Adresse. 6.0.0.7 (G7-24): Die PDF-Berichte und Exporte zeigen jede Schrift (CJK, rechts-nach-links), nur die verwendeten Glyphen werden eingebettet. 6.0.0.9: Arabisch und Hebräisch in Noto Sans, wenn installiert, Text von rechts nach links nach dem bidirektionalen Algorithmus von Unicode (UAX #9) geordnet; das hilft der betroffenen Person, Namen und Text in diesen Schriften in der geschriebenen Reihenfolge zu lesen.",
+     "limits": "Accounts and sender lists are named, not exported in full. Korean shows as ? in PDF files (no embeddable font in the OS repositories).",
+     "limits_de": "Konten und Absenderlisten werden genannt, nicht vollständig exportiert. Koreanisch erscheint in PDF-Dateien als ? (keine einbettbare Schrift in den OS-Repositories).",
+     "evidence": [
+      {
+       "type": "command",
+       "ref": "gdpr-export"
+      },
+      {
+       "type": "selftest",
+       "ref": "next/usr/sbin/efactl"
+      },
+      {
+       "type": "file",
+       "ref": "docs/gdpr-requests.md"
+      },
+      {
+       "type": "selftest",
+       "ref": "next/usr/lib/eFa/python/efa_pdf.py"
+      },
+      {
+       "type": "test",
+       "ref": "test_pdf_scripts.Bidi.test_isolates"
+      },
+      {
+       "type": "test",
+       "ref": "test_pdf_scripts.Shaping.test_lam_alef"
+      },
+      {
+       "type": "test",
+       "ref": "test_pdf_scripts.FontChain.test_no_font_at_all"
+      }
+     ]
+    },
+    {
+     "id": "Art. 17",
+     "title": "Right to erasure",
+     "title_de": "Recht auf Löschung",
+     "status": "covered",
+     "owner": "shared",
+     "scope": "gdpr-delete of one mail address: mail log rows, stored headers, held mail, spam reports and mail relations; when asked its accounts and its entries of the sender lists. Audited with a pseudonym and the reason; every erasure goes into an erasure list (pseudonyms only, outside the backups) that a restore applies again.",
+     "scope_de": "gdpr-delete einer Mail-Adresse: Mail-Log-Zeilen, gespeicherte Header, Quarantäne, Spam-Berichte und Mail-Beziehungen; auf Wunsch ihre Konten und ihre Einträge in den Absenderlisten. Protokolliert im Audit-Log mit Pseudonym und Grund; jede Löschung kommt in eine Löschliste (nur Pseudonyme, außerhalb der Sicherungen), die eine Wiederherstellung erneut anwendet.",
+     "limits": "Backups stay as they are (signed) for up to 5 days.",
+     "limits_de": "Sicherungen bleiben bis zu 5 Tage unverändert (signiert).",
+     "operator_share": "Logs of the operating system and mail already delivered to the mailbox are the operator's.",
+     "operator_share_de": "Logs des Betriebssystems und bereits ins Postfach zugestellte Mails sind Sache des Betreibers.",
+     "evidence": [
+      {
+       "type": "command",
+       "ref": "gdpr-export"
+      },
+      {
+       "type": "selftest",
+       "ref": "next/usr/sbin/efactl"
+      },
+      {
+       "type": "file",
+       "ref": "docs/gdpr-requests.md"
+      },
+      {
+       "type": "test",
+       "ref": "test_gdpr_delete_full.Erasure.test_lists"
+      },
+      {
+       "type": "test",
+       "ref": "test_gdpr_delete_full.Erasure.test_erased_again"
+      }
+     ]
+    },
+    {
+     "id": "Art. 25",
+     "title": "Data protection by design and by default",
+     "title_de": "Datenschutz durch Technikgestaltung und durch datenschutzfreundliche Voreinstellungen",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "New features are off after an update; private defaults on new installs.",
+     "scope_de": "Neue Funktionen sind nach einem Update aus; datenschutzfreundliche Voreinstellungen bei Neuinstallationen.",
+     "limits": "Defaults of an upgraded host stay as they were.",
+     "limits_de": "Voreinstellungen aktualisierter Hosts bleiben wie sie waren.",
+     "evidence": [
+      {
+       "type": "test",
+       "ref": "test_setup_defaults.SetupDefaults.test_fresh_on_upgrade_unchanged"
+      },
+      {
+       "type": "command",
+       "ref": "pseudonymise-status",
+       "key": "enabled",
+       "equals": true
+      },
+      {
+       "type": "test",
+       "ref": "test_maillog_privacy_menu.Menu.test_privacy_page_holds_the_three_sections"
+      }
+     ]
+    },
+    {
+     "id": "Art. 28",
+     "title": "Processor",
+     "title_de": "Auftragsverarbeiter",
+     "status": "covered",
+     "owner": "operator",
+     "scope": "A template for the data processing agreement; tenants separated in rights.",
+     "scope_de": "Eine Vorlage für den Auftragsverarbeitungsvertrag; Mandanten in den Rechten getrennt.",
+     "limits": "",
+     "operator_share": "The contract is the operator's; the template is not reviewed by a lawyer.",
+     "operator_share_de": "Der Vertrag ist Sache des Betreibers; die Vorlage ist nicht anwaltlich geprüft.",
+     "evidence": [
+      {
+       "type": "file",
+       "ref": "docs/datenschutz/AVV.md"
+      },
+      {
+       "type": "test",
+       "ref": "test_maillog_privacy_menu.LiveFilter.test_tenant_scope"
+      }
+     ]
+    },
+    {
+     "id": "Art. 30",
+     "title": "Records of processing activities",
+     "title_de": "Verzeichnis von Verarbeitungstätigkeiten",
+     "status": "covered",
+     "owner": "shared",
+     "scope": "privacy-evidence builds the record of processing and the TOM from the settings in effect.",
+     "scope_de": "privacy-evidence erstellt das Verarbeitungsverzeichnis und die TOM aus den wirksamen Einstellungen.",
+     "limits": "",
+     "operator_share": "The record stays the operator's document.",
+     "operator_share_de": "Das Verzeichnis bleibt ein Dokument des Betreibers.",
+     "evidence": [
+      {
+       "type": "command",
+       "ref": "privacy-evidence"
+      },
+      {
+       "type": "file",
+       "ref": "docs/datenschutz/VVT.md"
+      },
+      {
+       "type": "file",
+       "ref": "docs/datenschutz/TOM.md"
+      }
+     ]
+    },
+    {
+     "id": "Art. 32",
+     "title": "Security of processing",
+     "title_de": "Sicherheit der Verarbeitung",
+     "status": "covered",
+     "owner": "shared",
+     "scope": "TLS profiles, 2FA and passkeys, login lockout, signed and encrypted backups, audit chain with signed anchors, SELinux and service sandboxes.",
+     "scope_de": "TLS-Profile, 2FA und Passkeys, Login-Sperre, signierte und verschlüsselte Sicherungen, Audit-Kette mit signierten Ankern, SELinux und Dienst-Sandboxes.",
+     "limits": "Mail log, queue and database are not encrypted at rest by eFa-next.",
+     "limits_de": "Mail-Log, Queue und Datenbank werden von eFa-next nicht im Ruhezustand verschlüsselt.",
+     "operator_share": "Disk encryption of the host is the operator's.",
+     "operator_share_de": "Die Festplattenverschlüsselung des Hosts ist Sache des Betreibers.",
+     "evidence": [
+      {
+       "type": "hardening",
+       "ref": "Incoming SMTP offers TLS 1.2 or newer only"
+      },
+      {
+       "type": "hardening",
+       "ref": "Port 587 requires TLS 1.2 or newer"
+      },
+      {
+       "type": "test",
+       "ref": "test_cluster_sync_2fa.Sync2fa.test_undecryptable_row_denies_the_login"
+      },
+      {
+       "type": "test",
+       "ref": "test_cluster_sync_2fa.Sync2fa.test_replicated_user_needs_totp_on_the_node"
+      },
+      {
+       "type": "test",
+       "ref": "test_unit_hardening.UnitHardeningTests.test_every_own_user_service_is_sandboxed"
+      },
+      {
+       "type": "test",
+       "ref": "test_selinux_policy.SelinuxPolicyTests.test_types_required"
+      },
+      {
+       "type": "hardening",
+       "ref": "The strict audit log has a valid signed anchor of the last two days"
+      }
+     ]
+    },
+    {
+     "id": "Art. 33-34",
+     "title": "Notification of a personal data breach",
+     "title_de": "Meldung einer Verletzung des Schutzes personenbezogener Daten",
+     "status": "covered",
+     "owner": "operator",
+     "scope": "Audit log, events to SIEM and Wazuh, the NIS2 report helper for the timeline; reports for NIS2, GDPR Art. 33 and DORA Art. 19 prepared from the incident record, and an incident response template.",
+     "scope_de": "Audit-Log, Ereignisse an SIEM und Wazuh, die NIS2-Meldehilfe für die Zeitleiste; Meldungen für NIS2, DSGVO Art. 33 und DORA Art. 19 aus dem Vorfallsdatensatz vorbereitet, und eine Vorlage für die Reaktion auf Vorfälle.",
+     "limits": "",
+     "operator_share": "The notice itself is the operator's.",
+     "operator_share_de": "Die Meldung selbst ist Sache des Betreibers.",
+     "evidence": [
+      {
+       "type": "test",
+       "ref": "test_wazuh_rules.WazuhRules.test_every_alert_has_compliance_groups"
+      },
+      {
+       "type": "test",
+       "ref": "test_wazuh_rules.WazuhRules.test_events_exist"
+      },
+      {
+       "type": "file",
+       "ref": "docs/WAZUH.md"
+      },
+      {
+       "type": "file",
+       "ref": "docs/nis2-incident.md"
+      },
+      {
+       "type": "selftest",
+       "ref": "next/usr/sbin/efactl"
+      },
+      {
+       "type": "file",
+       "ref": "docs/compliance/incident-response.md"
+      }
+     ]
+    },
+    {
+     "id": "Art. 35",
+     "title": "Data protection impact assessment",
+     "title_de": "Datenschutz-Folgenabschätzung",
+     "status": "covered",
+     "owner": "operator",
+     "scope": "A template of the impact assessment for mail filtering; privacy-evidence fills the technical part.",
+     "scope_de": "Eine Vorlage der Folgenabschätzung für die Mail-Filterung; privacy-evidence füllt den technischen Teil.",
+     "limits": "",
+     "operator_share": "The assessment is the operator's; the template is not checked by a lawyer.",
+     "operator_share_de": "Die Abschätzung ist Sache des Betreibers; die Vorlage ist nicht anwaltlich geprüft.",
+     "evidence": [
+      {
+       "type": "file",
+       "ref": "docs/datenschutz/DSFA.md"
+      },
+      {
+       "type": "command",
+       "ref": "privacy-evidence"
+      }
+     ]
+    },
+    {
+     "id": "Art. 44-49",
+     "title": "Transfers to third countries",
+     "title_de": "Übermittlungen an Drittländer",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "EU link: backups only to EU-owned providers, report services outside the EU only after a typed confirmation, no ruf.",
+     "scope_de": "EU-Bindung: Sicherungen nur zu Anbietern in EU-Eigentum, Berichtsdienste außerhalb der EU nur nach einer getippten Bestätigung, kein ruf.",
+     "limits": "Only with the EU link answered yes; a host can opt out with a typed confirmation.",
+     "limits_de": "Nur wenn die EU-Bindung mit Ja beantwortet ist; ein Host kann sich mit einer getippten Bestätigung abmelden.",
+     "evidence": [
+      {
+       "type": "command",
+       "ref": "eu-relation-status",
+       "key": "global",
+       "equals": "yes"
+      },
+      {
+       "type": "test",
+       "ref": "test_setup_defaults.SetupDefaults.test_fresh_on_upgrade_unchanged"
+      },
+      {
+       "type": "file",
+       "ref": "docs/eu-relation.md"
+      },
+      {
+       "type": "wazuh-rule",
+       "ref": "108084"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cra",
+   "title": "Cyber Resilience Act (Regulation (EU) 2024/2847), Annex I",
+   "title_de": "Cyber Resilience Act (Verordnung (EU) 2024/2847), Anhang I",
+   "version": "2024/2847",
+   "applies": "Essential requirements of a product with digital elements; for eFa-next as open source software.",
+   "applies_de": "Grundlegende Anforderungen an ein Produkt mit digitalen Elementen; für eFa-next als Open-Source-Software.",
+   "controls": [
+    {
+     "id": "Annex I 1(2)(b)",
+     "title": "Secure by default configuration",
+     "title_de": "Sichere Standardkonfiguration",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "Fail-closed defaults, TLS limits, no plain SIEM, new features off after updates.",
+     "scope_de": "Fail-closed-Voreinstellungen, TLS-Grenzen, kein unverschlüsseltes SIEM, neue Funktionen nach Updates aus.",
+     "limits": "Port 25 stays opportunistic (RFC 3207) by design.",
+     "limits_de": "Port 25 bleibt absichtlich opportunistisch (RFC 3207).",
+     "evidence": [
+      {
+       "type": "test",
+       "ref": "test_setup_defaults.SetupDefaults.test_fresh_on_upgrade_unchanged"
+      },
+      {
+       "type": "command",
+       "ref": "standards-check"
+      },
+      {
+       "type": "hardening",
+       "ref": "Incoming SMTP offers TLS 1.2 or newer only"
+      }
+     ]
+    },
+    {
+     "id": "Annex I 1(2)(c)",
+     "title": "Security updates, automatic where possible",
+     "title_de": "Sicherheitsupdates, wo möglich automatisch",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "Signed releases from the own dnf repository, automatic install at a set time, CVE watch.",
+     "scope_de": "Signierte Releases aus dem eigenen dnf-Repository, automatische Installation zu einer festgelegten Zeit, CVE-Überwachung.",
+     "limits": "Automatic install is a setting (autoupdate).",
+     "limits_de": "Die automatische Installation ist eine Einstellung (autoupdate).",
+     "operator_share": "Choosing automatic install is the operator's.",
+     "operator_share_de": "Die Wahl der automatischen Installation ist Sache des Betreibers.",
+     "evidence": [
+      {
+       "type": "test",
+       "ref": "test_update_policy.DnfCallSites.test_no_dnf_transaction_bypasses_the_runner"
+      },
+      {
+       "type": "test",
+       "ref": "test_update_policy.Rollout.test_a_failed_step_or_no_answer_stops_it"
+      },
+      {
+       "type": "file",
+       "ref": "next/usr/share/eFa/RPM-GPG-KEY-efa-next"
+      },
+      {
+       "type": "file",
+       "ref": "scripts/publish/publish-release.sh"
+      },
+      {
+       "type": "command",
+       "ref": "autoupdate-status"
+      }
+     ]
+    },
+    {
+     "id": "Annex I 1(2)(d)",
+     "title": "Protection from unauthorised access",
+     "title_de": "Schutz vor unbefugtem Zugriff",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "Roles and scopes, 2FA and passkeys, login lockout, admin allowlist, idle timeout.",
+     "scope_de": "Rollen und Geltungsbereiche, 2FA und Passkeys, Login-Sperre, Admin-Allowlist, Leerlauf-Timeout.",
+     "limits": "2FA is optional until a role or framework requires it.",
+     "limits_de": "2FA ist optional, bis eine Rolle oder ein Rahmenwerk sie verlangt.",
+     "evidence": [
+      {
+       "type": "test",
+       "ref": "test_insider_hardening.Efactl.test_lines_only_where_the_table_allows_them"
+      },
+      {
+       "type": "test",
+       "ref": "test_insider_hardening.Web.test_a_token_never_does_what_needs_the_password"
+      },
+      {
+       "type": "test",
+       "ref": "test_cluster_sync_2fa.Sync2fa.test_undecryptable_row_denies_the_login"
+      },
+      {
+       "type": "command",
+       "ref": "login-lockout-status",
+       "key": "mode",
+       "equals": "on"
+      },
+      {
+       "type": "test",
+       "ref": "test_admin_idle.AdminIdleCommand.test_shorter_needs_no_reauth_longer_does"
+      }
+     ]
+    },
+    {
+     "id": "Annex I 1(2)(e)",
+     "title": "Confidentiality of data",
+     "title_de": "Vertraulichkeit der Daten",
+     "status": "partial",
+     "owner": "shared",
+     "scope": "TLS everywhere, held mail encrypted per tenant, encrypted backups.",
+     "scope_de": "TLS überall, Quarantäne je Mandant verschlüsselt, verschlüsselte Sicherungen.",
+     "limits": "Mail log, queue and database not encrypted at rest by eFa-next.",
+     "limits_de": "Mail-Log, Queue und Datenbank von eFa-next nicht im Ruhezustand verschlüsselt.",
+     "evidence": [
+      {
+       "type": "hardening",
+       "ref": "The web interface offers TLS 1.2 or newer only"
+      },
+      {
+       "type": "standard",
+       "ref": "bsi-02102-2"
+      },
+      {
+       "type": "selftest",
+       "ref": "next/usr/lib/eFa/python/efa_sign.py"
+      },
+      {
+       "type": "hardening",
+       "ref": "The file systems of the mail data are encrypted (LUKS)"
+      },
+      {
+       "type": "test",
+       "ref": "test_compliance_templates.Templates.test_fs_encrypted"
+      },
+      {
+       "type": "file",
+       "ref": "docs/install.md"
+      }
+     ]
+    },
+    {
+     "id": "Annex I 1(2)(f)",
+     "title": "Integrity of data and configuration",
+     "title_de": "Integrität von Daten und Konfiguration",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "Signed backups, audit chain, security floor guard, rpm -V, file integrity through Wazuh; file check of the configuration without Wazuh (fim-set).",
+     "scope_de": "Signierte Sicherungen, Audit-Kette, Wächter für das Sicherheitsminimum, rpm -V, Dateiintegrität über Wazuh; Dateiprüfung der Konfiguration ohne Wazuh (fim-set).",
+     "limits": "File integrity alerts need the Wazuh agent.",
+     "limits_de": "Alarme zur Dateiintegrität brauchen den Wazuh-Agenten.",
+     "evidence": [
+      {
+       "type": "wazuh-rule",
+       "ref": "108050"
+      },
+      {
+       "type": "file",
+       "ref": "next/usr/share/eFa/wazuh/sca-efa-next.yml"
+      },
+      {
+       "type": "test",
+       "ref": "test_floor_dropins.FloorDropinTests.test_path_unit_runs_the_check"
+      },
+      {
+       "type": "test",
+       "ref": "test_rpm_verify.RpmVerifyTests.test_unchanged_paths"
+      },
+      {
+       "type": "command",
+       "ref": "floor-status",
+       "key": "failed",
+       "equals": []
+      },
+      {
+       "type": "hardening",
+       "ref": "The strict audit log has a valid signed anchor of the last two days"
+      },
+      {
+       "type": "test",
+       "ref": "test_fim_baseline.Fim.test_outside_change_noted_once"
+      },
+      {
+       "type": "test",
+       "ref": "test_fim_baseline.Fim.test_efactl_changes_renew"
+      },
+      {
+       "type": "hardening",
+       "ref": "No configuration file changed outside efactl"
+      },
+      {
+       "type": "wazuh-rule",
+       "ref": "108200"
+      }
+     ]
+    },
+    {
+     "id": "Annex I 1(2)(j)",
+     "title": "Limit attack surfaces",
+     "title_de": "Angriffsflächen begrenzen",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "Dedicated server, systemd sandboxes, SELinux, firewall with guard. 6.0.0.7 (G7-16): the BIMI logo and the certificate of the mark are fetched over https only, from public addresses checked after DNS, without redirects (security review F9).",
+     "scope_de": "Dedizierter Server, systemd-Sandboxes, SELinux, Firewall mit Wächter. 6.0.0.7 (G7-16): Das BIMI-Logo und das Markenzertifikat werden nur über https abgerufen, von öffentlichen Adressen, die nach dem DNS geprüft werden, ohne Weiterleitungen (Sicherheitsreview F9).",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "test",
+       "ref": "test_unit_hardening.UnitHardeningTests.test_every_own_user_service_is_sandboxed"
+      },
+      {
+       "type": "test",
+       "ref": "test_selinux_policy.SelinuxPolicyTests.test_types_required"
+      },
+      {
+       "type": "hardening",
+       "ref": "SELinux enforces"
+      },
+      {
+       "type": "command",
+       "ref": "service-harden-status",
+       "key": "mode",
+       "equals": "on"
+      },
+      {
+       "type": "hardening",
+       "ref": "The firewall runs"
+      },
+      {
+       "type": "selftest",
+       "ref": "next/usr/lib/eFa/python/efa_bimi.py"
+      }
+     ]
+    },
+    {
+     "id": "Annex I 1(2)(l)",
+     "title": "Record and monitor relevant activity",
+     "title_de": "Relevante Aktivitäten aufzeichnen und überwachen",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "Audit log of every change, events to SIEM, OTLP and Wazuh with compliance groups.",
+     "scope_de": "Audit-Log jeder Änderung, Ereignisse an SIEM, OTLP und Wazuh mit Compliance-Gruppen.",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "test",
+       "ref": "test_insider_hardening.Efactl.test_audit_file_lines_cannot_be_forged"
+      },
+      {
+       "type": "test",
+       "ref": "test_insider_hardening.Efactl.test_a_failed_change_is_in_the_audit_log_whatever_its_error"
+      },
+      {
+       "type": "selftest",
+       "ref": "next/usr/sbin/efactl"
+      },
+      {
+       "type": "wazuh-rule",
+       "ref": "108030"
+      },
+      {
+       "type": "test",
+       "ref": "test_wazuh_rules.WazuhRules.test_every_alert_has_compliance_groups"
+      },
+      {
+       "type": "test",
+       "ref": "test_wazuh_rules.WazuhRules.test_events_exist"
+      }
+     ]
+    },
+    {
+     "id": "Annex I 2(1)",
+     "title": "Identify components: SBOM",
+     "title_de": "Komponenten erfassen: SBOM",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "CycloneDX SBOM per release, checked against the official schema; files of others shipped inside the package (the FastText model) with their SHA-256.",
+     "scope_de": "CycloneDX-SBOM je Release, gegen das offizielle Schema geprüft; fremde Dateien im Paket (das FastText-Modell) mit ihrem SHA-256.",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "selftest",
+       "ref": "build/sbom.py"
+      },
+      {
+       "type": "file",
+       "ref": "build/sbom.py"
+      },
+      {
+       "type": "test",
+       "ref": "test_fasttext_model.FastTextModel.test_sbom_and_notices_name_it"
+      }
+     ]
+    },
+    {
+     "id": "Annex I 2(2)",
+     "title": "Address and remediate vulnerabilities",
+     "title_de": "Schwachstellen behandeln und beheben",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "CVE watch every 15 minutes, signed advisories, security updates; until a fixed package exists, pre-patch mitigations of a signed hotfix with a fixed lift condition.",
+     "scope_de": "CVE-Überwachung alle 15 Minuten, signierte Advisories, Sicherheitsupdates; bis ein korrigiertes Paket existiert, Vorab-Abschwächungen durch einen signierten Hotfix mit fester Aufhebungsbedingung.",
+     "limits": "Fixes of packages of the distribution come from the distribution.",
+     "limits_de": "Korrekturen für Pakete der Distribution kommen von der Distribution.",
+     "evidence": [
+      {
+       "type": "command",
+       "ref": "cve-watch-status",
+       "key": "mode",
+       "equals": "on"
+      },
+      {
+       "type": "test",
+       "ref": "test_advisories.AdvisoryTests.test_entries_have_the_form_of_the_cve_watch"
+      },
+      {
+       "type": "wazuh-rule",
+       "ref": "108073"
+      },
+      {
+       "type": "file",
+       "ref": "docs/cve-watch.md"
+      },
+      {
+       "type": "selftest",
+       "ref": "next/usr/lib/eFa/python/efa_mitigations.py"
+      },
+      {
+       "type": "file",
+       "ref": "docs/security/pre-patch-mitigation.md"
+      }
+     ]
+    },
+    {
+     "id": "Annex I 2(5)",
+     "title": "Coordinated vulnerability disclosure",
+     "title_de": "Koordinierte Offenlegung von Schwachstellen",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "SECURITY.md and security.txt name the contact.",
+     "scope_de": "SECURITY.md und security.txt nennen den Kontakt.",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "file",
+       "ref": "SECURITY.md"
+      },
+      {
+       "type": "file",
+       "ref": "docs/security.txt"
+      },
+      {
+       "type": "test",
+       "ref": "test_advisories.AdvisoryTests.test_entries_have_the_form_of_the_cve_watch"
+      }
+     ]
+    },
+    {
+     "id": "Annex I 2(7)",
+     "title": "Secure distribution of updates",
+     "title_de": "Sichere Verteilung von Updates",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "GPG-signed packages and SHA256SUMS; the repository key is pinned.",
+     "scope_de": "GPG-signierte Pakete und SHA256SUMS; der Repository-Schlüssel ist fest hinterlegt (Pinning).",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "test",
+       "ref": "test_update_policy.DnfCallSites.test_no_dnf_transaction_bypasses_the_runner"
+      },
+      {
+       "type": "test",
+       "ref": "test_update_policy.Rollout.test_a_failed_step_or_no_answer_stops_it"
+      },
+      {
+       "type": "file",
+       "ref": "next/usr/share/eFa/RPM-GPG-KEY-efa-next"
+      },
+      {
+       "type": "file",
+       "ref": "scripts/publish/publish-release.sh"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "nis2",
+   "title": "NIS2 (Directive (EU) 2022/2555), Art. 21(2)",
+   "title_de": "NIS2 (Richtlinie (EU) 2022/2555), Art. 21 Abs. 2",
+   "version": "2022/2555",
+   "applies": "Essential and important entities; eFa-next supports the technical measures of the operator.",
+   "applies_de": "Wesentliche und wichtige Einrichtungen; eFa-next unterstützt die technischen Maßnahmen des Betreibers.",
+   "controls": [
+    {
+     "id": "Art. 21(2)(b)",
+     "title": "Incident handling",
+     "title_de": "Bewältigung von Sicherheitsvorfällen",
+     "status": "covered",
+     "owner": "shared",
+     "scope": "Events to SIEM, OTLP and Wazuh; the NIS2 report helper for 24 h, 72 h and a month; reports for NIS2, GDPR Art. 33 and DORA Art. 19 prepared from the incident record, and an incident response template.",
+     "scope_de": "Ereignisse an SIEM, OTLP und Wazuh; die NIS2-Meldehilfe für 24 h, 72 h und einen Monat; Meldungen für NIS2, DSGVO Art. 33 und DORA Art. 19 aus dem Vorfallsdatensatz vorbereitet, und eine Vorlage für die Reaktion auf Vorfälle.",
+     "limits": "",
+     "operator_share": "Process and team are the operator's.",
+     "operator_share_de": "Prozess und Team sind Sache des Betreibers.",
+     "evidence": [
+      {
+       "type": "test",
+       "ref": "test_wazuh_rules.WazuhRules.test_every_alert_has_compliance_groups"
+      },
+      {
+       "type": "test",
+       "ref": "test_wazuh_rules.WazuhRules.test_events_exist"
+      },
+      {
+       "type": "file",
+       "ref": "docs/WAZUH.md"
+      },
+      {
+       "type": "file",
+       "ref": "docs/nis2-incident.md"
+      },
+      {
+       "type": "selftest",
+       "ref": "next/usr/sbin/efactl"
+      },
+      {
+       "type": "file",
+       "ref": "docs/compliance/incident-response.md"
+      }
+     ]
+    },
+    {
+     "id": "Art. 21(2)(c)",
+     "title": "Business continuity, backup",
+     "title_de": "Aufrechterhaltung des Betriebs, Sicherung",
+     "status": "covered",
+     "owner": "shared",
+     "scope": "Encrypted, signed backups to EU targets; spooling; 6.0.0.9: the outage mode keeps mail 30 days while the receiving servers are down, guards the disk of the queue and goes back without bounces; cluster; restore test of a backup into a throwaway database (backup-restore-test), monthly when switched on.",
+     "scope_de": "Verschlüsselte, signierte Sicherungen zu EU-Zielen; Zwischenspeicherung (Spooling); 6.0.0.9: der Ausfallmodus hält Mail 30 Tage, solange die empfangenden Server ausgefallen sind, schützt die Platte der Warteschlange und geht ohne Rückläufer zurück; Cluster; Wiederherstellungstest einer Sicherung in eine Wegwerf-Datenbank (backup-restore-test), monatlich wenn eingeschaltet.",
+     "limits": "",
+     "operator_share": "Restore tests and the recovery plan are the operator's.",
+     "operator_share_de": "Wiederherstellungstests und der Wiederherstellungsplan sind Sache des Betreibers.",
+     "evidence": [
+      {
+       "type": "selftest",
+       "ref": "next/usr/lib/eFa/python/efa_sign.py"
+      },
+      {
+       "type": "file",
+       "ref": "docs/backup-signature.md"
+      },
+      {
+       "type": "file",
+       "ref": "docs/backup-eu.md"
+      },
+      {
+       "type": "wazuh-rule",
+       "ref": "108094"
+      },
+      {
+       "type": "test",
+       "ref": "test_restore_test.RestoreTest.test_dump_tables"
+      },
+      {
+       "type": "test",
+       "ref": "test_restore_test.RestoreTest.test_run_records"
+      },
+      {
+       "type": "hardening",
+       "ref": "A restore test of a backup passed in the last 35 days"
+      },
+      {
+       "type": "test",
+       "ref": "test_mail_continuity.Watch.test_auto_on_flush_back_and_return"
+      },
+      {
+       "type": "test",
+       "ref": "test_mail_continuity.Settings.test_manual_on_estimate_and_off"
+      },
+      {
+       "type": "test",
+       "ref": "test_mail_continuity.Watch.test_cluster_node_goes_on_and_refuses_new_mail"
+      },
+      {
+       "type": "file",
+       "ref": "docs/spooling.md"
+      },
+      {
+       "type": "wazuh-rule",
+       "ref": "108095"
+      }
+     ]
+    },
+    {
+     "id": "Art. 21(2)(d)",
+     "title": "Supply chain security",
+     "title_de": "Sicherheit der Lieferkette",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "SBOM, signed repository, dependencies from distribution repositories only.",
+     "scope_de": "SBOM, signiertes Repository, Abhängigkeiten nur aus Repositories der Distribution.",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "selftest",
+       "ref": "build/sbom.py"
+      },
+      {
+       "type": "file",
+       "ref": "build/sbom.py"
+      },
+      {
+       "type": "file",
+       "ref": "next/usr/share/eFa/RPM-GPG-KEY-efa-next"
+      },
+      {
+       "type": "file",
+       "ref": "scripts/publish/publish-release.sh"
+      }
+     ]
+    },
+    {
+     "id": "Art. 21(2)(e)",
+     "title": "Security in maintenance, vulnerability handling",
+     "title_de": "Sicherheit bei der Wartung, Umgang mit Schwachstellen",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "CVE watch, update policy with staged rollout, config history.",
+     "scope_de": "CVE-Überwachung, Update-Richtlinie mit gestaffeltem Rollout, Konfigurationsverlauf.",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "command",
+       "ref": "cve-watch-status",
+       "key": "mode",
+       "equals": "on"
+      },
+      {
+       "type": "test",
+       "ref": "test_advisories.AdvisoryTests.test_entries_have_the_form_of_the_cve_watch"
+      },
+      {
+       "type": "wazuh-rule",
+       "ref": "108073"
+      },
+      {
+       "type": "file",
+       "ref": "docs/cve-watch.md"
+      },
+      {
+       "type": "test",
+       "ref": "test_update_policy.DnfCallSites.test_no_dnf_transaction_bypasses_the_runner"
+      },
+      {
+       "type": "test",
+       "ref": "test_update_policy.Rollout.test_a_failed_step_or_no_answer_stops_it"
+      }
+     ]
+    },
+    {
+     "id": "Art. 21(2)(f)",
+     "title": "Assess the effectiveness of measures",
+     "title_de": "Bewertung der Wirksamkeit der Maßnahmen",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "Daily security self check (each finding solved by its wizard after a preview, or ignored with a reason, both in the audit log), hardening report, compliance-verify.",
+     "scope_de": "Täglicher Sicherheits-Selbsttest (jeder Befund nach einer Vorschau von seinem Assistenten behoben oder mit Begründung ignoriert, beides im Audit-Log), Härtungsbericht, compliance-verify.",
+     "limits": "",
+     "operator_share": "Audits are the operator's.",
+     "operator_share_de": "Audits sind Sache des Betreibers.",
+     "evidence": [
+      {
+       "type": "command",
+       "ref": "security-status"
+      },
+      {
+       "type": "test",
+       "ref": "test_security_fix.SecurityFix.test_ignore_temp_permanent_remove"
+      },
+      {
+       "type": "test",
+       "ref": "test_security_fix.SecurityFix.test_ignore_never_hides_what_is_new_or_worse"
+      },
+      {
+       "type": "test",
+       "ref": "test_security_fix.SecurityFix.test_zone_accept_preview_and_move_with_way_back"
+      },
+      {
+       "type": "command",
+       "ref": "hardening-report"
+      },
+      {
+       "type": "selftest",
+       "ref": "next/usr/sbin/efactl"
+      }
+     ]
+    },
+    {
+     "id": "Art. 21(2)(h)",
+     "title": "Cryptography and encryption",
+     "title_de": "Kryptografie und Verschlüsselung",
+     "status": "partial",
+     "owner": "efa-next",
+     "scope": "TLS profiles after BSI TR-02102-2, DANE, MTA-STS, post-quantum hybrid where the platform has it; TLS required per partner, suggested for every partner that publishes DANE or MTA-STS (tls-partner-suggest).",
+     "scope_de": "TLS-Profile nach BSI TR-02102-2, DANE, MTA-STS, Post-Quanten-Hybrid, wo die Plattform es bietet; TLS je Partner verlangt, vorgeschlagen für jeden Partner, der DANE oder MTA-STS veröffentlicht (tls-partner-suggest).",
+     "limits": "Port 25 is opportunistic (RFC 3207). Hybrid key exchange X25519MLKEM768 on EL9 and EL10 (OpenSSL 3.5) on the web interface (443), the cluster (8460) and the provisioning API (8463); SSH with mlkem768x25519-sha256 where OpenSSH has it, else sntrup761x25519. Not on mail (25, 587/465, outgoing): the Postfix of the operating system (3.5 on EL9, 3.8 on EL10) cannot offer it; it needs Postfix 3.10.",
+     "limits_de": "Port 25 ist opportunistisch (RFC 3207). Hybrider Schlüsselaustausch X25519MLKEM768 auf EL9 und EL10 (OpenSSL 3.5) für die Weboberfläche (443), den Cluster (8460) und die Bereitstellungs-API (8463); SSH mit mlkem768x25519-sha256, wo OpenSSH es kennt, sonst sntrup761x25519. Nicht für Mail (25, 587/465, ausgehend): das Postfix des Betriebssystems (3.5 auf EL9, 3.8 auf EL10) kann ihn nicht anbieten; dafür braucht es Postfix 3.10.",
+     "operator_share": "Requiring TLS per partner domain is the operator's setting.",
+     "operator_share_de": "TLS je Partner-Domain zu verlangen ist eine Einstellung des Betreibers.",
+     "evidence": [
+      {
+       "type": "hardening",
+       "ref": "Incoming SMTP offers TLS 1.2 or newer only"
+      },
+      {
+       "type": "hardening",
+       "ref": "Port 587 requires TLS 1.2 or newer"
+      },
+      {
+       "type": "hardening",
+       "ref": "Outgoing SMTP uses TLS 1.2 or newer only"
+      },
+      {
+       "type": "hardening",
+       "ref": "SMTP-AUTH only over TLS"
+      },
+      {
+       "type": "hardening",
+       "ref": "Cipher settings are valid grades"
+      },
+      {
+       "type": "standard",
+       "ref": "bsi-03108"
+      },
+      {
+       "type": "hardening",
+       "ref": "Outgoing mail uses DANE"
+      },
+      {
+       "type": "test",
+       "ref": "test_tls_partner_suggest.Suggest.test_candidates"
+      },
+      {
+       "type": "hardening",
+       "ref": "Incoming mail on port 25 without TLS: under 5 % (7 days)"
+      },
+      {
+       "type": "hardening",
+       "ref": "Mail (25, 587/465, outgoing): hybrid key exchange X25519MLKEM768 offered"
+      }
+     ]
+    },
+    {
+     "id": "Art. 21(2)(i)",
+     "title": "Access control",
+     "title_de": "Zugriffskontrolle",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "Roles, scopes, four eyes, admin allowlist, idle timeout.",
+     "scope_de": "Rollen, Geltungsbereiche, Vier-Augen-Prinzip, Admin-Allowlist, Leerlauf-Timeout.",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "test",
+       "ref": "test_insider_hardening.Efactl.test_lines_only_where_the_table_allows_them"
+      },
+      {
+       "type": "test",
+       "ref": "test_insider_hardening.Web.test_a_token_never_does_what_needs_the_password"
+      },
+      {
+       "type": "test",
+       "ref": "test_maillog_privacy_menu.LiveFilter.test_tenant_scope"
+      },
+      {
+       "type": "selftest",
+       "ref": "next/usr/sbin/efactl"
+      },
+      {
+       "type": "wazuh-rule",
+       "ref": "108080"
+      },
+      {
+       "type": "test",
+       "ref": "test_insider_hardening.Efactl.test_four_eyes_for_the_main_admins"
+      },
+      {
+       "type": "test",
+       "ref": "test_admin_idle.AdminIdleCommand.test_shorter_needs_no_reauth_longer_does"
+      }
+     ]
+    },
+    {
+     "id": "Art. 21(2)(j)",
+     "title": "Multi-factor authentication",
+     "title_de": "Multi-Faktor-Authentifizierung",
+     "status": "covered",
+     "owner": "shared",
+     "scope": "Every admin login has a second factor (TOTP or passkey), set up at the first login; the console admin at its first SSH login; OIDC logins use the factor of their provider.",
+     "scope_de": "Jeder Admin-Login hat einen zweiten Faktor (TOTP oder Passkey), eingerichtet beim ersten Login; der Konsolen-Admin beim ersten SSH-Login; OIDC-Logins nutzen den Faktor ihres Anbieters.",
+     "limits": "Not on a development host (the dev flag of efa-init); upgraded hosts after a notice of 7 days.",
+     "limits_de": "Nicht auf einem Entwicklungshost (das dev-Flag von efa-init); aktualisierte Hosts nach einer Vorankündigung von 7 Tagen.",
+     "operator_share": "Each person sets up their own second factor; logins of other systems are the operator's.",
+     "operator_share_de": "Jede Person richtet ihren eigenen zweiten Faktor ein; Logins anderer Systeme sind Sache des Betreibers.",
+     "evidence": [
+      {
+       "type": "test",
+       "ref": "test_cluster_sync_2fa.Sync2fa.test_undecryptable_row_denies_the_login"
+      },
+      {
+       "type": "test",
+       "ref": "test_cluster_sync_2fa.Sync2fa.test_replicated_user_needs_totp_on_the_node"
+      },
+      {
+       "type": "selftest",
+       "ref": "next/usr/lib/eFa/python/efa_totp.py"
+      },
+      {
+       "type": "selftest",
+       "ref": "next/usr/lib/eFa/python/efa_webauthn.py"
+      },
+      {
+       "type": "test",
+       "ref": "test_oidc_flow.OidcFlowTests.test_forged_and_unsigned_tokens"
+      },
+      {
+       "type": "command",
+       "ref": "totp-status"
+      },
+      {
+       "type": "hardening",
+       "ref": "2FA required for every admin role"
+      },
+      {
+       "type": "test",
+       "ref": "test_admin_2fa_required.AdminTwoFactor.test_fresh_install_requires_it_at_once"
+      },
+      {
+       "type": "test",
+       "ref": "test_admin_2fa_required.AdminTwoFactor.test_a_second_factor_of_either_kind_counts"
+      },
+      {
+       "type": "test",
+       "ref": "test_admin_2fa_required.AdminTwoFactor.test_fail_closed"
+      },
+      {
+       "type": "test",
+       "ref": "test_admin_2fa_required.AdminTwoFactor.test_console_admin_sets_it_up_at_the_first_ssh_login"
+      },
+      {
+       "type": "selftest",
+       "ref": "next/usr/sbin/efa-console-2fa"
+      },
+      {
+       "type": "file",
+       "ref": "docs/two-factor.md"
+      }
+     ]
+    },
+    {
+     "id": "Art. 21(2)(a)",
+     "title": "Risk analysis and policies",
+     "title_de": "Risikoanalyse und Richtlinien",
+     "status": "out-of-scope",
+     "owner": "operator",
+     "scope": "The organisation that runs eFa-next.",
+     "scope_de": "Die Organisation, die eFa-next betreibt.",
+     "limits": "",
+     "evidence": []
+    },
+    {
+     "id": "Art. 21(2)(g)",
+     "title": "Cyber hygiene and training",
+     "title_de": "Cyberhygiene und Schulungen",
+     "status": "out-of-scope",
+     "owner": "operator",
+     "scope": "The organisation that runs eFa-next.",
+     "scope_de": "Die Organisation, die eFa-next betreibt.",
+     "limits": "",
+     "evidence": []
+    }
+   ]
+  },
+  {
+   "id": "dora",
+   "title": "DORA (Regulation (EU) 2022/2554)",
+   "title_de": "DORA (Verordnung (EU) 2022/2554)",
+   "version": "2022/2554",
+   "applies": "Financial entities; eFa-next supports the ICT measures of the operator.",
+   "applies_de": "Finanzunternehmen; eFa-next unterstützt die IKT-Maßnahmen des Betreibers.",
+   "controls": [
+    {
+     "id": "Art. 9(4)(c)",
+     "title": "Strong authentication, access policies",
+     "title_de": "Starke Authentifizierung, Zugriffsrichtlinien",
+     "status": "covered",
+     "owner": "shared",
+     "scope": "Every admin login has a second factor (TOTP or passkey), set up at the first login; the console admin at its first SSH login; OIDC logins use the factor of their provider.",
+     "scope_de": "Jeder Admin-Login hat einen zweiten Faktor (TOTP oder Passkey), eingerichtet beim ersten Login; der Konsolen-Admin beim ersten SSH-Login; OIDC-Logins nutzen den Faktor ihres Anbieters.",
+     "limits": "Not on a development host (the dev flag of efa-init); upgraded hosts after a notice of 7 days.",
+     "limits_de": "Nicht auf einem Entwicklungshost (das dev-Flag von efa-init); aktualisierte Hosts nach einer Vorankündigung von 7 Tagen.",
+     "operator_share": "Each person sets up their own second factor; logins of other systems are the operator's.",
+     "operator_share_de": "Jede Person richtet ihren eigenen zweiten Faktor ein; Logins anderer Systeme sind Sache des Betreibers.",
+     "evidence": [
+      {
+       "type": "test",
+       "ref": "test_cluster_sync_2fa.Sync2fa.test_undecryptable_row_denies_the_login"
+      },
+      {
+       "type": "test",
+       "ref": "test_cluster_sync_2fa.Sync2fa.test_replicated_user_needs_totp_on_the_node"
+      },
+      {
+       "type": "test",
+       "ref": "test_insider_hardening.Efactl.test_lines_only_where_the_table_allows_them"
+      },
+      {
+       "type": "hardening",
+       "ref": "2FA required for every admin role"
+      },
+      {
+       "type": "test",
+       "ref": "test_admin_2fa_required.AdminTwoFactor.test_fresh_install_requires_it_at_once"
+      },
+      {
+       "type": "test",
+       "ref": "test_admin_2fa_required.AdminTwoFactor.test_a_second_factor_of_either_kind_counts"
+      },
+      {
+       "type": "test",
+       "ref": "test_admin_2fa_required.AdminTwoFactor.test_fail_closed"
+      },
+      {
+       "type": "test",
+       "ref": "test_admin_2fa_required.AdminTwoFactor.test_console_admin_sets_it_up_at_the_first_ssh_login"
+      },
+      {
+       "type": "selftest",
+       "ref": "next/usr/sbin/efa-console-2fa"
+      },
+      {
+       "type": "file",
+       "ref": "docs/two-factor.md"
+      }
+     ]
+    },
+    {
+     "id": "Art. 10",
+     "title": "Detection of anomalous activity",
+     "title_de": "Erkennung anomaler Aktivitäten",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "Attack alert, events, CVE watch, login lockout.",
+     "scope_de": "Angriffsalarm, Ereignisse, CVE-Überwachung, Login-Sperre.",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "test",
+       "ref": "test_threat.Threat.test_floods_and_waves"
+      },
+      {
+       "type": "test",
+       "ref": "test_wazuh_rules.WazuhRules.test_every_alert_has_compliance_groups"
+      },
+      {
+       "type": "test",
+       "ref": "test_wazuh_rules.WazuhRules.test_events_exist"
+      },
+      {
+       "type": "command",
+       "ref": "login-lockout-status",
+       "key": "mode",
+       "equals": "on"
+      }
+     ]
+    },
+    {
+     "id": "Art. 12",
+     "title": "Backup and restoration",
+     "title_de": "Sicherung und Wiederherstellung",
+     "status": "covered",
+     "owner": "shared",
+     "scope": "Encrypted, signed backups, EU targets; restore test of a backup into a throwaway database (backup-restore-test), monthly when switched on.",
+     "scope_de": "Verschlüsselte, signierte Sicherungen, EU-Ziele; Wiederherstellungstest einer Sicherung in eine Wegwerf-Datenbank (backup-restore-test), monatlich wenn eingeschaltet.",
+     "limits": "",
+     "operator_share": "Restore tests and the recovery plan are the operator's.",
+     "operator_share_de": "Wiederherstellungstests und der Wiederherstellungsplan sind Sache des Betreibers.",
+     "evidence": [
+      {
+       "type": "selftest",
+       "ref": "next/usr/lib/eFa/python/efa_sign.py"
+      },
+      {
+       "type": "file",
+       "ref": "docs/backup-signature.md"
+      },
+      {
+       "type": "file",
+       "ref": "docs/backup-eu.md"
+      },
+      {
+       "type": "wazuh-rule",
+       "ref": "108094"
+      },
+      {
+       "type": "test",
+       "ref": "test_restore_test.RestoreTest.test_dump_tables"
+      },
+      {
+       "type": "test",
+       "ref": "test_restore_test.RestoreTest.test_run_records"
+      },
+      {
+       "type": "hardening",
+       "ref": "A restore test of a backup passed in the last 35 days"
+      }
+     ]
+    },
+    {
+     "id": "Art. 17-19",
+     "title": "ICT incident management and reporting",
+     "title_de": "Management und Meldung IKT-bezogener Vorfälle",
+     "status": "covered",
+     "owner": "operator",
+     "scope": "Events, audit log, the report helper; reports for NIS2, GDPR Art. 33 and DORA Art. 19 prepared from the incident record, and an incident response template.",
+     "scope_de": "Ereignisse, Audit-Log, die Meldehilfe; Meldungen für NIS2, DSGVO Art. 33 und DORA Art. 19 aus dem Vorfallsdatensatz vorbereitet, und eine Vorlage für die Reaktion auf Vorfälle.",
+     "limits": "",
+     "operator_share": "Classification and reports are the operator's.",
+     "operator_share_de": "Klassifizierung und Meldungen sind Sache des Betreibers.",
+     "evidence": [
+      {
+       "type": "test",
+       "ref": "test_wazuh_rules.WazuhRules.test_every_alert_has_compliance_groups"
+      },
+      {
+       "type": "test",
+       "ref": "test_wazuh_rules.WazuhRules.test_events_exist"
+      },
+      {
+       "type": "file",
+       "ref": "docs/WAZUH.md"
+      },
+      {
+       "type": "file",
+       "ref": "docs/nis2-incident.md"
+      },
+      {
+       "type": "selftest",
+       "ref": "next/usr/sbin/efactl"
+      },
+      {
+       "type": "file",
+       "ref": "docs/compliance/incident-response.md"
+      }
+     ]
+    },
+    {
+     "id": "Art. 28",
+     "title": "ICT third-party risk",
+     "title_de": "IKT-Drittparteienrisiko",
+     "status": "out-of-scope",
+     "owner": "operator",
+     "scope": "The organisation that runs eFa-next.",
+     "scope_de": "Die Organisation, die eFa-next betreibt.",
+     "limits": "eFa-next is self-hosted; no service of the project is involved.",
+     "limits_de": "eFa-next ist selbst gehostet; kein Dienst des Projekts ist beteiligt.",
+     "evidence": []
+    }
+   ]
+  },
+  {
+   "id": "pci-dss",
+   "title": "PCI DSS 4.0.1",
+   "title_de": "PCI DSS 4.0.1",
+   "version": "4.0.1",
+   "applies": "Only when card data passes through the mail flow or the host is in the card data environment.",
+   "applies_de": "Nur wenn Kartendaten durch den Mailfluss gehen oder der Host in der Karteninhaber-Datenumgebung steht.",
+   "controls": [
+    {
+     "id": "1.2",
+     "title": "Network security controls",
+     "title_de": "Netzwerksicherheitskontrollen",
+     "status": "covered",
+     "owner": "shared",
+     "scope": "firewalld with the firewall guard, admin allowlist, Fail2Ban.",
+     "scope_de": "firewalld mit dem Firewall-Wächter, Admin-Allowlist, Fail2Ban.",
+     "limits": "",
+     "operator_share": "The network around the gateway (perimeter firewall, segmentation) is the operator's.",
+     "operator_share_de": "Das Netzwerk rund um das Gateway (Perimeter-Firewall, Segmentierung) ist Sache des Betreibers.",
+     "evidence": [
+      {
+       "type": "hardening",
+       "ref": "The firewall runs"
+      },
+      {
+       "type": "command",
+       "ref": "firewall-guard-status"
+      },
+      {
+       "type": "wazuh-rule",
+       "ref": "108022"
+      },
+      {
+       "type": "test",
+       "ref": "test_f2b_admin_networks.AdminExemptNetworks.test_no_entry_as_wide_as_the_internet"
+      }
+     ]
+    },
+    {
+     "id": "2.2",
+     "title": "Secure configuration",
+     "title_de": "Sichere Konfiguration",
+     "status": "covered",
+     "owner": "shared",
+     "scope": "Hardening report and security standards (CIS AlmaLinux parts, BSI).",
+     "scope_de": "Härtungsbericht und Sicherheitsstandards (Teile von CIS AlmaLinux, BSI).",
+     "limits": "Only the parts of CIS that eFa-next touches.",
+     "limits_de": "Nur die Teile von CIS, die eFa-next berührt.",
+     "operator_share": "Running the hardening wizard, and the rest of the host outside eFa-next, are the operator's.",
+     "operator_share_de": "Das Ausführen des Härtungsassistenten und der Rest des Hosts außerhalb von eFa-next sind Sache des Betreibers.",
+     "evidence": [
+      {
+       "type": "standard",
+       "ref": "cis-el"
+      },
+      {
+       "type": "hardening",
+       "ref": "SELinux enforces"
+      },
+      {
+       "type": "hardening",
+       "ref": "Passwords are stored with SHA-512 or yescrypt"
+      },
+      {
+       "type": "hardening",
+       "ref": "/etc/shadow is readable by root only"
+      },
+      {
+       "type": "command",
+       "ref": "standards-check"
+      },
+      {
+       "type": "file",
+       "ref": "next/usr/share/eFa/standards.json"
+      }
+     ]
+    },
+    {
+     "id": "3.5",
+     "title": "Stored account data unreadable",
+     "title_de": "Gespeicherte Kontodaten unlesbar",
+     "status": "partial",
+     "owner": "shared",
+     "scope": "Held mail encrypted per tenant, encrypted backups.",
+     "scope_de": "Quarantäne je Mandant verschlüsselt, verschlüsselte Sicherungen.",
+     "limits": "Mail log, queue and database are not encrypted at rest by eFa-next.",
+     "limits_de": "Mail-Log, Queue und Datenbank werden von eFa-next nicht im Ruhezustand verschlüsselt.",
+     "operator_share": "Disk encryption of the host is the operator's; keep card numbers out of mail with the DLP card rule.",
+     "operator_share_de": "Die Festplattenverschlüsselung des Hosts ist Sache des Betreibers; Kartennummern mit der DLP-Kartenregel aus Mails heraushalten.",
+     "evidence": [
+      {
+       "type": "selftest",
+       "ref": "next/usr/lib/eFa/python/efa_sign.py"
+      },
+      {
+       "type": "command",
+       "ref": "dlp-status"
+      },
+      {
+       "type": "hardening",
+       "ref": "The file systems of the mail data are encrypted (LUKS)"
+      },
+      {
+       "type": "test",
+       "ref": "test_compliance_templates.Templates.test_fs_encrypted"
+      },
+      {
+       "type": "file",
+       "ref": "docs/install.md"
+      }
+     ]
+    },
+    {
+     "id": "4.2.1",
+     "title": "Strong cryptography in transit",
+     "title_de": "Starke Kryptografie bei der Übertragung",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "TLS 1.2 and 1.3 only on every service eFa-next runs; TLS per partner domain; TLS required per partner, suggested for every partner that publishes DANE or MTA-STS (tls-partner-suggest).",
+     "scope_de": "Nur TLS 1.2 und 1.3 auf jedem Dienst, den eFa-next betreibt; TLS je Partner-Domain; TLS je Partner verlangt, vorgeschlagen für jeden Partner, der DANE oder MTA-STS veröffentlicht (tls-partner-suggest).",
+     "limits": "Port 25 is opportunistic (RFC 3207).",
+     "limits_de": "Port 25 ist opportunistisch (RFC 3207).",
+     "operator_share": "Requiring TLS per partner domain is the operator's setting.",
+     "operator_share_de": "TLS je Partner-Domain zu verlangen ist eine Einstellung des Betreibers.",
+     "evidence": [
+      {
+       "type": "hardening",
+       "ref": "Incoming SMTP offers TLS 1.2 or newer only"
+      },
+      {
+       "type": "hardening",
+       "ref": "Port 587 requires TLS 1.2 or newer"
+      },
+      {
+       "type": "hardening",
+       "ref": "Outgoing SMTP uses TLS 1.2 or newer only"
+      },
+      {
+       "type": "hardening",
+       "ref": "SMTP-AUTH only over TLS"
+      },
+      {
+       "type": "hardening",
+       "ref": "Cipher settings are valid grades"
+      },
+      {
+       "type": "standard",
+       "ref": "bsi-03108"
+      },
+      {
+       "type": "hardening",
+       "ref": "The web interface offers TLS 1.2 or newer only"
+      },
+      {
+       "type": "test",
+       "ref": "test_tls_partner_suggest.Suggest.test_candidates"
+      },
+      {
+       "type": "hardening",
+       "ref": "Incoming mail on port 25 without TLS: under 5 % (7 days)"
+      }
+     ]
+    },
+    {
+     "id": "5.2",
+     "title": "Anti-malware",
+     "title_de": "Schutz vor Schadsoftware",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "ClamAV, rspamd, disarming of attachments (CDR), retro scan.",
+     "scope_de": "ClamAV, rspamd, Entschärfen von Anhängen (CDR), nachträglicher Scan.",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "selftest",
+       "ref": "next/usr/local/sbin/efa-cdr.py"
+      },
+      {
+       "type": "command",
+       "ref": "scan-status",
+       "key": "enabled",
+       "equals": true
+      },
+      {
+       "type": "wazuh-rule",
+       "ref": "108040"
+      },
+      {
+       "type": "wazuh-rule",
+       "ref": "108088"
+      },
+      {
+       "type": "file",
+       "ref": "docs/attachments-and-cdr.md"
+      }
+     ]
+    },
+    {
+     "id": "5.4.1",
+     "title": "Anti-phishing",
+     "title_de": "Schutz vor Phishing",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "Link check on click, look-alike domains, BEC checks, phishing reports.",
+     "scope_de": "Prüfung von Links beim Klick, ähnlich aussehende Domains, BEC-Prüfungen, Phishing-Meldungen.",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "selftest",
+       "ref": "next/usr/lib/eFa/python/efa_links.py"
+      },
+      {
+       "type": "selftest",
+       "ref": "next/usr/lib/eFa/python/efa_lookalike.py"
+      },
+      {
+       "type": "selftest",
+       "ref": "next/usr/local/sbin/efa-phish.py"
+      },
+      {
+       "type": "wazuh-rule",
+       "ref": "108090"
+      },
+      {
+       "type": "wazuh-rule",
+       "ref": "108091"
+      },
+      {
+       "type": "file",
+       "ref": "docs/link-check.md"
+      },
+      {
+       "type": "file",
+       "ref": "docs/bec.md"
+      }
+     ]
+    },
+    {
+     "id": "6.3.3",
+     "title": "Security patches",
+     "title_de": "Sicherheits-Patches",
+     "status": "covered",
+     "owner": "shared",
+     "scope": "CVE watch, signed releases, automatic install.",
+     "scope_de": "CVE-Überwachung, signierte Releases, automatische Installation.",
+     "limits": "Packages of the distribution come from the distribution.",
+     "limits_de": "Pakete der Distribution kommen von der Distribution.",
+     "operator_share": "Installing the updates (or switching automatic updates on) is the operator's.",
+     "operator_share_de": "Das Installieren der Updates (oder das Einschalten automatischer Updates) ist Sache des Betreibers.",
+     "evidence": [
+      {
+       "type": "command",
+       "ref": "cve-watch-status",
+       "key": "mode",
+       "equals": "on"
+      },
+      {
+       "type": "test",
+       "ref": "test_advisories.AdvisoryTests.test_entries_have_the_form_of_the_cve_watch"
+      },
+      {
+       "type": "wazuh-rule",
+       "ref": "108073"
+      },
+      {
+       "type": "file",
+       "ref": "docs/cve-watch.md"
+      },
+      {
+       "type": "test",
+       "ref": "test_update_policy.DnfCallSites.test_no_dnf_transaction_bypasses_the_runner"
+      }
+     ]
+    },
+    {
+     "id": "7.2",
+     "title": "Access by need to know",
+     "title_de": "Zugriff nur bei Bedarf (Need to know)",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "Roles and scopes per tenant and domain, the right to view mail content, four eyes.",
+     "scope_de": "Rollen und Geltungsbereiche je Mandant und Domain, das Recht zum Ansehen von Mail-Inhalten, Vier-Augen-Prinzip.",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "test",
+       "ref": "test_insider_hardening.Efactl.test_lines_only_where_the_table_allows_them"
+      },
+      {
+       "type": "test",
+       "ref": "test_insider_hardening.Web.test_a_token_never_does_what_needs_the_password"
+      },
+      {
+       "type": "test",
+       "ref": "test_maillog_privacy_menu.LiveFilter.test_tenant_scope"
+      },
+      {
+       "type": "selftest",
+       "ref": "next/usr/sbin/efactl"
+      },
+      {
+       "type": "wazuh-rule",
+       "ref": "108080"
+      },
+      {
+       "type": "test",
+       "ref": "test_insider_hardening.Efactl.test_four_eyes_for_the_main_admins"
+      }
+     ]
+    },
+    {
+     "id": "8.2.8",
+     "title": "Re-authenticate after 15 minutes idle",
+     "title_de": "Erneute Anmeldung nach 15 Minuten Inaktivität",
+     "status": "covered",
+     "owner": "shared",
+     "scope": "Admin idle timeout 5 to 60 minutes, 15 on new installs; PCI DSS, HIPAA and NIST SP 800-53 frameworks set 15.",
+     "scope_de": "Admin-Leerlauf-Timeout 5 bis 60 Minuten, 15 bei Neuinstallationen; die Frameworks PCI DSS, HIPAA und NIST SP 800-53 setzen 15.",
+     "limits": "Upgraded hosts keep their value until changed; the hardening report shows it. The user portal stays at 60 minutes.",
+     "limits_de": "Aktualisierte Hosts behalten ihren Wert, bis er geändert wird; der Härtungsbericht zeigt ihn. Das Benutzerportal bleibt bei 60 Minuten.",
+     "operator_share": "Setting the value on an upgraded host is the operator's.",
+     "operator_share_de": "Das Setzen des Werts auf einem aktualisierten Host ist Sache des Betreibers.",
+     "evidence": [
+      {
+       "type": "test",
+       "ref": "test_admin_idle.AdminIdleCommand.test_shorter_needs_no_reauth_longer_does"
+      },
+      {
+       "type": "test",
+       "ref": "test_admin_idle.AdminIdleWeb.test_shorter_ends_open_sessions"
+      },
+      {
+       "type": "hardening",
+       "ref": "Admin sessions end after at most 15 minutes idle"
+      },
+      {
+       "type": "command",
+       "ref": "admin-idle-status",
+       "key": "at_most_15",
+       "equals": true
+      },
+      {
+       "type": "test",
+       "ref": "test_compliance_small.Small.test_idle_15_on_new_installs_only"
+      }
+     ]
+    },
+    {
+     "id": "8.3.4",
+     "title": "Lock out after failed logins",
+     "title_de": "Sperre nach fehlgeschlagenen Anmeldungen",
+     "status": "partial",
+     "owner": "efa-next",
+     "scope": "Lockout per address of web, portal, API and port 587; slowdown per name.",
+     "scope_de": "Sperre je Adresse für Web, Portal, API und Port 587; Verlangsamung je Name.",
+     "limits": "Compensating control documented: no lockout per account on purpose (docs/compliance/compensating-controls.md).",
+     "limits_de": "Kompensierende Kontrolle dokumentiert: bewusst keine Sperre je Konto (docs/compliance/compensating-controls.md).",
+     "evidence": [
+      {
+       "type": "command",
+       "ref": "login-lockout-status",
+       "key": "mode",
+       "equals": "on"
+      },
+      {
+       "type": "test",
+       "ref": "test_f2b_admin_networks.Jails.test_mail_jails_without_the_admin_networks"
+      },
+      {
+       "type": "wazuh-rule",
+       "ref": "108012"
+      },
+      {
+       "type": "wazuh-rule",
+       "ref": "108068"
+      },
+      {
+       "type": "file",
+       "ref": "docs/login-lockout.md"
+      },
+      {
+       "type": "test",
+       "ref": "test_admin_2fa_required.SaslPerName.test_per_name"
+      },
+      {
+       "type": "hardening",
+       "ref": "2FA required for every admin role"
+      },
+      {
+       "type": "file",
+       "ref": "docs/compliance/compensating-controls.md"
+      }
+     ]
+    },
+    {
+     "id": "8.4",
+     "title": "Multi-factor authentication",
+     "title_de": "Multi-Faktor-Authentifizierung",
+     "status": "covered",
+     "owner": "shared",
+     "scope": "Every admin login has a second factor (TOTP or passkey), set up at the first login; the console admin at its first SSH login; OIDC logins use the factor of their provider.",
+     "scope_de": "Jede Admin-Anmeldung hat einen zweiten Faktor (TOTP oder Passkey), eingerichtet bei der ersten Anmeldung; der Konsolen-Admin bei seiner ersten SSH-Anmeldung; OIDC-Anmeldungen nutzen den Faktor ihres Anbieters.",
+     "limits": "Not on a development host (the dev flag of efa-init); upgraded hosts after a notice of 7 days.",
+     "limits_de": "Nicht auf einem Entwicklungshost (das Dev-Flag von efa-init); aktualisierte Hosts nach einer Vorankündigung von 7 Tagen.",
+     "operator_share": "Each person sets up their own second factor; logins of other systems are the operator's.",
+     "operator_share_de": "Jede Person richtet ihren eigenen zweiten Faktor ein; Anmeldungen anderer Systeme sind Sache des Betreibers.",
+     "evidence": [
+      {
+       "type": "test",
+       "ref": "test_cluster_sync_2fa.Sync2fa.test_undecryptable_row_denies_the_login"
+      },
+      {
+       "type": "test",
+       "ref": "test_cluster_sync_2fa.Sync2fa.test_replicated_user_needs_totp_on_the_node"
+      },
+      {
+       "type": "selftest",
+       "ref": "next/usr/lib/eFa/python/efa_totp.py"
+      },
+      {
+       "type": "selftest",
+       "ref": "next/usr/lib/eFa/python/efa_webauthn.py"
+      },
+      {
+       "type": "test",
+       "ref": "test_oidc_flow.OidcFlowTests.test_forged_and_unsigned_tokens"
+      },
+      {
+       "type": "hardening",
+       "ref": "2FA required for every admin role"
+      },
+      {
+       "type": "test",
+       "ref": "test_admin_2fa_required.AdminTwoFactor.test_fresh_install_requires_it_at_once"
+      },
+      {
+       "type": "test",
+       "ref": "test_admin_2fa_required.AdminTwoFactor.test_a_second_factor_of_either_kind_counts"
+      },
+      {
+       "type": "test",
+       "ref": "test_admin_2fa_required.AdminTwoFactor.test_fail_closed"
+      },
+      {
+       "type": "test",
+       "ref": "test_admin_2fa_required.AdminTwoFactor.test_console_admin_sets_it_up_at_the_first_ssh_login"
+      },
+      {
+       "type": "selftest",
+       "ref": "next/usr/sbin/efa-console-2fa"
+      },
+      {
+       "type": "file",
+       "ref": "docs/two-factor.md"
+      }
+     ]
+    },
+    {
+     "id": "10.2",
+     "title": "Audit logs",
+     "title_de": "Audit-Logs",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "Audit log of every change with who, when, address and command; strict chain with signed anchors.",
+     "scope_de": "Audit-Log jeder Änderung mit wer, wann, Adresse und Befehl; strikte Kette mit signierten Ankern.",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "test",
+       "ref": "test_insider_hardening.Efactl.test_audit_file_lines_cannot_be_forged"
+      },
+      {
+       "type": "test",
+       "ref": "test_insider_hardening.Efactl.test_a_failed_change_is_in_the_audit_log_whatever_its_error"
+      },
+      {
+       "type": "selftest",
+       "ref": "next/usr/sbin/efactl"
+      },
+      {
+       "type": "wazuh-rule",
+       "ref": "108030"
+      },
+      {
+       "type": "hardening",
+       "ref": "The strict audit log has a valid signed anchor of the last two days"
+      },
+      {
+       "type": "command",
+       "ref": "audit-strict-status",
+       "key": "on",
+       "equals": true
+      }
+     ]
+    },
+    {
+     "id": "10.5.1",
+     "title": "Keep audit logs 12 months",
+     "title_de": "Audit-Logs 12 Monate aufbewahren",
+     "status": "covered",
+     "owner": "shared",
+     "scope": "Audit log 400 days by default; the PCI DSS and HIPAA frameworks raise the audit log and the mail log to at least 365 days.",
+     "scope_de": "Audit-Log standardmäßig 400 Tage; die Frameworks PCI DSS und HIPAA erhöhen Audit-Log und Mail-Log auf mindestens 365 Tage.",
+     "limits": "The mail log keeps 365 days only when PCI DSS or HIPAA is chosen; it holds personal data.",
+     "limits_de": "Das Mail-Log behält 365 Tage nur, wenn PCI DSS oder HIPAA gewählt ist; es enthält personenbezogene Daten.",
+     "operator_share": "Choosing the retention is the operator's.",
+     "operator_share_de": "Die Wahl der Aufbewahrungsdauer ist Sache des Betreibers.",
+     "evidence": [
+      {
+       "type": "command",
+       "ref": "retention-status"
+      },
+      {
+       "type": "command",
+       "ref": "retention-status"
+      },
+      {
+       "type": "selftest",
+       "ref": "next/usr/lib/eFa/python/efa_setup.py"
+      }
+     ]
+    },
+    {
+     "id": "10.6",
+     "title": "Time synchronisation",
+     "title_de": "Zeitsynchronisation",
+     "status": "covered",
+     "owner": "os",
+     "scope": "chronyd, checked by the hardening report.",
+     "scope_de": "chronyd, geprüft durch den Härtungsbericht.",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "hardening",
+       "ref": "chronyd runs"
+      }
+     ]
+    },
+    {
+     "id": "11.5.2",
+     "title": "Change detection",
+     "title_de": "Erkennung von Änderungen",
+     "status": "covered",
+     "owner": "shared",
+     "scope": "File check of eFa-next (fim-set): a signed baseline of /etc/eFa, /etc/postfix, /etc/rspamd/local.d and /etc/nginx, compared before every change through efactl and hashed again daily; changes outside efactl raise an event and a Wazuh alert until an admin accepts them. Also file integrity through Wazuh; rpm -V; security floor guard.",
+     "scope_de": "Dateiprüfung von eFa-next (fim-set): eine signierte Baseline von /etc/eFa, /etc/postfix, /etc/rspamd/local.d und /etc/nginx, verglichen vor jeder Änderung über efactl und täglich neu gehasht; Änderungen außerhalb von efactl lösen ein Ereignis und einen Wazuh-Alarm aus, bis ein Admin sie akzeptiert. Zusätzlich Dateiintegrität über Wazuh; rpm -V; Schutz der Sicherheitsuntergrenze.",
+     "limits": "Off by default (fim-set). The check before a change trusts size and time; the daily check hashes every file.",
+     "limits_de": "Standardmäßig aus (fim-set). Die Prüfung vor einer Änderung vertraut auf Größe und Zeit; die tägliche Prüfung hasht jede Datei.",
+     "operator_share": "Switching it on and reviewing its alerts are the operator's.",
+     "operator_share_de": "Das Einschalten und das Prüfen der Alarme sind Sache des Betreibers.",
+     "evidence": [
+      {
+       "type": "wazuh-rule",
+       "ref": "108050"
+      },
+      {
+       "type": "file",
+       "ref": "next/usr/share/eFa/wazuh/sca-efa-next.yml"
+      },
+      {
+       "type": "test",
+       "ref": "test_floor_dropins.FloorDropinTests.test_path_unit_runs_the_check"
+      },
+      {
+       "type": "test",
+       "ref": "test_rpm_verify.RpmVerifyTests.test_unchanged_paths"
+      },
+      {
+       "type": "command",
+       "ref": "floor-status",
+       "key": "failed",
+       "equals": []
+      },
+      {
+       "type": "test",
+       "ref": "test_fim_baseline.Fim.test_outside_change_noted_once"
+      },
+      {
+       "type": "test",
+       "ref": "test_fim_baseline.Fim.test_efactl_changes_renew"
+      },
+      {
+       "type": "hardening",
+       "ref": "No configuration file changed outside efactl"
+      },
+      {
+       "type": "wazuh-rule",
+       "ref": "108200"
+      }
+     ]
+    },
+    {
+     "id": "11.3",
+     "title": "Vulnerability scans and penetration tests",
+     "title_de": "Schwachstellenscans und Penetrationstests",
+     "status": "out-of-scope",
+     "owner": "operator",
+     "scope": "Scans of the operator's addresses and penetration tests.",
+     "scope_de": "Scans der Adressen des Betreibers und Penetrationstests.",
+     "limits": "eFa-next watches CVEs of its own packages only.",
+     "limits_de": "eFa-next überwacht CVEs nur seiner eigenen Pakete.",
+     "evidence": []
+    },
+    {
+     "id": "12",
+     "title": "Policies, risk, staff",
+     "title_de": "Richtlinien, Risiko, Personal",
+     "status": "out-of-scope",
+     "owner": "operator",
+     "scope": "The organisation that runs eFa-next.",
+     "scope_de": "Die Organisation, die eFa-next betreibt.",
+     "limits": "",
+     "evidence": []
+    }
+   ]
+  },
+  {
+   "id": "hipaa",
+   "title": "HIPAA Security Rule (45 CFR Part 164, Subpart C)",
+   "title_de": "HIPAA Security Rule (45 CFR Part 164, Subpart C)",
+   "version": "45 CFR 164.308-164.316",
+   "applies": "Only when ePHI passes through the mail flow of a US covered entity or business associate.",
+   "applies_de": "Nur wenn ePHI durch den Mailfluss einer US-Covered-Entity oder eines Business Associate geht.",
+   "controls": [
+    {
+     "id": "164.312(a)(1)",
+     "title": "Access control",
+     "title_de": "Zugriffskontrolle",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "Unique users, emergency access (break-glass), automatic logoff, held mail encrypted. 6.0.0.9: an emergency login of the portal (own password and 2FA code) that counts only in the outage mode and opens only the emergency access to the own mail.",
+     "scope_de": "Eindeutige Benutzer, Notfallzugang (Break-Glass), automatische Abmeldung, Quarantäne verschlüsselt. 6.0.0.9: eine Notfall-Anmeldung im Portal (eigenes Passwort und 2FA-Code), die nur im Ausfallmodus gilt und nur den Notfallzugriff auf die eigene Mail öffnet.",
+     "limits": "Automatic logoff default 60 minutes; 15 with the HIPAA framework.",
+     "limits_de": "Automatische Abmeldung standardmäßig nach 60 Minuten; 15 mit dem HIPAA-Framework.",
+     "evidence": [
+      {
+       "type": "test",
+       "ref": "test_insider_hardening.Efactl.test_lines_only_where_the_table_allows_them"
+      },
+      {
+       "type": "test",
+       "ref": "test_insider_hardening.Web.test_a_token_never_does_what_needs_the_password"
+      },
+      {
+       "type": "test",
+       "ref": "test_breakglass.Codes.test_codes_are_long_and_single_use"
+      },
+      {
+       "type": "test",
+       "ref": "test_admin_idle.AdminIdleCommand.test_shorter_needs_no_reauth_longer_does"
+      },
+      {
+       "type": "test",
+       "ref": "test_admin_idle.AdminIdleWeb.test_shorter_ends_open_sessions"
+      },
+      {
+       "type": "test",
+       "ref": "test_mail_continuity.EmergencyLogin.test_only_in_the_outage_mode_with_the_code"
+      },
+      {
+       "type": "test",
+       "ref": "test_mail_continuity.EmergencyLogin.test_set_up_needs_a_user_the_app_and_an_own_password"
+      },
+      {
+       "type": "selftest",
+       "ref": "next/usr/local/sbin/efa-portal-helper.py"
+      }
+     ]
+    },
+    {
+     "id": "164.312(b)",
+     "title": "Audit controls",
+     "title_de": "Audit-Kontrollen",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "Audit log, strict chain with signed anchors, a reason to view mail content, events to SIEM.",
+     "scope_de": "Audit-Log, strikte Kette mit signierten Ankern, eine Begründung zum Ansehen von Mail-Inhalten, Ereignisse an SIEM.",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "test",
+       "ref": "test_insider_hardening.Efactl.test_audit_file_lines_cannot_be_forged"
+      },
+      {
+       "type": "test",
+       "ref": "test_insider_hardening.Efactl.test_a_failed_change_is_in_the_audit_log_whatever_its_error"
+      },
+      {
+       "type": "selftest",
+       "ref": "next/usr/sbin/efactl"
+      },
+      {
+       "type": "wazuh-rule",
+       "ref": "108030"
+      },
+      {
+       "type": "hardening",
+       "ref": "The strict audit log has a valid signed anchor of the last two days"
+      },
+      {
+       "type": "command",
+       "ref": "audit-strict-status",
+       "key": "on",
+       "equals": true
+      }
+     ]
+    },
+    {
+     "id": "164.312(c)(1)",
+     "title": "Integrity",
+     "title_de": "Integrität",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "Signed backups, audit chain, DKIM and ARC, CDR keeps the original; file check of the configuration without Wazuh (fim-set).",
+     "scope_de": "Signierte Sicherungen, Audit-Kette, DKIM und ARC, CDR behält das Original; Dateiprüfung der Konfiguration ohne Wazuh (fim-set).",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "selftest",
+       "ref": "next/usr/lib/eFa/python/efa_sign.py"
+      },
+      {
+       "type": "wazuh-rule",
+       "ref": "108050"
+      },
+      {
+       "type": "file",
+       "ref": "next/usr/share/eFa/wazuh/sca-efa-next.yml"
+      },
+      {
+       "type": "test",
+       "ref": "test_fim_baseline.Fim.test_outside_change_noted_once"
+      },
+      {
+       "type": "test",
+       "ref": "test_fim_baseline.Fim.test_efactl_changes_renew"
+      },
+      {
+       "type": "hardening",
+       "ref": "No configuration file changed outside efactl"
+      },
+      {
+       "type": "wazuh-rule",
+       "ref": "108200"
+      }
+     ]
+    },
+    {
+     "id": "164.312(d)",
+     "title": "Person or entity authentication",
+     "title_de": "Authentifizierung von Personen oder Stellen",
+     "status": "covered",
+     "owner": "shared",
+     "scope": "Every admin login has a second factor (TOTP or passkey), set up at the first login; the console admin at its first SSH login; OIDC logins use the factor of their provider.",
+     "scope_de": "Jede Admin-Anmeldung hat einen zweiten Faktor (TOTP oder Passkey), eingerichtet bei der ersten Anmeldung; der Konsolen-Admin bei seiner ersten SSH-Anmeldung; OIDC-Anmeldungen nutzen den Faktor ihres Anbieters.",
+     "limits": "Not on a development host (the dev flag of efa-init); upgraded hosts after a notice of 7 days.",
+     "limits_de": "Nicht auf einem Entwicklungshost (das Dev-Flag von efa-init); aktualisierte Hosts nach einer Vorankündigung von 7 Tagen.",
+     "operator_share": "Each person sets up their own second factor; logins of other systems are the operator's.",
+     "operator_share_de": "Jede Person richtet ihren eigenen zweiten Faktor ein; Anmeldungen anderer Systeme sind Sache des Betreibers.",
+     "evidence": [
+      {
+       "type": "test",
+       "ref": "test_cluster_sync_2fa.Sync2fa.test_undecryptable_row_denies_the_login"
+      },
+      {
+       "type": "test",
+       "ref": "test_cluster_sync_2fa.Sync2fa.test_replicated_user_needs_totp_on_the_node"
+      },
+      {
+       "type": "selftest",
+       "ref": "next/usr/lib/eFa/python/efa_totp.py"
+      },
+      {
+       "type": "selftest",
+       "ref": "next/usr/lib/eFa/python/efa_webauthn.py"
+      },
+      {
+       "type": "test",
+       "ref": "test_oidc_flow.OidcFlowTests.test_forged_and_unsigned_tokens"
+      },
+      {
+       "type": "hardening",
+       "ref": "2FA required for every admin role"
+      },
+      {
+       "type": "test",
+       "ref": "test_admin_2fa_required.AdminTwoFactor.test_fresh_install_requires_it_at_once"
+      },
+      {
+       "type": "test",
+       "ref": "test_admin_2fa_required.AdminTwoFactor.test_a_second_factor_of_either_kind_counts"
+      },
+      {
+       "type": "test",
+       "ref": "test_admin_2fa_required.AdminTwoFactor.test_fail_closed"
+      },
+      {
+       "type": "test",
+       "ref": "test_admin_2fa_required.AdminTwoFactor.test_console_admin_sets_it_up_at_the_first_ssh_login"
+      },
+      {
+       "type": "selftest",
+       "ref": "next/usr/sbin/efa-console-2fa"
+      },
+      {
+       "type": "file",
+       "ref": "docs/two-factor.md"
+      }
+     ]
+    },
+    {
+     "id": "164.312(e)(1)",
+     "title": "Transmission security",
+     "title_de": "Übertragungssicherheit",
+     "status": "covered",
+     "owner": "shared",
+     "scope": "TLS profiles; TLS per partner domain; S/MIME and PGP at the gateway; TLS required per partner, suggested for every partner that publishes DANE or MTA-STS (tls-partner-suggest).",
+     "scope_de": "TLS-Profile; TLS je Partner-Domain; S/MIME und PGP am Gateway; TLS je Partner vorgeschrieben, vorgeschlagen für jeden Partner, der DANE oder MTA-STS veröffentlicht (tls-partner-suggest).",
+     "limits": "Port 25 is opportunistic (RFC 3207).",
+     "limits_de": "Port 25 ist opportunistisch (RFC 3207).",
+     "operator_share": "Requiring TLS or encryption per partner is the operator's setting.",
+     "operator_share_de": "TLS oder Verschlüsselung je Partner vorzuschreiben ist eine Einstellung des Betreibers.",
+     "evidence": [
+      {
+       "type": "hardening",
+       "ref": "Incoming SMTP offers TLS 1.2 or newer only"
+      },
+      {
+       "type": "hardening",
+       "ref": "Port 587 requires TLS 1.2 or newer"
+      },
+      {
+       "type": "hardening",
+       "ref": "Outgoing SMTP uses TLS 1.2 or newer only"
+      },
+      {
+       "type": "hardening",
+       "ref": "SMTP-AUTH only over TLS"
+      },
+      {
+       "type": "hardening",
+       "ref": "Cipher settings are valid grades"
+      },
+      {
+       "type": "standard",
+       "ref": "bsi-03108"
+      },
+      {
+       "type": "file",
+       "ref": "docs/tls-partners.md"
+      },
+      {
+       "type": "test",
+       "ref": "test_tls_partner_suggest.Suggest.test_candidates"
+      },
+      {
+       "type": "hardening",
+       "ref": "Incoming mail on port 25 without TLS: under 5 % (7 days)"
+      }
+     ]
+    },
+    {
+     "id": "164.308",
+     "title": "Administrative safeguards",
+     "title_de": "Administrative Schutzmaßnahmen",
+     "status": "out-of-scope",
+     "owner": "operator",
+     "scope": "The organisation that runs eFa-next.",
+     "scope_de": "Die Organisation, die eFa-next betreibt.",
+     "limits": "Backup, restore check and the hardening report help.",
+     "limits_de": "Sicherung, Prüfung der Wiederherstellung und der Härtungsbericht helfen.",
+     "evidence": []
+    },
+    {
+     "id": "164.310",
+     "title": "Physical safeguards",
+     "title_de": "Physische Schutzmaßnahmen",
+     "status": "out-of-scope",
+     "owner": "operator",
+     "scope": "The organisation that runs eFa-next.",
+     "scope_de": "Die Organisation, die eFa-next betreibt.",
+     "limits": "",
+     "evidence": []
+    },
+    {
+     "id": "164.314",
+     "title": "Business associate contracts",
+     "title_de": "Verträge mit Geschäftspartnern (Business Associates)",
+     "status": "covered",
+     "owner": "operator",
+     "scope": "A template of a Business Associate Agreement; privacy-evidence and compliance-verify give its annex.",
+     "scope_de": "Eine Vorlage für ein Business Associate Agreement; privacy-evidence und compliance-verify liefern dessen Anhang.",
+     "limits": "",
+     "operator_share": "The contract is the operator's; the template is not checked by a lawyer.",
+     "operator_share_de": "Der Vertrag ist Sache des Betreibers; die Vorlage ist nicht von einem Juristen geprüft.",
+     "evidence": [
+      {
+       "type": "file",
+       "ref": "docs/datenschutz/BAA.md"
+      },
+      {
+       "type": "command",
+       "ref": "privacy-evidence"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "nist-800-53",
+   "title": "NIST SP 800-53 Rev. 5",
+   "title_de": "NIST SP 800-53 Rev. 5",
+   "version": "Rev. 5",
+   "applies": "Operators who use it as a baseline; the technical families.",
+   "applies_de": "Betreiber, die es als Grundlage nutzen; die technischen Familien.",
+   "controls": [
+    {
+     "id": "AC-2",
+     "title": "Account management",
+     "title_de": "Kontenverwaltung",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "Users, groups, roles, locking, sessions ended at once. 6.0.0.7 (G7-15): a taken-over account is limited on every node of a cluster at once.",
+     "scope_de": "Benutzer, Gruppen, Rollen, Sperren, sofort beendete Sitzungen. 6.0.0.7 (G7-15): ein übernommenes Konto wird auf jedem Knoten eines Clusters gleichzeitig eingeschränkt.",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "test",
+       "ref": "test_insider_hardening.Efactl.test_lines_only_where_the_table_allows_them"
+      },
+      {
+       "type": "test",
+       "ref": "test_insider_hardening.Web.test_a_token_never_does_what_needs_the_password"
+      },
+      {
+       "type": "test",
+       "ref": "test_maillog_privacy_menu.LiveFilter.test_tenant_scope"
+      },
+      {
+       "type": "selftest",
+       "ref": "next/usr/sbin/efactl"
+      },
+      {
+       "type": "wazuh-rule",
+       "ref": "108080"
+      },
+      {
+       "type": "test",
+       "ref": "test_tenant_groups.TenantGroups.test_limits_inside_usage"
+      },
+      {
+       "type": "selftest",
+       "ref": "next/usr/local/sbin/efa-cluster.py"
+      }
+     ]
+    },
+    {
+     "id": "AC-3",
+     "title": "Access enforcement",
+     "title_de": "Durchsetzung des Zugriffs",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "Every efactl command checks the right of the login; the portal is a separate program. 6.0.0.7: the held mail of a cluster; the node that holds a mail checks the rights of the login itself, and the master acts for a login a node names only with a ticket it signed after its own password check (security review F4).",
+     "scope_de": "Jeder efactl-Befehl prüft das Recht der Anmeldung; das Portal ist ein eigenes Programm. 6.0.0.7: die Quarantäne eines Clusters; der Knoten, der eine Mail hält, prüft die Rechte der Anmeldung selbst, und der Master handelt für eine Anmeldung, die ein Knoten nennt, nur mit einem Ticket, das er nach seiner eigenen Passwortprüfung signiert hat (Sicherheitsreview F4).",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "test",
+       "ref": "test_insider_hardening.Efactl.test_lines_only_where_the_table_allows_them"
+      },
+      {
+       "type": "test",
+       "ref": "test_insider_hardening.Web.test_a_token_never_does_what_needs_the_password"
+      },
+      {
+       "type": "test",
+       "ref": "test_maillog_privacy_menu.LiveFilter.test_tenant_scope"
+      },
+      {
+       "type": "selftest",
+       "ref": "next/usr/sbin/efactl"
+      },
+      {
+       "type": "wazuh-rule",
+       "ref": "108080"
+      },
+      {
+       "type": "test",
+       "ref": "test_cluster_quarantine.Daemon.test_login_of_a_node_needs_a_ticket_of_the_master"
+      },
+      {
+       "type": "test",
+       "ref": "test_cluster_quarantine.Daemon.test_ticket_only_after_the_masters_own_password_check"
+      }
+     ]
+    },
+    {
+     "id": "AC-5",
+     "title": "Separation of duties",
+     "title_de": "Funktionstrennung",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "Four eyes for critical changes.",
+     "scope_de": "Vier-Augen-Prinzip für kritische Änderungen.",
+     "limits": "Off by default.",
+     "limits_de": "Standardmäßig aus.",
+     "evidence": [
+      {
+       "type": "test",
+       "ref": "test_insider_hardening.Efactl.test_four_eyes_for_the_main_admins"
+      },
+      {
+       "type": "test",
+       "ref": "test_insider_hardening.Efactl.test_four_eyes_cannot_be_passed_by_the_switching_commands"
+      },
+      {
+       "type": "test",
+       "ref": "test_admin_idle.AdminIdleCommand.test_four_eyes_only_when_longer"
+      },
+      {
+       "type": "wazuh-rule",
+       "ref": "108065"
+      },
+      {
+       "type": "command",
+       "ref": "four-eyes-list"
+      }
+     ]
+    },
+    {
+     "id": "AC-6",
+     "title": "Least privilege",
+     "title_de": "Minimale Rechte",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "efa-web runs without root through efactl-runner; services sandboxed.",
+     "scope_de": "efa-web läuft ohne root über efactl-runner; Dienste in einer Sandbox.",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "test",
+       "ref": "test_unit_hardening.UnitHardeningTests.test_every_own_user_service_is_sandboxed"
+      },
+      {
+       "type": "test",
+       "ref": "test_selinux_policy.SelinuxPolicyTests.test_types_required"
+      },
+      {
+       "type": "hardening",
+       "ref": "SELinux enforces"
+      },
+      {
+       "type": "command",
+       "ref": "service-harden-status",
+       "key": "mode",
+       "equals": "on"
+      },
+      {
+       "type": "selftest",
+       "ref": "next/usr/local/sbin/efactl-runner.py"
+      }
+     ]
+    },
+    {
+     "id": "AC-7",
+     "title": "Unsuccessful logon attempts",
+     "title_de": "Fehlgeschlagene Anmeldeversuche",
+     "status": "partial",
+     "owner": "efa-next",
+     "scope": "Lockout per address, slowdown per name.",
+     "scope_de": "Sperre je Adresse, Verlangsamung je Name.",
+     "limits": "Compensating control documented: no lockout per account on purpose (docs/compliance/compensating-controls.md).",
+     "limits_de": "Kompensierende Kontrolle dokumentiert: bewusst keine Sperre je Konto (docs/compliance/compensating-controls.md).",
+     "evidence": [
+      {
+       "type": "command",
+       "ref": "login-lockout-status",
+       "key": "mode",
+       "equals": "on"
+      },
+      {
+       "type": "test",
+       "ref": "test_f2b_admin_networks.Jails.test_mail_jails_without_the_admin_networks"
+      },
+      {
+       "type": "wazuh-rule",
+       "ref": "108012"
+      },
+      {
+       "type": "wazuh-rule",
+       "ref": "108068"
+      },
+      {
+       "type": "file",
+       "ref": "docs/login-lockout.md"
+      },
+      {
+       "type": "test",
+       "ref": "test_admin_2fa_required.SaslPerName.test_per_name"
+      },
+      {
+       "type": "hardening",
+       "ref": "2FA required for every admin role"
+      },
+      {
+       "type": "file",
+       "ref": "docs/compliance/compensating-controls.md"
+      }
+     ]
+    },
+    {
+     "id": "AC-8",
+     "title": "System use notification",
+     "title_de": "Hinweis zur Systemnutzung",
+     "status": "covered",
+     "owner": "shared",
+     "scope": "A text of the operator before the admin login of the web interface and, if wanted, before the SSH login.",
+     "scope_de": "Ein Text des Betreibers vor der Admin-Anmeldung der Weboberfläche und, falls gewünscht, vor der SSH-Anmeldung.",
+     "limits": "Off by default.",
+     "limits_de": "Standardmäßig aus.",
+     "operator_share": "The text of the notice is the operator's.",
+     "operator_share_de": "Der Text des Hinweises ist Sache des Betreibers.",
+     "evidence": [
+      {
+       "type": "hardening",
+       "ref": "A login banner is shown before the admin login"
+      },
+      {
+       "type": "command",
+       "ref": "login-banner-status",
+       "key": "web",
+       "equals": true
+      },
+      {
+       "type": "test",
+       "ref": "test_compliance_small.LoginBanner.test_off_by_default_web_and_ssh_and_back"
+      },
+      {
+       "type": "test",
+       "ref": "test_compliance_small.LoginBanner.test_web_shows_it_escaped_admin_only"
+      }
+     ]
+    },
+    {
+     "id": "AC-11",
+     "title": "Device lock (session idle)",
+     "title_de": "Gerätesperre (Leerlauf der Sitzung)",
+     "status": "covered",
+     "owner": "shared",
+     "scope": "Admin idle timeout 5 to 60 minutes, 15 on new installs.",
+     "scope_de": "Admin-Leerlauf-Timeout 5 bis 60 Minuten, 15 bei Neuinstallationen.",
+     "limits": "Upgraded hosts keep their value until changed; the hardening report shows it.",
+     "limits_de": "Aktualisierte Hosts behalten ihren Wert, bis er geändert wird; der Härtungsbericht zeigt ihn.",
+     "operator_share": "Setting the value on an upgraded host is the operator's.",
+     "operator_share_de": "Das Setzen des Werts auf einem aktualisierten Host ist Sache des Betreibers.",
+     "evidence": [
+      {
+       "type": "test",
+       "ref": "test_admin_idle.AdminIdleCommand.test_shorter_needs_no_reauth_longer_does"
+      },
+      {
+       "type": "test",
+       "ref": "test_admin_idle.AdminIdleWeb.test_shorter_ends_open_sessions"
+      },
+      {
+       "type": "hardening",
+       "ref": "Admin sessions end after at most 15 minutes idle"
+      },
+      {
+       "type": "command",
+       "ref": "admin-idle-status",
+       "key": "at_most_15",
+       "equals": true
+      },
+      {
+       "type": "test",
+       "ref": "test_compliance_small.Small.test_idle_15_on_new_installs_only"
+      }
+     ]
+    },
+    {
+     "id": "AC-12",
+     "title": "Session termination",
+     "title_de": "Beenden von Sitzungen",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "Sessions end on logout, on a lock of the user and from the session list.",
+     "scope_de": "Sitzungen enden beim Abmelden, bei einer Sperre des Benutzers und über die Sitzungsliste.",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "test",
+       "ref": "test_admin_idle.AdminIdleWeb.test_shorter_ends_open_sessions"
+      },
+      {
+       "type": "selftest",
+       "ref": "next/usr/local/sbin/efa-web.py"
+      }
+     ]
+    },
+    {
+     "id": "AC-17",
+     "title": "Remote access",
+     "title_de": "Fernzugriff",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "Admin web only from allowed addresses; no root login through SSH; break-glass only from admin networks.",
+     "scope_de": "Admin-Web nur von erlaubten Adressen; keine root-Anmeldung über SSH; Break-Glass nur aus Admin-Netzen.",
+     "limits": "After an upgrade root login through SSH stays on until another admin with full sudo rights can log in through SSH (red on the dashboard).",
+     "limits_de": "Nach einem Upgrade bleibt die Root-Anmeldung über SSH an, bis sich ein weiterer Admin mit vollen sudo-Rechten über SSH anmelden kann (rot im Dashboard).",
+     "evidence": [
+      {
+       "type": "hardening",
+       "ref": "Root cannot log in with a password"
+      },
+      {
+       "type": "hardening",
+       "ref": "Root cannot log in through SSH"
+      },
+      {
+       "type": "test",
+       "ref": "test_breakglass.Codes.test_codes_are_long_and_single_use"
+      },
+      {
+       "type": "test",
+       "ref": "test_breakglass.Part2.test_only_from_the_admin_networks_and_nothing_counted_from_outside"
+      }
+     ]
+    },
+    {
+     "id": "AU-2",
+     "title": "Event logging",
+     "title_de": "Protokollierung von Ereignissen",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "Every change, login and security event.",
+     "scope_de": "Jede Änderung, Anmeldung und jedes Sicherheitsereignis.",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "test",
+       "ref": "test_insider_hardening.Efactl.test_audit_file_lines_cannot_be_forged"
+      },
+      {
+       "type": "test",
+       "ref": "test_insider_hardening.Efactl.test_a_failed_change_is_in_the_audit_log_whatever_its_error"
+      },
+      {
+       "type": "selftest",
+       "ref": "next/usr/sbin/efactl"
+      },
+      {
+       "type": "wazuh-rule",
+       "ref": "108030"
+      },
+      {
+       "type": "test",
+       "ref": "test_wazuh_rules.WazuhRules.test_every_alert_has_compliance_groups"
+      },
+      {
+       "type": "test",
+       "ref": "test_wazuh_rules.WazuhRules.test_events_exist"
+      }
+     ]
+    },
+    {
+     "id": "AU-6",
+     "title": "Audit record review and reporting",
+     "title_de": "Prüfung und Berichte der Audit-Einträge",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "Audit search, Wazuh with compliance groups, reports.",
+     "scope_de": "Audit-Suche, Wazuh mit Compliance-Gruppen, Berichte.",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "test",
+       "ref": "test_wazuh_rules.WazuhRules.test_every_alert_has_compliance_groups"
+      },
+      {
+       "type": "test",
+       "ref": "test_wazuh_rules.WazuhRules.test_events_exist"
+      },
+      {
+       "type": "file",
+       "ref": "docs/WAZUH.md"
+      }
+     ]
+    },
+    {
+     "id": "AU-8",
+     "title": "Time stamps",
+     "title_de": "Zeitstempel",
+     "status": "covered",
+     "owner": "os",
+     "scope": "chronyd; UTC in events.",
+     "scope_de": "chronyd; UTC in Ereignissen.",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "hardening",
+       "ref": "chronyd runs"
+      }
+     ]
+    },
+    {
+     "id": "AU-9",
+     "title": "Protection of audit information",
+     "title_de": "Schutz der Audit-Informationen",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "HMAC chain and signed Ed25519 daily anchors.",
+     "scope_de": "HMAC-Kette und signierte tägliche Ed25519-Anker.",
+     "limits": "Strict mode is off by default.",
+     "limits_de": "Der strikte Modus ist standardmäßig aus.",
+     "evidence": [
+      {
+       "type": "hardening",
+       "ref": "The strict audit log has a valid signed anchor of the last two days"
+      },
+      {
+       "type": "command",
+       "ref": "audit-strict-status",
+       "key": "on",
+       "equals": true
+      },
+      {
+       "type": "command",
+       "ref": "audit-anchor-verify",
+       "key": "ok",
+       "equals": true
+      },
+      {
+       "type": "wazuh-rule",
+       "ref": "108060"
+      },
+      {
+       "type": "wazuh-rule",
+       "ref": "108061"
+      },
+      {
+       "type": "file",
+       "ref": "docs/audit-anchor.md"
+      }
+     ]
+    },
+    {
+     "id": "AU-11",
+     "title": "Audit record retention",
+     "title_de": "Aufbewahrung der Audit-Einträge",
+     "status": "covered",
+     "owner": "shared",
+     "scope": "Audit log 400 days by default, raised by frameworks.",
+     "scope_de": "Audit-Log standardmäßig 400 Tage, durch Frameworks erhöht.",
+     "limits": "",
+     "operator_share": "Choosing the retention is the operator's.",
+     "operator_share_de": "Die Wahl der Aufbewahrungsdauer ist Sache des Betreibers.",
+     "evidence": [
+      {
+       "type": "command",
+       "ref": "retention-status"
+      }
+     ]
+    },
+    {
+     "id": "CA-7",
+     "title": "Continuous monitoring",
+     "title_de": "Kontinuierliche Überwachung",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "Daily self check, hardening report, CVE watch, compliance-verify.",
+     "scope_de": "Tägliche Selbstprüfung, Härtungsbericht, CVE-Überwachung, compliance-verify.",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "command",
+       "ref": "security-status"
+      },
+      {
+       "type": "command",
+       "ref": "hardening-report"
+      },
+      {
+       "type": "selftest",
+       "ref": "next/usr/sbin/efactl"
+      },
+      {
+       "type": "command",
+       "ref": "cve-watch-status",
+       "key": "mode",
+       "equals": "on"
+      }
+     ]
+    },
+    {
+     "id": "CM-2",
+     "title": "Baseline configuration",
+     "title_de": "Basiskonfiguration",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "Security standards with rollback, config history.",
+     "scope_de": "Sicherheitsstandards mit Rollback, Konfigurationsverlauf.",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "standard",
+       "ref": "cis-el"
+      },
+      {
+       "type": "command",
+       "ref": "standards-check"
+      },
+      {
+       "type": "file",
+       "ref": "docs/config-history.md"
+      }
+     ]
+    },
+    {
+     "id": "CM-3",
+     "title": "Configuration change control",
+     "title_de": "Steuerung von Konfigurationsänderungen",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "Config history with undo, four eyes, audit.",
+     "scope_de": "Konfigurationsverlauf mit Rückgängig, Vier-Augen-Prinzip, Audit.",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "test",
+       "ref": "test_insider_hardening.Efactl.test_audit_file_lines_cannot_be_forged"
+      },
+      {
+       "type": "test",
+       "ref": "test_insider_hardening.Efactl.test_a_failed_change_is_in_the_audit_log_whatever_its_error"
+      },
+      {
+       "type": "test",
+       "ref": "test_insider_hardening.Efactl.test_four_eyes_for_the_main_admins"
+      }
+     ]
+    },
+    {
+     "id": "CM-6",
+     "title": "Configuration settings",
+     "title_de": "Konfigurationseinstellungen",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "Hardening report, security floor guard.",
+     "scope_de": "Härtungsbericht, Schutz der Sicherheitsuntergrenze.",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "standard",
+       "ref": "cis-el"
+      },
+      {
+       "type": "hardening",
+       "ref": "SELinux enforces"
+      },
+      {
+       "type": "hardening",
+       "ref": "Passwords are stored with SHA-512 or yescrypt"
+      },
+      {
+       "type": "hardening",
+       "ref": "/etc/shadow is readable by root only"
+      },
+      {
+       "type": "command",
+       "ref": "standards-check"
+      },
+      {
+       "type": "file",
+       "ref": "next/usr/share/eFa/standards.json"
+      },
+      {
+       "type": "command",
+       "ref": "floor-status",
+       "key": "failed",
+       "equals": []
+      }
+     ]
+    },
+    {
+     "id": "CM-7",
+     "title": "Least functionality",
+     "title_de": "Minimale Funktionalität",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "Dedicated server; services not needed are off.",
+     "scope_de": "Dedizierter Server; nicht benötigte Dienste sind aus.",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "test",
+       "ref": "test_unit_hardening.UnitHardeningTests.test_every_own_user_service_is_sandboxed"
+      },
+      {
+       "type": "hardening",
+       "ref": "The firewall runs"
+      }
+     ]
+    },
+    {
+     "id": "CM-8",
+     "title": "System component inventory",
+     "title_de": "Inventar der Systemkomponenten",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "SBOM per release.",
+     "scope_de": "SBOM je Release.",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "selftest",
+       "ref": "build/sbom.py"
+      },
+      {
+       "type": "file",
+       "ref": "build/sbom.py"
+      }
+     ]
+    },
+    {
+     "id": "CP-9",
+     "title": "System backup",
+     "title_de": "Systemsicherung",
+     "status": "covered",
+     "owner": "shared",
+     "scope": "Encrypted, signed backups; restore test of a backup into a throwaway database (backup-restore-test), monthly when switched on.",
+     "scope_de": "Verschlüsselte, signierte Sicherungen; Wiederherstellungstest einer Sicherung in eine temporäre Datenbank (backup-restore-test), monatlich, wenn eingeschaltet.",
+     "limits": "",
+     "operator_share": "Restore tests and the recovery plan are the operator's.",
+     "operator_share_de": "Wiederherstellungstests und der Wiederherstellungsplan sind Sache des Betreibers.",
+     "evidence": [
+      {
+       "type": "selftest",
+       "ref": "next/usr/lib/eFa/python/efa_sign.py"
+      },
+      {
+       "type": "file",
+       "ref": "docs/backup-signature.md"
+      },
+      {
+       "type": "file",
+       "ref": "docs/backup-eu.md"
+      },
+      {
+       "type": "wazuh-rule",
+       "ref": "108094"
+      },
+      {
+       "type": "test",
+       "ref": "test_restore_test.RestoreTest.test_dump_tables"
+      },
+      {
+       "type": "test",
+       "ref": "test_restore_test.RestoreTest.test_run_records"
+      },
+      {
+       "type": "hardening",
+       "ref": "A restore test of a backup passed in the last 35 days"
+      }
+     ]
+    },
+    {
+     "id": "IA-2",
+     "title": "Identification and authentication",
+     "title_de": "Identifizierung und Authentifizierung",
+     "status": "covered",
+     "owner": "shared",
+     "scope": "Every admin login has a second factor (TOTP or passkey), set up at the first login; the console admin at its first SSH login; OIDC logins use the factor of their provider.",
+     "scope_de": "Jede Admin-Anmeldung hat einen zweiten Faktor (TOTP oder Passkey), eingerichtet bei der ersten Anmeldung; der Konsolen-Admin bei seiner ersten SSH-Anmeldung; OIDC-Anmeldungen nutzen den Faktor ihres Anbieters.",
+     "limits": "Not on a development host (the dev flag of efa-init); upgraded hosts after a notice of 7 days.",
+     "limits_de": "Nicht auf einem Entwicklungshost (das dev-Flag von efa-init); aktualisierte Hosts nach einer Vorankündigung von 7 Tagen.",
+     "operator_share": "Each person sets up their own second factor; logins of other systems are the operator's.",
+     "operator_share_de": "Jede Person richtet ihren eigenen zweiten Faktor ein; Anmeldungen anderer Systeme sind Sache des Betreibers.",
+     "evidence": [
+      {
+       "type": "test",
+       "ref": "test_cluster_sync_2fa.Sync2fa.test_undecryptable_row_denies_the_login"
+      },
+      {
+       "type": "test",
+       "ref": "test_cluster_sync_2fa.Sync2fa.test_replicated_user_needs_totp_on_the_node"
+      },
+      {
+       "type": "selftest",
+       "ref": "next/usr/lib/eFa/python/efa_totp.py"
+      },
+      {
+       "type": "selftest",
+       "ref": "next/usr/lib/eFa/python/efa_webauthn.py"
+      },
+      {
+       "type": "test",
+       "ref": "test_oidc_flow.OidcFlowTests.test_forged_and_unsigned_tokens"
+      },
+      {
+       "type": "hardening",
+       "ref": "2FA required for every admin role"
+      },
+      {
+       "type": "test",
+       "ref": "test_admin_2fa_required.AdminTwoFactor.test_fresh_install_requires_it_at_once"
+      },
+      {
+       "type": "test",
+       "ref": "test_admin_2fa_required.AdminTwoFactor.test_a_second_factor_of_either_kind_counts"
+      },
+      {
+       "type": "test",
+       "ref": "test_admin_2fa_required.AdminTwoFactor.test_fail_closed"
+      },
+      {
+       "type": "test",
+       "ref": "test_admin_2fa_required.AdminTwoFactor.test_console_admin_sets_it_up_at_the_first_ssh_login"
+      },
+      {
+       "type": "selftest",
+       "ref": "next/usr/sbin/efa-console-2fa"
+      },
+      {
+       "type": "file",
+       "ref": "docs/two-factor.md"
+      }
+     ]
+    },
+    {
+     "id": "IA-5",
+     "title": "Authenticator management",
+     "title_de": "Verwaltung von Authentifizierungsmitteln",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "Passwords of at least 12 characters, breach check, hashed; recovery codes once.",
+     "scope_de": "Passwörter mit mindestens 12 Zeichen, Prüfung auf bekannte Datenlecks, gehasht; Wiederherstellungscodes einmalig.",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "test",
+       "ref": "test_insider_hardening.Web.test_more_changes_need_the_password"
+      },
+      {
+       "type": "test",
+       "ref": "test_secrets.SecretsTest.test_no_password_on_a_command_line"
+      },
+      {
+       "type": "command",
+       "ref": "totp-status"
+      }
+     ]
+    },
+    {
+     "id": "IA-7",
+     "title": "Cryptographic module authentication",
+     "title_de": "Authentifizierung bei kryptografischen Modulen",
+     "status": "partial",
+     "owner": "os",
+     "scope": "FIPS 140 mode is not supported or tested by eFa-next. 6.0.0.7 (G7-17): DKIM keys of a domain can stay in a PKCS#11 module (efa-cdr signs through OpenSSL 3 and pkcs11-provider); the PIN is kept in a 0400 file and given to OpenSSL as pin-source=file:, never on a command line (security review F2), like the PIN of the backup signature and of S/MIME in a module; a mail that cannot be signed in the module is deferred or refused, never sent unsigned (F3).",
+     "scope_de": "Der Modus FIPS 140 wird von eFa-next nicht unterstützt und nicht getestet. 6.0.0.7 (G7-17): DKIM-Schlüssel einer Domain können in einem PKCS#11-Modul bleiben (efa-cdr signiert über OpenSSL 3 und pkcs11-provider); die PIN liegt in einer Datei mit 0400 und wird OpenSSL als pin-source=file: übergeben, nie auf einer Befehlszeile (Sicherheitsprüfung F2), wie die PIN der Sicherungssignatur und von S/MIME in einem Modul; eine Mail, die im Modul nicht signiert werden kann, wird zurückgestellt oder abgelehnt, nie unsigniert versendet (F3).",
+     "limits": "Ed25519, ChaCha20 and X25519MLKEM768 are used. Tested with SoftHSM only; no real device was tested. ARC keys stay software keys.",
+     "limits_de": "Ed25519, ChaCha20 und X25519MLKEM768 werden verwendet. Nur mit SoftHSM getestet; kein echtes Gerät wurde getestet. ARC-Schlüssel bleiben Software-Schlüssel.",
+     "evidence": [
+      {
+       "type": "selftest",
+       "ref": "next/usr/local/sbin/efa-cdr.py"
+      },
+      {
+       "type": "file",
+       "ref": "docs/hsm-bare-metal.md"
+      },
+      {
+       "type": "test",
+       "ref": "test_secrets.SecretsTest.test_no_password_on_a_command_line"
+      },
+      {
+       "type": "test",
+       "ref": "test_secrets.SecretsTest.test_secret_arguments_go_over_stdin"
+      }
+     ]
+    },
+    {
+     "id": "IR-4",
+     "title": "Incident handling",
+     "title_de": "Behandlung von Sicherheitsvorfällen",
+     "status": "covered",
+     "owner": "operator",
+     "scope": "Events, report helper; reports for NIS2, GDPR Art. 33 and DORA Art. 19 prepared from the incident record, and an incident response template.",
+     "scope_de": "Ereignisse, Meldungshelfer; Meldungen für NIS2, DSGVO Art. 33 und DORA Art. 19, vorbereitet aus dem Vorfallsdatensatz, und eine Vorlage für die Reaktion auf Vorfälle.",
+     "limits": "",
+     "operator_share": "Plan and team are the operator's.",
+     "operator_share_de": "Plan und Team sind Sache des Betreibers.",
+     "evidence": [
+      {
+       "type": "test",
+       "ref": "test_wazuh_rules.WazuhRules.test_every_alert_has_compliance_groups"
+      },
+      {
+       "type": "test",
+       "ref": "test_wazuh_rules.WazuhRules.test_events_exist"
+      },
+      {
+       "type": "file",
+       "ref": "docs/WAZUH.md"
+      },
+      {
+       "type": "file",
+       "ref": "docs/nis2-incident.md"
+      },
+      {
+       "type": "selftest",
+       "ref": "next/usr/sbin/efactl"
+      },
+      {
+       "type": "file",
+       "ref": "docs/compliance/incident-response.md"
+      }
+     ]
+    },
+    {
+     "id": "RA-5",
+     "title": "Vulnerability monitoring and scanning",
+     "title_de": "Überwachung und Scannen von Schwachstellen",
+     "status": "covered",
+     "owner": "shared",
+     "scope": "CVE watch of the installed packages.",
+     "scope_de": "CVE-Überwachung der installierten Pakete.",
+     "limits": "",
+     "operator_share": "Network scans are the operator's.",
+     "operator_share_de": "Netzwerk-Scans sind Sache des Betreibers.",
+     "evidence": [
+      {
+       "type": "command",
+       "ref": "cve-watch-status",
+       "key": "mode",
+       "equals": "on"
+      },
+      {
+       "type": "test",
+       "ref": "test_advisories.AdvisoryTests.test_entries_have_the_form_of_the_cve_watch"
+      },
+      {
+       "type": "wazuh-rule",
+       "ref": "108073"
+      },
+      {
+       "type": "file",
+       "ref": "docs/cve-watch.md"
+      }
+     ]
+    },
+    {
+     "id": "SA-11",
+     "title": "Developer testing",
+     "title_de": "Tests durch Entwickler",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "CI with unit tests, self-tests, install and upgrade tests for every release.",
+     "scope_de": "CI mit Unit-Tests, Selbsttests, Installations- und Upgrade-Tests für jedes Release.",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "selftest",
+       "ref": "next/usr/sbin/efactl"
+      },
+      {
+       "type": "test",
+       "ref": "test_legal_check.RepositoryTests.test_repository_has_only_the_open_findings"
+      }
+     ]
+    },
+    {
+     "id": "SC-7",
+     "title": "Boundary protection",
+     "title_de": "Schutz der Systemgrenzen",
+     "status": "covered",
+     "owner": "shared",
+     "scope": "firewalld with the firewall guard, admin allowlist.",
+     "scope_de": "firewalld mit dem Firewall-Wächter, Admin-Allowlist.",
+     "limits": "",
+     "operator_share": "The network around the gateway (perimeter firewall, segmentation) is the operator's.",
+     "operator_share_de": "Das Netzwerk um das Gateway (Perimeter-Firewall, Segmentierung) ist Sache des Betreibers.",
+     "evidence": [
+      {
+       "type": "hardening",
+       "ref": "The firewall runs"
+      },
+      {
+       "type": "command",
+       "ref": "firewall-guard-status"
+      },
+      {
+       "type": "wazuh-rule",
+       "ref": "108022"
+      },
+      {
+       "type": "test",
+       "ref": "test_f2b_admin_networks.AdminExemptNetworks.test_no_entry_as_wide_as_the_internet"
+      }
+     ]
+    },
+    {
+     "id": "SC-8",
+     "title": "Transmission confidentiality and integrity",
+     "title_de": "Vertraulichkeit und Integrität bei der Übertragung",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "TLS profiles, DANE, MTA-STS; TLS required per partner, suggested for every partner that publishes DANE or MTA-STS (tls-partner-suggest).",
+     "scope_de": "TLS-Profile, DANE, MTA-STS; TLS pro Partner verlangt, vorgeschlagen für jeden Partner, der DANE oder MTA-STS veröffentlicht (tls-partner-suggest).",
+     "limits": "Port 25 is opportunistic (RFC 3207).",
+     "limits_de": "Port 25 ist opportunistisch (RFC 3207).",
+     "operator_share": "Requiring TLS per partner domain is the operator's setting.",
+     "operator_share_de": "TLS pro Partner-Domain zu verlangen ist eine Einstellung des Betreibers.",
+     "evidence": [
+      {
+       "type": "hardening",
+       "ref": "Incoming SMTP offers TLS 1.2 or newer only"
+      },
+      {
+       "type": "hardening",
+       "ref": "Port 587 requires TLS 1.2 or newer"
+      },
+      {
+       "type": "hardening",
+       "ref": "Outgoing SMTP uses TLS 1.2 or newer only"
+      },
+      {
+       "type": "hardening",
+       "ref": "SMTP-AUTH only over TLS"
+      },
+      {
+       "type": "hardening",
+       "ref": "Cipher settings are valid grades"
+      },
+      {
+       "type": "standard",
+       "ref": "bsi-03108"
+      },
+      {
+       "type": "hardening",
+       "ref": "The web interface offers TLS 1.2 or newer only"
+      },
+      {
+       "type": "hardening",
+       "ref": "Outgoing mail uses DANE"
+      },
+      {
+       "type": "test",
+       "ref": "test_tls_partner_suggest.Suggest.test_candidates"
+      },
+      {
+       "type": "hardening",
+       "ref": "Incoming mail on port 25 without TLS: under 5 % (7 days)"
+      }
+     ]
+    },
+    {
+     "id": "SC-13",
+     "title": "Cryptographic protection",
+     "title_de": "Kryptografischer Schutz",
+     "status": "partial",
+     "owner": "shared",
+     "scope": "TLS profile NIST SP 800-52 Rev. 2 available.",
+     "scope_de": "TLS-Profil NIST SP 800-52 Rev. 2 verfügbar.",
+     "limits": "No FIPS 140 validated mode.",
+     "limits_de": "Kein nach FIPS 140 validierter Modus.",
+     "evidence": [
+      {
+       "type": "standard",
+       "ref": "nist-80052"
+      },
+      {
+       "type": "hardening",
+       "ref": "Certificate of web and mail: RSA from 3000 bits or ECC (P-256, P-384)"
+      }
+     ]
+    },
+    {
+     "id": "SC-28",
+     "title": "Protection of information at rest",
+     "title_de": "Schutz gespeicherter Informationen",
+     "status": "partial",
+     "owner": "shared",
+     "scope": "Held mail encrypted per tenant, encrypted backups. 6.0.0.7 (G7-20, security review F11): the emergency copies and their subjects are sealed with the key of the tenant; a mailbox export is made in memory when fetched, once. 6.0.0.9: held mail and emergency copies are sealed with a hybrid key per tenant (X25519 and ML-KEM-768, against \"store now, decrypt later\"); older keys get their ML-KEM part with the hourly key refresh, mails sealed before stay readable.",
+     "scope_de": "Quarantäne pro Mandant verschlüsselt, verschlüsselte Sicherungen. 6.0.0.7 (G7-20, Sicherheitsprüfung F11): Die Notfallkopien und ihre Betreffzeilen werden mit dem Schlüssel des Mandanten versiegelt; ein Postfach-Export wird beim Abruf im Speicher erstellt, einmalig. 6.0.0.9: Quarantäne und Notfallkopien werden mit einem hybriden Schlüssel je Mandant versiegelt (X25519 und ML-KEM-768, gegen \"jetzt speichern, später entschlüsseln\"); ältere Schlüssel bekommen ihren ML-KEM-Teil mit der stündlichen Schlüsselpflege, vorher versiegelte Mails bleiben lesbar.",
+     "limits": "Mail log, queue and database not encrypted by eFa-next. Sender, recipient, size and time of an emergency copy stay in clear text in the database (the list and the rights need them).",
+     "limits_de": "Mail-Log, Warteschlange und Datenbank werden nicht von eFa-next verschlüsselt. Absender, Empfänger, Größe und Zeit einer Notfallkopie bleiben im Klartext in der Datenbank (die Liste und die Rechte brauchen sie).",
+     "evidence": [
+      {
+       "type": "selftest",
+       "ref": "next/usr/lib/eFa/python/efa_sign.py"
+      },
+      {
+       "type": "hardening",
+       "ref": "The file systems of the mail data are encrypted (LUKS)"
+      },
+      {
+       "type": "test",
+       "ref": "test_compliance_templates.Templates.test_fs_encrypted"
+      },
+      {
+       "type": "file",
+       "ref": "docs/install.md"
+      },
+      {
+       "type": "command",
+       "ref": "emergency-status"
+      },
+      {
+       "type": "selftest",
+       "ref": "next/usr/lib/eFa/python/efa_qcrypt.py"
+      },
+      {
+       "type": "test",
+       "ref": "test_uq_hybrid_keys.HybridKeyRefresh.test_old_key_gets_ml_kem_and_old_mail_stays_readable"
+      }
+     ]
+    },
+    {
+     "id": "SI-2",
+     "title": "Flaw remediation",
+     "title_de": "Fehlerbehebung",
+     "status": "covered",
+     "owner": "shared",
+     "scope": "Signed updates, CVE watch.",
+     "scope_de": "Signierte Updates, CVE-Überwachung.",
+     "limits": "",
+     "operator_share": "Installing the updates (or switching automatic updates on) is the operator's.",
+     "operator_share_de": "Das Installieren der Updates (oder das Einschalten automatischer Updates) ist Sache des Betreibers.",
+     "evidence": [
+      {
+       "type": "command",
+       "ref": "cve-watch-status",
+       "key": "mode",
+       "equals": "on"
+      },
+      {
+       "type": "test",
+       "ref": "test_advisories.AdvisoryTests.test_entries_have_the_form_of_the_cve_watch"
+      },
+      {
+       "type": "wazuh-rule",
+       "ref": "108073"
+      },
+      {
+       "type": "file",
+       "ref": "docs/cve-watch.md"
+      },
+      {
+       "type": "test",
+       "ref": "test_update_policy.DnfCallSites.test_no_dnf_transaction_bypasses_the_runner"
+      }
+     ]
+    },
+    {
+     "id": "SI-3",
+     "title": "Malicious code protection",
+     "title_de": "Schutz vor Schadcode",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "ClamAV, rspamd, CDR. 6.0.0.7 (G7-23): signed YARA rules of the community, loaded only after a test load, a timed load of the final set and a scan of built-in clean mails with no hit; an older or expired bundle is refused (security review F6).",
+     "scope_de": "ClamAV, rspamd, CDR. 6.0.0.7 (G7-23): signierte YARA-Regeln der Community, geladen erst nach einem Testladen, einem zeitgemessenen Laden des endgültigen Satzes und einem Scan eingebauter sauberer Mails ohne Treffer; ein älteres oder abgelaufenes Paket wird abgelehnt (Sicherheitsprüfung F6).",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "selftest",
+       "ref": "next/usr/local/sbin/efa-cdr.py"
+      },
+      {
+       "type": "command",
+       "ref": "scan-status",
+       "key": "enabled",
+       "equals": true
+      },
+      {
+       "type": "wazuh-rule",
+       "ref": "108040"
+      },
+      {
+       "type": "wazuh-rule",
+       "ref": "108088"
+      },
+      {
+       "type": "file",
+       "ref": "docs/attachments-and-cdr.md"
+      },
+      {
+       "type": "command",
+       "ref": "yara-community-status"
+      }
+     ]
+    },
+    {
+     "id": "SI-4",
+     "title": "System monitoring",
+     "title_de": "Systemüberwachung",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "Attack alert, service monitor, events. 6.0.0.7 (G7-21): the dashboard shows the mail flow with its stages, optional stages that are off drawn dashed, counts from the own statistics only.",
+     "scope_de": "Angriffsalarm, Dienstüberwachung, Ereignisse. 6.0.0.7 (G7-21): Das Dashboard zeigt den Mailfluss mit seinen Stufen; ausgeschaltete optionale Stufen sind gestrichelt gezeichnet, Zahlen nur aus der eigenen Statistik.",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "test",
+       "ref": "test_threat.Threat.test_a_service_down_counts_at_the_second_check"
+      },
+      {
+       "type": "test",
+       "ref": "test_wazuh_rules.WazuhRules.test_every_alert_has_compliance_groups"
+      },
+      {
+       "type": "test",
+       "ref": "test_wazuh_rules.WazuhRules.test_events_exist"
+      },
+      {
+       "type": "selftest",
+       "ref": "next/usr/local/sbin/efa-web.py"
+      }
+     ]
+    },
+    {
+     "id": "SI-7",
+     "title": "Software and information integrity",
+     "title_de": "Integrität von Software und Informationen",
+     "status": "covered",
+     "owner": "shared",
+     "scope": "rpm -V, security floor, file integrity through Wazuh; file check of the configuration without Wazuh (fim-set).",
+     "scope_de": "rpm -V, Sicherheits-Mindeststand, Dateiintegrität über Wazuh; Dateiprüfung der Konfiguration ohne Wazuh (fim-set).",
+     "limits": "Alerts on file changes need the Wazuh agent.",
+     "limits_de": "Alarme bei Dateiänderungen brauchen den Wazuh-Agent.",
+     "operator_share": "The Wazuh agent and its manager are the operator's.",
+     "operator_share_de": "Der Wazuh-Agent und sein Manager sind Sache des Betreibers.",
+     "evidence": [
+      {
+       "type": "wazuh-rule",
+       "ref": "108050"
+      },
+      {
+       "type": "file",
+       "ref": "next/usr/share/eFa/wazuh/sca-efa-next.yml"
+      },
+      {
+       "type": "test",
+       "ref": "test_floor_dropins.FloorDropinTests.test_path_unit_runs_the_check"
+      },
+      {
+       "type": "test",
+       "ref": "test_rpm_verify.RpmVerifyTests.test_unchanged_paths"
+      },
+      {
+       "type": "command",
+       "ref": "floor-status",
+       "key": "failed",
+       "equals": []
+      },
+      {
+       "type": "test",
+       "ref": "test_fim_baseline.Fim.test_outside_change_noted_once"
+      },
+      {
+       "type": "test",
+       "ref": "test_fim_baseline.Fim.test_efactl_changes_renew"
+      },
+      {
+       "type": "hardening",
+       "ref": "No configuration file changed outside efactl"
+      },
+      {
+       "type": "wazuh-rule",
+       "ref": "108200"
+      }
+     ]
+    },
+    {
+     "id": "SI-8",
+     "title": "Spam protection",
+     "title_de": "Spam-Schutz",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "The core function of eFa-next. 6.0.0.7 (G7-10 to G7-13): content rules for replies to own mail, marketing mail, the language (rspamd with the FastText model shipped as a local file, 6.0.0.8) and hidden characters, each off by default; the reply hashes are salted with a secret of the host and handed to a cluster only (security review F10).",
+     "scope_de": "Die Kernfunktion von eFa-next. 6.0.0.7 (G7-10 bis G7-13): Inhaltsregeln für Antworten auf eigene Mails, Marketing-Mails, die Sprache (rspamd mit dem als lokale Datei mitgelieferten FastText-Modell, 6.0.0.8) und versteckte Zeichen, jede standardmäßig aus; die Antwort-Hashes werden mit einem Geheimnis des Hosts gesalzen und nur an einen Cluster weitergegeben (Sicherheitsprüfung F10).",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "selftest",
+       "ref": "next/usr/local/sbin/efa-reports.py"
+      },
+      {
+       "type": "command",
+       "ref": "scan-status",
+       "key": "enabled",
+       "equals": true
+      },
+      {
+       "type": "selftest",
+       "ref": "next/usr/lib/eFa/python/efa_links.py"
+      },
+      {
+       "type": "command",
+       "ref": "content-rules-status"
+      }
+     ]
+    },
+    {
+     "id": "AT, MA, MP, PE, PL, PM, PS",
+     "title": "Organisational families",
+     "title_de": "Organisatorische Familien",
+     "status": "out-of-scope",
+     "owner": "operator",
+     "scope": "The organisation that runs eFa-next.",
+     "scope_de": "Die Organisation, die eFa-next betreibt.",
+     "limits": "",
+     "evidence": []
+    }
+   ]
+  },
+  {
+   "id": "nist-csf",
+   "title": "NIST Cybersecurity Framework 2.0",
+   "title_de": "NIST Cybersecurity Framework 2.0",
+   "version": "2.0",
+   "applies": "As a frame for the operator's programme.",
+   "applies_de": "Als Rahmen für das Programm des Betreibers.",
+   "controls": [
+    {
+     "id": "PR.AA",
+     "title": "Identity management, authentication and access control",
+     "title_de": "Identitätsmanagement, Authentifizierung und Zugriffskontrolle",
+     "status": "covered",
+     "owner": "shared",
+     "scope": "Roles, 2FA, idle timeout, lockout.",
+     "scope_de": "Rollen, 2FA, Leerlauf-Timeout, Kontosperre.",
+     "limits": "",
+     "operator_share": "Switching 2FA on for users is the operator's setting.",
+     "operator_share_de": "2FA für Benutzer einzuschalten ist eine Einstellung des Betreibers.",
+     "evidence": [
+      {
+       "type": "test",
+       "ref": "test_insider_hardening.Efactl.test_lines_only_where_the_table_allows_them"
+      },
+      {
+       "type": "test",
+       "ref": "test_cluster_sync_2fa.Sync2fa.test_undecryptable_row_denies_the_login"
+      },
+      {
+       "type": "test",
+       "ref": "test_admin_idle.AdminIdleCommand.test_shorter_needs_no_reauth_longer_does"
+      },
+      {
+       "type": "command",
+       "ref": "login-lockout-status",
+       "key": "mode",
+       "equals": "on"
+      }
+     ]
+    },
+    {
+     "id": "PR.DS",
+     "title": "Data security",
+     "title_de": "Datensicherheit",
+     "status": "partial",
+     "owner": "shared",
+     "scope": "TLS, encrypted held mail and backups.",
+     "scope_de": "TLS, verschlüsselte Quarantäne und Sicherungen.",
+     "limits": "No encryption at rest of mail log, queue and database.",
+     "limits_de": "Keine Verschlüsselung von Mail-Log, Warteschlange und Datenbank im Ruhezustand.",
+     "evidence": [
+      {
+       "type": "hardening",
+       "ref": "Incoming SMTP offers TLS 1.2 or newer only"
+      },
+      {
+       "type": "selftest",
+       "ref": "next/usr/lib/eFa/python/efa_sign.py"
+      },
+      {
+       "type": "hardening",
+       "ref": "The file systems of the mail data are encrypted (LUKS)"
+      },
+      {
+       "type": "test",
+       "ref": "test_compliance_templates.Templates.test_fs_encrypted"
+      },
+      {
+       "type": "file",
+       "ref": "docs/install.md"
+      }
+     ]
+    },
+    {
+     "id": "PR.PS",
+     "title": "Platform security",
+     "title_de": "Plattformsicherheit",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "Hardening, sandboxes, signed updates.",
+     "scope_de": "Härtung, Sandboxes, signierte Updates.",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "standard",
+       "ref": "cis-el"
+      },
+      {
+       "type": "hardening",
+       "ref": "SELinux enforces"
+      },
+      {
+       "type": "test",
+       "ref": "test_unit_hardening.UnitHardeningTests.test_every_own_user_service_is_sandboxed"
+      },
+      {
+       "type": "test",
+       "ref": "test_update_policy.DnfCallSites.test_no_dnf_transaction_bypasses_the_runner"
+      }
+     ]
+    },
+    {
+     "id": "DE.CM",
+     "title": "Continuous monitoring",
+     "title_de": "Kontinuierliche Überwachung",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "Events, attack alert, CVE watch.",
+     "scope_de": "Ereignisse, Angriffsalarm, CVE-Überwachung.",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "test",
+       "ref": "test_wazuh_rules.WazuhRules.test_every_alert_has_compliance_groups"
+      },
+      {
+       "type": "test",
+       "ref": "test_wazuh_rules.WazuhRules.test_events_exist"
+      },
+      {
+       "type": "command",
+       "ref": "cve-watch-status",
+       "key": "mode",
+       "equals": "on"
+      }
+     ]
+    },
+    {
+     "id": "RS.MA",
+     "title": "Incident management",
+     "title_de": "Vorfallmanagement",
+     "status": "covered",
+     "owner": "operator",
+     "scope": "Events and report helper; reports for NIS2, GDPR Art. 33 and DORA Art. 19 prepared from the incident record, and an incident response template.",
+     "scope_de": "Ereignisse und Meldungshelfer; Meldungen für NIS2, DSGVO Art. 33 und DORA Art. 19, vorbereitet aus dem Vorfallsdatensatz, und eine Vorlage für die Reaktion auf Vorfälle.",
+     "limits": "",
+     "operator_share": "Incident management and the team are the operator's.",
+     "operator_share_de": "Das Vorfallmanagement und das Team sind Sache des Betreibers.",
+     "evidence": [
+      {
+       "type": "test",
+       "ref": "test_wazuh_rules.WazuhRules.test_every_alert_has_compliance_groups"
+      },
+      {
+       "type": "test",
+       "ref": "test_wazuh_rules.WazuhRules.test_events_exist"
+      },
+      {
+       "type": "file",
+       "ref": "docs/WAZUH.md"
+      },
+      {
+       "type": "file",
+       "ref": "docs/nis2-incident.md"
+      },
+      {
+       "type": "selftest",
+       "ref": "next/usr/sbin/efactl"
+      },
+      {
+       "type": "file",
+       "ref": "docs/compliance/incident-response.md"
+      }
+     ]
+    },
+    {
+     "id": "RC.RP",
+     "title": "Incident recovery plan execution",
+     "title_de": "Durchführung des Wiederherstellungsplans nach Vorfällen",
+     "status": "covered",
+     "owner": "operator",
+     "scope": "Backups and restore; restore test of a backup into a throwaway database (backup-restore-test), monthly when switched on.",
+     "scope_de": "Sicherungen und Wiederherstellung; Wiederherstellungstest einer Sicherung in eine temporäre Datenbank (backup-restore-test), monatlich, wenn eingeschaltet.",
+     "limits": "",
+     "operator_share": "Restore tests and the recovery plan are the operator's.",
+     "operator_share_de": "Wiederherstellungstests und der Wiederherstellungsplan sind Sache des Betreibers.",
+     "evidence": [
+      {
+       "type": "selftest",
+       "ref": "next/usr/lib/eFa/python/efa_sign.py"
+      },
+      {
+       "type": "file",
+       "ref": "docs/backup-signature.md"
+      },
+      {
+       "type": "file",
+       "ref": "docs/backup-eu.md"
+      },
+      {
+       "type": "wazuh-rule",
+       "ref": "108094"
+      },
+      {
+       "type": "test",
+       "ref": "test_restore_test.RestoreTest.test_dump_tables"
+      },
+      {
+       "type": "test",
+       "ref": "test_restore_test.RestoreTest.test_run_records"
+      },
+      {
+       "type": "hardening",
+       "ref": "A restore test of a backup passed in the last 35 days"
+      }
+     ]
+    },
+    {
+     "id": "GV",
+     "title": "Govern",
+     "title_de": "Steuerung",
+     "status": "out-of-scope",
+     "owner": "operator",
+     "scope": "The organisation that runs eFa-next.",
+     "scope_de": "Die Organisation, die eFa-next betreibt.",
+     "limits": "",
+     "evidence": []
+    }
+   ]
+  },
+  {
+   "id": "soc2",
+   "title": "SOC 2 Trust Services Criteria",
+   "title_de": "SOC 2 Trust Services Criteria",
+   "version": "TSC 2017 (revised points of focus 2022)",
+   "applies": "Only for an organisation that runs eFa-next as a service; it is a report on the organisation.",
+   "applies_de": "Nur für eine Organisation, die eFa-next als Dienst betreibt; es ist ein Bericht über die Organisation.",
+   "controls": [
+    {
+     "id": "CC6.1",
+     "title": "Logical access security",
+     "title_de": "Logische Zugriffssicherheit",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "Roles, scopes, 2FA, admin allowlist. 6.0.0.7 (security review F5): a node that joined and waits for its admin gets 403 on every request of the cluster but the preview, the comparison, activate and leave (one check for all routes).",
+     "scope_de": "Rollen, Geltungsbereiche, 2FA, Admin-Allowlist. 6.0.0.7 (Sicherheitsprüfung F5): Ein Knoten, der beigetreten ist und auf seinen Admin wartet, erhält 403 auf jede Anfrage des Clusters außer Vorschau, Vergleich, Aktivieren und Verlassen (eine Prüfung für alle Routen).",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "test",
+       "ref": "test_insider_hardening.Efactl.test_lines_only_where_the_table_allows_them"
+      },
+      {
+       "type": "test",
+       "ref": "test_insider_hardening.Web.test_a_token_never_does_what_needs_the_password"
+      },
+      {
+       "type": "test",
+       "ref": "test_maillog_privacy_menu.LiveFilter.test_tenant_scope"
+      },
+      {
+       "type": "selftest",
+       "ref": "next/usr/sbin/efactl"
+      },
+      {
+       "type": "wazuh-rule",
+       "ref": "108080"
+      },
+      {
+       "type": "test",
+       "ref": "test_cluster_sync_2fa.Sync2fa.test_undecryptable_row_denies_the_login"
+      },
+      {
+       "type": "selftest",
+       "ref": "next/usr/local/sbin/efa-cluster.py"
+      }
+     ]
+    },
+    {
+     "id": "CC6.6",
+     "title": "Boundary protection",
+     "title_de": "Schutz der Systemgrenzen",
+     "status": "covered",
+     "owner": "shared",
+     "scope": "Firewall with guard, allowlists, lockout. 6.0.0.7 (G7-14): the shared fuzzy store of a cluster takes writes only from the master itself (loopback, encrypted only); the nodes read it and teach it over mutual TLS, never by their source address (security review F1).",
+     "scope_de": "Firewall mit Wächter, Allowlists, Kontosperre. 6.0.0.7 (G7-14): Der gemeinsame Fuzzy-Speicher eines Clusters nimmt Schreibzugriffe nur vom Master selbst an (Loopback, nur verschlüsselt); die Knoten lesen und trainieren ihn über Mutual TLS, nie anhand ihrer Quelladresse (Sicherheitsprüfung F1).",
+     "limits": "",
+     "operator_share": "The network around the gateway (perimeter firewall, segmentation) is the operator's.",
+     "operator_share_de": "Das Netzwerk um das Gateway (Perimeter-Firewall, Segmentierung) ist Sache des Betreibers.",
+     "evidence": [
+      {
+       "type": "hardening",
+       "ref": "The firewall runs"
+      },
+      {
+       "type": "command",
+       "ref": "firewall-guard-status"
+      },
+      {
+       "type": "wazuh-rule",
+       "ref": "108022"
+      },
+      {
+       "type": "test",
+       "ref": "test_f2b_admin_networks.AdminExemptNetworks.test_no_entry_as_wide_as_the_internet"
+      },
+      {
+       "type": "command",
+       "ref": "login-lockout-status",
+       "key": "mode",
+       "equals": "on"
+      },
+      {
+       "type": "command",
+       "ref": "fuzzy-status"
+      },
+      {
+       "type": "selftest",
+       "ref": "next/usr/local/sbin/efa-cluster.py"
+      }
+     ]
+    },
+    {
+     "id": "CC6.7",
+     "title": "Transmission protection",
+     "title_de": "Schutz der Übertragung",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "TLS profiles, mTLS in the cluster; TLS required per partner, suggested for every partner that publishes DANE or MTA-STS (tls-partner-suggest).",
+     "scope_de": "TLS-Profile, mTLS im Cluster; TLS pro Partner verlangt, vorgeschlagen für jeden Partner, der DANE oder MTA-STS veröffentlicht (tls-partner-suggest).",
+     "limits": "Port 25 is opportunistic (RFC 3207).",
+     "limits_de": "Port 25 ist opportunistisch (RFC 3207).",
+     "operator_share": "Requiring TLS per partner domain is the operator's setting.",
+     "operator_share_de": "TLS pro Partner-Domain zu verlangen ist eine Einstellung des Betreibers.",
+     "evidence": [
+      {
+       "type": "hardening",
+       "ref": "Incoming SMTP offers TLS 1.2 or newer only"
+      },
+      {
+       "type": "hardening",
+       "ref": "Port 587 requires TLS 1.2 or newer"
+      },
+      {
+       "type": "hardening",
+       "ref": "Outgoing SMTP uses TLS 1.2 or newer only"
+      },
+      {
+       "type": "hardening",
+       "ref": "SMTP-AUTH only over TLS"
+      },
+      {
+       "type": "hardening",
+       "ref": "Cipher settings are valid grades"
+      },
+      {
+       "type": "standard",
+       "ref": "bsi-03108"
+      },
+      {
+       "type": "hardening",
+       "ref": "The web interface offers TLS 1.2 or newer only"
+      },
+      {
+       "type": "test",
+       "ref": "test_tls_partner_suggest.Suggest.test_candidates"
+      },
+      {
+       "type": "hardening",
+       "ref": "Incoming mail on port 25 without TLS: under 5 % (7 days)"
+      }
+     ]
+    },
+    {
+     "id": "CC6.8",
+     "title": "Malicious software",
+     "title_de": "Schadsoftware",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "ClamAV, rspamd, CDR, signed updates. 6.0.0.7 (G7-25): content disarm also for outgoing mail (opt-in); every DKIM signature of the host is made again over the changed mail, a mail whose signature cannot be made again leaves unchanged.",
+     "scope_de": "ClamAV, rspamd, CDR, signierte Updates. 6.0.0.7 (G7-25): Content Disarm auch für ausgehende Mails (Opt-in); jede DKIM-Signatur des Hosts wird über die geänderte Mail neu erstellt; eine Mail, deren Signatur nicht neu erstellt werden kann, geht unverändert hinaus.",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "selftest",
+       "ref": "next/usr/local/sbin/efa-cdr.py"
+      },
+      {
+       "type": "command",
+       "ref": "scan-status",
+       "key": "enabled",
+       "equals": true
+      },
+      {
+       "type": "wazuh-rule",
+       "ref": "108040"
+      },
+      {
+       "type": "wazuh-rule",
+       "ref": "108088"
+      },
+      {
+       "type": "file",
+       "ref": "docs/attachments-and-cdr.md"
+      },
+      {
+       "type": "test",
+       "ref": "test_update_policy.DnfCallSites.test_no_dnf_transaction_bypasses_the_runner"
+      }
+     ]
+    },
+    {
+     "id": "CC7.1",
+     "title": "Vulnerabilities and configuration changes",
+     "title_de": "Schwachstellen und Konfigurationsänderungen",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "CVE watch, security floor, config history.",
+     "scope_de": "CVE-Überwachung, Sicherheits-Mindeststand, Konfigurationshistorie.",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "command",
+       "ref": "cve-watch-status",
+       "key": "mode",
+       "equals": "on"
+      },
+      {
+       "type": "test",
+       "ref": "test_advisories.AdvisoryTests.test_entries_have_the_form_of_the_cve_watch"
+      },
+      {
+       "type": "wazuh-rule",
+       "ref": "108073"
+      },
+      {
+       "type": "file",
+       "ref": "docs/cve-watch.md"
+      },
+      {
+       "type": "command",
+       "ref": "floor-status",
+       "key": "failed",
+       "equals": []
+      }
+     ]
+    },
+    {
+     "id": "CC7.2",
+     "title": "Monitoring of components",
+     "title_de": "Überwachung von Komponenten",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "Events with compliance groups, attack alert. 6.0.0.7 (G7-18): complaints of the providers (ARF) count only when this host checked DKIM or DMARC as passed for a known feedback loop; an unreadable report is dropped without a bounce; the statistics are bounded (security review F7).",
+     "scope_de": "Ereignisse mit Compliance-Gruppen, Angriffsalarm. 6.0.0.7 (G7-18): Beschwerden der Provider (ARF) zählen nur, wenn dieser Host DKIM oder DMARC für einen bekannten Feedback-Loop als bestanden geprüft hat; ein unlesbarer Bericht wird ohne Bounce verworfen; die Statistik ist begrenzt (Sicherheitsprüfung F7).",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "test",
+       "ref": "test_wazuh_rules.WazuhRules.test_every_alert_has_compliance_groups"
+      },
+      {
+       "type": "test",
+       "ref": "test_wazuh_rules.WazuhRules.test_events_exist"
+      },
+      {
+       "type": "command",
+       "ref": "bulk-status"
+      },
+      {
+       "type": "file",
+       "ref": "docs/bulk.md"
+      }
+     ]
+    },
+    {
+     "id": "CC8.1",
+     "title": "Change management",
+     "title_de": "Änderungsmanagement",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "Audit log, four eyes, config history; CI and signed releases.",
+     "scope_de": "Audit-Log, Vier-Augen-Prinzip, Konfigurationshistorie; CI und signierte Releases.",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "test",
+       "ref": "test_insider_hardening.Efactl.test_audit_file_lines_cannot_be_forged"
+      },
+      {
+       "type": "test",
+       "ref": "test_insider_hardening.Efactl.test_a_failed_change_is_in_the_audit_log_whatever_its_error"
+      },
+      {
+       "type": "test",
+       "ref": "test_insider_hardening.Efactl.test_four_eyes_for_the_main_admins"
+      }
+     ]
+    },
+    {
+     "id": "A1.2",
+     "title": "Backup and recovery infrastructure",
+     "title_de": "Infrastruktur für Sicherung und Wiederherstellung",
+     "status": "covered",
+     "owner": "shared",
+     "scope": "Encrypted, signed backups, cluster, spooling; 6.0.0.9: the outage mode keeps mail 30 days while the receiving servers are down, guards the disk of the queue and goes back without bounces; 6.0.0.9: the outage mode keeps mail 30 days while the receiving servers are down, guards the disk of the queue and goes back without bounces; restore test of a backup into a throwaway database (backup-restore-test), monthly when switched on.",
+     "scope_de": "Verschlüsselte, signierte Sicherungen, Cluster, Spooling; 6.0.0.9: der Ausfallmodus hält Mail 30 Tage, solange die empfangenden Server ausgefallen sind, schützt die Platte der Warteschlange und geht ohne Rückläufer zurück; Wiederherstellungstest einer Sicherung in eine temporäre Datenbank (backup-restore-test), monatlich, wenn eingeschaltet.",
+     "limits": "",
+     "operator_share": "Restore tests and the recovery plan are the operator's.",
+     "operator_share_de": "Wiederherstellungstests und der Wiederherstellungsplan sind Sache des Betreibers.",
+     "evidence": [
+      {
+       "type": "selftest",
+       "ref": "next/usr/lib/eFa/python/efa_sign.py"
+      },
+      {
+       "type": "file",
+       "ref": "docs/backup-signature.md"
+      },
+      {
+       "type": "file",
+       "ref": "docs/backup-eu.md"
+      },
+      {
+       "type": "wazuh-rule",
+       "ref": "108094"
+      },
+      {
+       "type": "test",
+       "ref": "test_restore_test.RestoreTest.test_dump_tables"
+      },
+      {
+       "type": "test",
+       "ref": "test_restore_test.RestoreTest.test_run_records"
+      },
+      {
+       "type": "hardening",
+       "ref": "A restore test of a backup passed in the last 35 days"
+      },
+      {
+       "type": "test",
+       "ref": "test_mail_continuity.Watch.test_auto_on_flush_back_and_return"
+      },
+      {
+       "type": "test",
+       "ref": "test_mail_continuity.Settings.test_manual_on_estimate_and_off"
+      },
+      {
+       "type": "test",
+       "ref": "test_mail_continuity.Watch.test_cluster_node_goes_on_and_refuses_new_mail"
+      },
+      {
+       "type": "file",
+       "ref": "docs/spooling.md"
+      },
+      {
+       "type": "wazuh-rule",
+       "ref": "108095"
+      }
+     ]
+    },
+    {
+     "id": "C1.2",
+     "title": "Disposal of confidential information",
+     "title_de": "Entsorgung vertraulicher Informationen",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "Retention per kind of data and tenant, nightly purge.",
+     "scope_de": "Aufbewahrung pro Datenart und Mandant, nächtliche Bereinigung.",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "command",
+       "ref": "retention-status"
+      },
+      {
+       "type": "selftest",
+       "ref": "next/usr/sbin/efactl"
+      },
+      {
+       "type": "file",
+       "ref": "docs/gdpr-requests.md"
+      }
+     ]
+    },
+    {
+     "id": "CC1-CC5",
+     "title": "Control environment, communication, risk, monitoring activities",
+     "title_de": "Kontrollumfeld, Kommunikation, Risiko, Überwachungsaktivitäten",
+     "status": "out-of-scope",
+     "owner": "operator",
+     "scope": "The organisation that runs eFa-next.",
+     "scope_de": "Die Organisation, die eFa-next betreibt.",
+     "limits": "",
+     "evidence": []
+    }
+   ]
+  },
+  {
+   "id": "iso27001",
+   "title": "ISO/IEC 27001:2022 Annex A",
+   "title_de": "ISO/IEC 27001:2022 Anhang A",
+   "version": "2022",
+   "applies": "The technological controls (A.8) the operator can support with eFa-next.",
+   "applies_de": "Die technologischen Maßnahmen (A.8), die der Betreiber mit eFa-next unterstützen kann.",
+   "controls": [
+    {
+     "id": "A.8.2",
+     "title": "Privileged access rights",
+     "title_de": "Privilegierte Zugangsrechte",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "Roles, four eyes, break-glass admin with one-time codes.",
+     "scope_de": "Rollen, Vier-Augen-Prinzip, Notfall-Admin (Break-Glass) mit Einmalcodes.",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "test",
+       "ref": "test_insider_hardening.Efactl.test_lines_only_where_the_table_allows_them"
+      },
+      {
+       "type": "test",
+       "ref": "test_insider_hardening.Efactl.test_four_eyes_for_the_main_admins"
+      },
+      {
+       "type": "test",
+       "ref": "test_breakglass.Codes.test_codes_are_long_and_single_use"
+      }
+     ]
+    },
+    {
+     "id": "A.8.5",
+     "title": "Secure authentication",
+     "title_de": "Sichere Authentifizierung",
+     "status": "covered",
+     "owner": "shared",
+     "scope": "Every admin login has a second factor (TOTP or passkey), set up at the first login; the console admin at its first SSH login; OIDC logins use the factor of their provider. 6.0.0.7 (G7-22): the console tool efa-tui asks again for the password and the 2FA code before it searches mail.",
+     "scope_de": "Jede Admin-Anmeldung hat einen zweiten Faktor (TOTP oder Passkey), eingerichtet bei der ersten Anmeldung; der Konsolen-Admin bei seiner ersten SSH-Anmeldung; OIDC-Anmeldungen nutzen den Faktor ihres Anbieters. 6.0.0.7 (G7-22): Das Konsolenwerkzeug efa-tui fragt erneut nach dem Passwort und dem 2FA-Code, bevor es Mails durchsucht.",
+     "limits": "Not on a development host (the dev flag of efa-init); upgraded hosts after a notice of 7 days.",
+     "limits_de": "Nicht auf einem Entwicklungshost (das dev-Flag von efa-init); aktualisierte Hosts nach einer Vorankündigung von 7 Tagen.",
+     "operator_share": "Each person sets up their own second factor; logins of other systems are the operator's.",
+     "operator_share_de": "Jede Person richtet ihren eigenen zweiten Faktor ein; Anmeldungen anderer Systeme sind Sache des Betreibers.",
+     "evidence": [
+      {
+       "type": "test",
+       "ref": "test_cluster_sync_2fa.Sync2fa.test_undecryptable_row_denies_the_login"
+      },
+      {
+       "type": "test",
+       "ref": "test_admin_idle.AdminIdleCommand.test_shorter_needs_no_reauth_longer_does"
+      },
+      {
+       "type": "command",
+       "ref": "login-lockout-status",
+       "key": "mode",
+       "equals": "on"
+      },
+      {
+       "type": "hardening",
+       "ref": "2FA required for every admin role"
+      },
+      {
+       "type": "test",
+       "ref": "test_admin_2fa_required.AdminTwoFactor.test_fresh_install_requires_it_at_once"
+      },
+      {
+       "type": "test",
+       "ref": "test_admin_2fa_required.AdminTwoFactor.test_a_second_factor_of_either_kind_counts"
+      },
+      {
+       "type": "test",
+       "ref": "test_admin_2fa_required.AdminTwoFactor.test_fail_closed"
+      },
+      {
+       "type": "test",
+       "ref": "test_admin_2fa_required.AdminTwoFactor.test_console_admin_sets_it_up_at_the_first_ssh_login"
+      },
+      {
+       "type": "selftest",
+       "ref": "next/usr/sbin/efa-console-2fa"
+      },
+      {
+       "type": "file",
+       "ref": "docs/two-factor.md"
+      },
+      {
+       "type": "selftest",
+       "ref": "next/usr/local/sbin/efa-tui"
+      }
+     ]
+    },
+    {
+     "id": "A.8.7",
+     "title": "Protection against malware",
+     "title_de": "Schutz gegen Schadsoftware",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "ClamAV, rspamd, CDR.",
+     "scope_de": "ClamAV, rspamd, CDR.",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "selftest",
+       "ref": "next/usr/local/sbin/efa-cdr.py"
+      },
+      {
+       "type": "command",
+       "ref": "scan-status",
+       "key": "enabled",
+       "equals": true
+      },
+      {
+       "type": "wazuh-rule",
+       "ref": "108040"
+      },
+      {
+       "type": "wazuh-rule",
+       "ref": "108088"
+      },
+      {
+       "type": "file",
+       "ref": "docs/attachments-and-cdr.md"
+      }
+     ]
+    },
+    {
+     "id": "A.8.8",
+     "title": "Management of technical vulnerabilities",
+     "title_de": "Handhabung von technischen Schwachstellen",
+     "status": "covered",
+     "owner": "shared",
+     "scope": "CVE watch, signed updates.",
+     "scope_de": "CVE-Überwachung, signierte Updates.",
+     "limits": "",
+     "operator_share": "Installing the updates and network scans are the operator's.",
+     "operator_share_de": "Das Installieren der Updates und Netzwerk-Scans sind Sache des Betreibers.",
+     "evidence": [
+      {
+       "type": "command",
+       "ref": "cve-watch-status",
+       "key": "mode",
+       "equals": "on"
+      },
+      {
+       "type": "test",
+       "ref": "test_advisories.AdvisoryTests.test_entries_have_the_form_of_the_cve_watch"
+      },
+      {
+       "type": "wazuh-rule",
+       "ref": "108073"
+      },
+      {
+       "type": "file",
+       "ref": "docs/cve-watch.md"
+      }
+     ]
+    },
+    {
+     "id": "A.8.9",
+     "title": "Configuration management",
+     "title_de": "Konfigurationsmanagement",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "Security standards, config history, floor guard.",
+     "scope_de": "Sicherheitsstandards, Konfigurationshistorie, Wächter für den Mindeststand.",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "standard",
+       "ref": "cis-el"
+      },
+      {
+       "type": "command",
+       "ref": "floor-status",
+       "key": "failed",
+       "equals": []
+      }
+     ]
+    },
+    {
+     "id": "A.8.13",
+     "title": "Information backup",
+     "title_de": "Sicherung von Informationen",
+     "status": "covered",
+     "owner": "shared",
+     "scope": "Encrypted, signed backups; restore test of a backup into a throwaway database (backup-restore-test), monthly when switched on.",
+     "scope_de": "Verschlüsselte, signierte Sicherungen; Wiederherstellungstest einer Sicherung in eine temporäre Datenbank (backup-restore-test), monatlich, wenn eingeschaltet.",
+     "limits": "",
+     "operator_share": "Restore tests and the recovery plan are the operator's.",
+     "operator_share_de": "Wiederherstellungstests und der Wiederherstellungsplan sind Sache des Betreibers.",
+     "evidence": [
+      {
+       "type": "selftest",
+       "ref": "next/usr/lib/eFa/python/efa_sign.py"
+      },
+      {
+       "type": "file",
+       "ref": "docs/backup-signature.md"
+      },
+      {
+       "type": "file",
+       "ref": "docs/backup-eu.md"
+      },
+      {
+       "type": "wazuh-rule",
+       "ref": "108094"
+      },
+      {
+       "type": "test",
+       "ref": "test_restore_test.RestoreTest.test_dump_tables"
+      },
+      {
+       "type": "test",
+       "ref": "test_restore_test.RestoreTest.test_run_records"
+      },
+      {
+       "type": "hardening",
+       "ref": "A restore test of a backup passed in the last 35 days"
+      }
+     ]
+    },
+    {
+     "id": "A.8.15",
+     "title": "Logging",
+     "title_de": "Protokollierung",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "Audit log, strict chain, events.",
+     "scope_de": "Audit-Log, strikte Kette, Ereignisse.",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "test",
+       "ref": "test_insider_hardening.Efactl.test_audit_file_lines_cannot_be_forged"
+      },
+      {
+       "type": "test",
+       "ref": "test_insider_hardening.Efactl.test_a_failed_change_is_in_the_audit_log_whatever_its_error"
+      },
+      {
+       "type": "selftest",
+       "ref": "next/usr/sbin/efactl"
+      },
+      {
+       "type": "wazuh-rule",
+       "ref": "108030"
+      },
+      {
+       "type": "hardening",
+       "ref": "The strict audit log has a valid signed anchor of the last two days"
+      }
+     ]
+    },
+    {
+     "id": "A.8.16",
+     "title": "Monitoring activities",
+     "title_de": "Überwachungstätigkeiten",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "Attack alert, events, Wazuh.",
+     "scope_de": "Angriffsalarm, Ereignisse, Wazuh.",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "test",
+       "ref": "test_wazuh_rules.WazuhRules.test_every_alert_has_compliance_groups"
+      },
+      {
+       "type": "test",
+       "ref": "test_wazuh_rules.WazuhRules.test_events_exist"
+      }
+     ]
+    },
+    {
+     "id": "A.8.17",
+     "title": "Clock synchronisation",
+     "title_de": "Uhrensynchronisation",
+     "status": "covered",
+     "owner": "os",
+     "scope": "chronyd.",
+     "scope_de": "chronyd.",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "hardening",
+       "ref": "chronyd runs"
+      }
+     ]
+    },
+    {
+     "id": "A.8.20",
+     "title": "Network security",
+     "title_de": "Netzwerksicherheit",
+     "status": "covered",
+     "owner": "shared",
+     "scope": "Firewall with guard.",
+     "scope_de": "Firewall mit Wächter.",
+     "limits": "",
+     "operator_share": "The network around the gateway (perimeter firewall, segmentation) is the operator's.",
+     "operator_share_de": "Das Netzwerk um das Gateway (Perimeter-Firewall, Segmentierung) ist Sache des Betreibers.",
+     "evidence": [
+      {
+       "type": "hardening",
+       "ref": "The firewall runs"
+      },
+      {
+       "type": "command",
+       "ref": "firewall-guard-status"
+      },
+      {
+       "type": "wazuh-rule",
+       "ref": "108022"
+      },
+      {
+       "type": "test",
+       "ref": "test_f2b_admin_networks.AdminExemptNetworks.test_no_entry_as_wide_as_the_internet"
+      }
+     ]
+    },
+    {
+     "id": "A.8.23",
+     "title": "Web filtering",
+     "title_de": "Webfilterung",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "Link check on click for links in mail.",
+     "scope_de": "Linkprüfung beim Klick für Links in Mails.",
+     "limits": "Only links in mail.",
+     "limits_de": "Nur Links in Mails.",
+     "evidence": [
+      {
+       "type": "selftest",
+       "ref": "next/usr/lib/eFa/python/efa_links.py"
+      }
+     ]
+    },
+    {
+     "id": "A.8.24",
+     "title": "Use of cryptography",
+     "title_de": "Verwendung von Kryptographie",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "TLS profiles, key lengths after BSI TR-02102-1; TLS required per partner, suggested for every partner that publishes DANE or MTA-STS (tls-partner-suggest). 6.0.0.7: the PIN of a key in a PKCS#11 module (backup signature, S/MIME) is kept in a 0400 file and given to OpenSSL as pin-source=file:, never on a command line.",
+     "scope_de": "TLS-Profile, Schlüssellängen nach BSI TR-02102-1; TLS pro Partner verpflichtend, vorgeschlagen für jeden Partner, der DANE oder MTA-STS veröffentlicht (tls-partner-suggest). 6.0.0.7: Die PIN eines Schlüssels in einem PKCS#11-Modul (Sicherungssignatur, S/MIME) liegt in einer Datei mit 0400 und wird OpenSSL als pin-source=file: übergeben, nie auf einer Kommandozeile.",
+     "limits": "Port 25 is opportunistic (RFC 3207).",
+     "limits_de": "Port 25 ist opportunistisch (RFC 3207).",
+     "operator_share": "Requiring TLS per partner domain is the operator's setting.",
+     "operator_share_de": "TLS pro Partner-Domain zu verlangen ist eine Einstellung des Betreibers.",
+     "evidence": [
+      {
+       "type": "hardening",
+       "ref": "Incoming SMTP offers TLS 1.2 or newer only"
+      },
+      {
+       "type": "hardening",
+       "ref": "Certificate of web and mail: RSA from 3000 bits or ECC (P-256, P-384)"
+      },
+      {
+       "type": "hardening",
+       "ref": "SSH host key RSA from 3000 bits"
+      },
+      {
+       "type": "hardening",
+       "ref": "DKIM RSA keys from 3000 bits (Ed25519 next to them)"
+      },
+      {
+       "type": "standard",
+       "ref": "bsi-02102-1"
+      },
+      {
+       "type": "test",
+       "ref": "test_tls_partner_suggest.Suggest.test_candidates"
+      },
+      {
+       "type": "hardening",
+       "ref": "Incoming mail on port 25 without TLS: under 5 % (7 days)"
+      },
+      {
+       "type": "selftest",
+       "ref": "next/usr/sbin/efactl"
+      },
+      {
+       "type": "file",
+       "ref": "docs/hsm.md"
+      }
+     ]
+    },
+    {
+     "id": "A.5, A.6, A.7",
+     "title": "Organisational, people and physical controls",
+     "title_de": "Organisatorische, personenbezogene und physische Maßnahmen",
+     "status": "out-of-scope",
+     "owner": "operator",
+     "scope": "The organisation that runs eFa-next.",
+     "scope_de": "Die Organisation, die eFa-next betreibt.",
+     "limits": "",
+     "evidence": []
+    }
+   ]
+  },
+  {
+   "id": "bsi",
+   "title": "BSI technical guidelines and IT-Grundschutz",
+   "title_de": "Technische Richtlinien des BSI und IT-Grundschutz",
+   "version": "TR-02102 2026-01, TR-03108 2.0, TR-03116-4 2025",
+   "applies": "Settings eFa-next checks against the published guidelines (security standards of eFa-next).",
+   "applies_de": "Einstellungen, die eFa-next gegen die veröffentlichten Richtlinien prüft (Sicherheitsstandards von eFa-next).",
+   "controls": [
+    {
+     "id": "TR-02102-1",
+     "title": "Key lengths",
+     "title_de": "Schlüssellängen",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "Certificates, SSH host keys and DKIM keys checked.",
+     "scope_de": "Zertifikate, SSH-Hostschlüssel und DKIM-Schlüssel geprüft.",
+     "limits": "An RSA 2048 certificate fails the check and needs a new key.",
+     "limits_de": "Ein RSA-2048-Zertifikat besteht die Prüfung nicht und braucht einen neuen Schlüssel.",
+     "evidence": [
+      {
+       "type": "hardening",
+       "ref": "Certificate of web and mail: RSA from 3000 bits or ECC (P-256, P-384)"
+      },
+      {
+       "type": "hardening",
+       "ref": "SSH host key RSA from 3000 bits"
+      },
+      {
+       "type": "hardening",
+       "ref": "DKIM RSA keys from 3000 bits (Ed25519 next to them)"
+      },
+      {
+       "type": "standard",
+       "ref": "bsi-02102-1"
+      }
+     ]
+    },
+    {
+     "id": "TR-02102-2",
+     "title": "TLS",
+     "title_de": "TLS",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "TLS profile BSI for Postfix and nginx; hybrid post-quantum key exchange where the platform and the service have it.",
+     "scope_de": "TLS-Profil BSI für Postfix und nginx; hybrider Post-Quanten-Schlüsselaustausch, wo Plattform und Dienst ihn haben.",
+     "limits": "Hybrid key exchange X25519MLKEM768 on EL9 and EL10 (OpenSSL 3.5) on the web interface (443), the cluster (8460) and the provisioning API (8463); SSH with mlkem768x25519-sha256 where OpenSSH has it, else sntrup761x25519. Not on mail (25, 587/465, outgoing): the Postfix of the operating system (3.5 on EL9, 3.8 on EL10) cannot offer it; it needs Postfix 3.10.",
+     "limits_de": "Hybrider Schlüsselaustausch X25519MLKEM768 auf EL9 und EL10 (OpenSSL 3.5) für die Weboberfläche (443), den Cluster (8460) und die Bereitstellungs-API (8463); SSH mit mlkem768x25519-sha256, wo OpenSSH es kennt, sonst sntrup761x25519. Nicht für Mail (25, 587/465, ausgehend): das Postfix des Betriebssystems (3.5 auf EL9, 3.8 auf EL10) kann ihn nicht anbieten; dafür braucht es Postfix 3.10.",
+     "evidence": [
+      {
+       "type": "standard",
+       "ref": "bsi-02102-2"
+      },
+      {
+       "type": "command",
+       "ref": "tls-profile-status"
+      },
+      {
+       "type": "hardening",
+       "ref": "Web interface (443): hybrid key exchange X25519MLKEM768 offered"
+      },
+      {
+       "type": "hardening",
+       "ref": "Mail (25, 587/465, outgoing): hybrid key exchange X25519MLKEM768 offered"
+      },
+      {
+       "type": "hardening",
+       "ref": "Cluster (8460): hybrid key exchange X25519MLKEM768 offered"
+      },
+      {
+       "type": "hardening",
+       "ref": "Provisioning API (8463): hybrid key exchange X25519MLKEM768 offered"
+      },
+      {
+       "type": "hardening",
+       "ref": "The web interface offers TLS 1.2 or newer only"
+      }
+     ]
+    },
+    {
+     "id": "TR-02102-4",
+     "title": "SSH",
+     "title_de": "SSH",
+     "status": "covered",
+     "owner": "shared",
+     "scope": "SSH profile BSI, set in the hardening wizard.",
+     "scope_de": "SSH-Profil BSI, gesetzt im Härtungsassistenten.",
+     "limits": "",
+     "operator_share": "Setting the SSH profile with the hardening wizard (a new SSH login within 10 minutes) is the operator's; the dashboard leads there until it is set.",
+     "operator_share_de": "Das SSH-Profil mit dem Härtungsassistenten zu setzen (eine neue SSH-Anmeldung innerhalb von 10 Minuten) ist Sache des Betreibers; das Dashboard führt dorthin, bis es gesetzt ist.",
+     "evidence": [
+      {
+       "type": "standard",
+       "ref": "bsi-02102-4"
+      },
+      {
+       "type": "hardening",
+       "ref": "SSH offers only BSI key exchange, ciphers, MACs and host key algorithms"
+      },
+      {
+       "type": "test",
+       "ref": "test_compliance_templates.Templates.test_ssh_profile_notice"
+      },
+      {
+       "type": "hardening",
+       "ref": "SSH: post-quantum hybrid key exchange offered"
+      }
+     ]
+    },
+    {
+     "id": "TR-03108",
+     "title": "Secure mail transport",
+     "title_de": "Sicherer E-Mail-Transport",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "TLS versions, DANE, MTA-STS, TLS-RPT, DNSSEC, a valid certificate, no system accounts on port 587; TLS required per partner, suggested for every partner that publishes DANE or MTA-STS (tls-partner-suggest).",
+     "scope_de": "TLS-Versionen, DANE, MTA-STS, TLS-RPT, DNSSEC, ein gültiges Zertifikat, keine Systemkonten auf Port 587; TLS pro Partner verpflichtend, vorgeschlagen für jeden Partner, der DANE oder MTA-STS veröffentlicht (tls-partner-suggest).",
+     "limits": "Port 25 is opportunistic for unknown partners, as TR-03108 allows.",
+     "limits_de": "Port 25 ist für unbekannte Partner opportunistisch, wie TR-03108 es zulässt.",
+     "operator_share": "Requiring TLS per known partner is the operator's setting.",
+     "operator_share_de": "TLS pro bekanntem Partner zu verlangen ist eine Einstellung des Betreibers.",
+     "evidence": [
+      {
+       "type": "hardening",
+       "ref": "Incoming SMTP offers TLS 1.2 or newer only"
+      },
+      {
+       "type": "hardening",
+       "ref": "Port 587 requires TLS 1.2 or newer"
+      },
+      {
+       "type": "hardening",
+       "ref": "Outgoing SMTP uses TLS 1.2 or newer only"
+      },
+      {
+       "type": "hardening",
+       "ref": "SMTP-AUTH only over TLS"
+      },
+      {
+       "type": "hardening",
+       "ref": "Cipher settings are valid grades"
+      },
+      {
+       "type": "standard",
+       "ref": "bsi-03108"
+      },
+      {
+       "type": "hardening",
+       "ref": "Outgoing mail uses DANE"
+      },
+      {
+       "type": "hardening",
+       "ref": "Own domains publish MTA-STS"
+      },
+      {
+       "type": "hardening",
+       "ref": "TLS reports (TLS-RPT) are read"
+      },
+      {
+       "type": "hardening",
+       "ref": "The own resolver validates DNSSEC"
+      },
+      {
+       "type": "standard",
+       "ref": "bsi-03108"
+      },
+      {
+       "type": "hardening",
+       "ref": "The server certificate is valid for more than 14 days"
+      },
+      {
+       "type": "hardening",
+       "ref": "Port 587 does not take system accounts"
+      },
+      {
+       "type": "test",
+       "ref": "test_tls_partner_suggest.Suggest.test_candidates"
+      },
+      {
+       "type": "hardening",
+       "ref": "Incoming mail on port 25 without TLS: under 5 % (7 days)"
+      }
+     ]
+    },
+    {
+     "id": "TR-03116-4",
+     "title": "TLS in federal agencies",
+     "title_de": "TLS in Bundesbehörden",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "TLS of web, submission and mail checked against TR-03116-4 (Stand 2025).",
+     "scope_de": "TLS von Web, Submission und Mail gegen TR-03116-4 (Stand 2025) geprüft.",
+     "limits": "Checked as a security standard: TLS versions, cipher suites, groups, TLS 1.3, session lifetime, no 0-RTT, certificate keys.",
+     "limits_de": "Als Sicherheitsstandard geprüft: TLS-Versionen, Cipher-Suites, Gruppen, TLS 1.3, Sitzungsdauer, kein 0-RTT, Zertifikatsschlüssel.",
+     "evidence": [
+      {
+       "type": "standard",
+       "ref": "bsi-03116-4"
+      },
+      {
+       "type": "test",
+       "ref": "test_compliance_small.Small.test_tr_03116_4"
+      }
+     ]
+    },
+    {
+     "id": "OPS.1.1.5",
+     "title": "Logging",
+     "title_de": "Protokollierung",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "Audit log with signed daily anchors.",
+     "scope_de": "Audit-Log mit signierten täglichen Ankern.",
+     "limits": "Strict mode off by default.",
+     "limits_de": "Strikter Modus standardmäßig aus.",
+     "evidence": [
+      {
+       "type": "hardening",
+       "ref": "The strict audit log has a valid signed anchor of the last two days"
+      },
+      {
+       "type": "command",
+       "ref": "audit-strict-status",
+       "key": "on",
+       "equals": true
+      },
+      {
+       "type": "command",
+       "ref": "audit-anchor-verify",
+       "key": "ok",
+       "equals": true
+      },
+      {
+       "type": "wazuh-rule",
+       "ref": "108060"
+      },
+      {
+       "type": "wazuh-rule",
+       "ref": "108061"
+      },
+      {
+       "type": "file",
+       "ref": "docs/audit-anchor.md"
+      }
+     ]
+    },
+    {
+     "id": "APP.5.3",
+     "title": "General e-mail client and server",
+     "title_de": "Allgemeiner E-Mail-Client und -Server",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "Filtering, TLS, SPF, DKIM, DMARC, ARC.",
+     "scope_de": "Filterung, TLS, SPF, DKIM, DMARC, ARC.",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "selftest",
+       "ref": "next/usr/local/sbin/efa-cdr.py"
+      },
+      {
+       "type": "command",
+       "ref": "scan-status",
+       "key": "enabled",
+       "equals": true
+      },
+      {
+       "type": "hardening",
+       "ref": "Incoming SMTP offers TLS 1.2 or newer only"
+      },
+      {
+       "type": "hardening",
+       "ref": "Outgoing mail uses DANE"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cis-el",
+   "title": "CIS AlmaLinux OS 9/10 Benchmark (the parts eFa-next checks)",
+   "title_de": "CIS AlmaLinux OS 9/10 Benchmark (die Teile, die eFa-next prüft)",
+   "version": "Benchmark 2.0",
+   "applies": "Only the recommendations that eFa-next checks or sets; not a full CIS assessment.",
+   "applies_de": "Nur die Empfehlungen, die eFa-next prüft oder setzt; keine vollständige CIS-Bewertung.",
+   "controls": [
+    {
+     "id": "1.6",
+     "title": "Mandatory access control (SELinux)",
+     "title_de": "Verpflichtende Zugriffskontrolle (SELinux)",
+     "status": "covered",
+     "owner": "os",
+     "scope": "SELinux enforcing, own policy module.",
+     "scope_de": "SELinux im Modus enforcing, eigenes Policy-Modul.",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "test",
+       "ref": "test_selinux_policy.SelinuxPolicyTests.test_types_required"
+      },
+      {
+       "type": "hardening",
+       "ref": "SELinux enforces"
+      }
+     ]
+    },
+    {
+     "id": "1.10",
+     "title": "System-wide crypto policy",
+     "title_de": "Systemweite Krypto-Richtlinie",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "Crypto policy set by the security standards.",
+     "scope_de": "Krypto-Richtlinie durch die Sicherheitsstandards gesetzt.",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "standard",
+       "ref": "cis-el"
+      }
+     ]
+    },
+    {
+     "id": "3.3",
+     "title": "Kernel network parameters",
+     "title_de": "Netzwerkparameter des Kernels",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "sysctl values of the hardening report.",
+     "scope_de": "sysctl-Werte des Härtungsberichts.",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "standard",
+       "ref": "cis-el"
+      },
+      {
+       "type": "command",
+       "ref": "hardening-report"
+      }
+     ]
+    },
+    {
+     "id": "4.1",
+     "title": "Host firewall",
+     "title_de": "Host-Firewall",
+     "status": "covered",
+     "owner": "shared",
+     "scope": "firewalld with the firewall guard.",
+     "scope_de": "firewalld mit dem Firewall-Wächter.",
+     "limits": "",
+     "operator_share": "The network around the gateway (perimeter firewall, segmentation) is the operator's.",
+     "operator_share_de": "Das Netzwerk um das Gateway (Perimeter-Firewall, Segmentierung) ist Sache des Betreibers.",
+     "evidence": [
+      {
+       "type": "hardening",
+       "ref": "The firewall runs"
+      },
+      {
+       "type": "command",
+       "ref": "firewall-guard-status"
+      }
+     ]
+    },
+    {
+     "id": "5.1",
+     "title": "SSH server configuration",
+     "title_de": "Konfiguration des SSH-Servers",
+     "status": "covered",
+     "owner": "shared",
+     "scope": "No root login through SSH (also not with a key), no empty passwords, at most 4 tries.",
+     "scope_de": "Keine root-Anmeldung über SSH (auch nicht mit Schlüssel), keine leeren Passwörter, höchstens 4 Versuche.",
+     "limits": "After an upgrade root login stays on until another admin with full sudo rights can log in through SSH (red on the dashboard).",
+     "limits_de": "Nach einem Upgrade bleibt die root-Anmeldung aktiv, bis sich ein weiterer Admin mit vollen sudo-Rechten über SSH anmelden kann (rot im Dashboard).",
+     "operator_share": "Creating that admin after an upgrade is the operator's.",
+     "operator_share_de": "Diesen Admin nach einem Upgrade anzulegen ist Sache des Betreibers.",
+     "evidence": [
+      {
+       "type": "hardening",
+       "ref": "Root cannot log in with a password"
+      },
+      {
+       "type": "hardening",
+       "ref": "Root cannot log in through SSH"
+      },
+      {
+       "type": "hardening",
+       "ref": "No empty passwords over SSH"
+      },
+      {
+       "type": "hardening",
+       "ref": "At most 4 login attempts per connection"
+      },
+      {
+       "type": "hardening",
+       "ref": "No X11 forwarding"
+      },
+      {
+       "type": "standard",
+       "ref": "cis-el"
+      },
+      {
+       "type": "test",
+       "ref": "test_compliance_templates.Templates.test_ssh_profile_notice"
+      }
+     ]
+    },
+    {
+     "id": "5.4",
+     "title": "Password hashing and files",
+     "title_de": "Passwort-Hashing und -Dateien",
+     "status": "covered",
+     "owner": "os",
+     "scope": "SHA-512 or yescrypt, /etc/shadow root only.",
+     "scope_de": "SHA-512 oder yescrypt, /etc/shadow nur für root.",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "hardening",
+       "ref": "Passwords are stored with SHA-512 or yescrypt"
+      },
+      {
+       "type": "hardening",
+       "ref": "/etc/shadow is readable by root only"
+      }
+     ]
+    },
+    {
+     "id": "6.2",
+     "title": "Logging and auditing (auditd)",
+     "title_de": "Protokollierung und Auditierung (auditd)",
+     "status": "covered",
+     "owner": "os",
+     "scope": "auditd runs; eFa-next rules for its own files.",
+     "scope_de": "auditd läuft; eFa-next-Regeln für die eigenen Dateien.",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "hardening",
+       "ref": "auditd runs"
+      },
+      {
+       "type": "command",
+       "ref": "audit-strict-status"
+      }
+     ]
+    },
+    {
+     "id": "2.3",
+     "title": "Time synchronisation",
+     "title_de": "Zeitsynchronisation",
+     "status": "covered",
+     "owner": "os",
+     "scope": "chronyd.",
+     "scope_de": "chronyd.",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "hardening",
+       "ref": "chronyd runs"
+      }
+     ]
+    },
+    {
+     "id": "3.1",
+     "title": "Network configuration",
+     "title_de": "Netzwerkkonfiguration",
+     "status": "covered",
+     "owner": "shared",
+     "scope": "No interface with a profile the network service made by itself.",
+     "scope_de": "Keine Schnittstelle mit einem Profil, das der Netzwerkdienst selbst angelegt hat.",
+     "limits": "",
+     "operator_share": "Network profiles of the host outside eFa-next are the operator's.",
+     "operator_share_de": "Netzwerkprofile des Hosts außerhalb von eFa-next sind Sache des Betreibers.",
+     "evidence": [
+      {
+       "type": "hardening",
+       "ref": "No interface with a profile the network service made by itself (DHCP from any network)"
+      }
+     ]
+    },
+    {
+     "id": "1.9",
+     "title": "Updates installed",
+     "title_de": "Updates installiert",
+     "status": "covered",
+     "owner": "shared",
+     "scope": "dnf-automatic, or the update policy of eFa-next with the operating system (security or all).",
+     "scope_de": "dnf-automatic oder die Update-Richtlinie von eFa-next mit dem Betriebssystem (security oder all).",
+     "limits": "",
+     "operator_share": "Installing the updates (or switching automatic updates on) is the operator's.",
+     "operator_share_de": "Die Updates zu installieren (oder automatische Updates einzuschalten) ist Sache des Betreibers.",
+     "evidence": [
+      {
+       "type": "hardening",
+       "ref": "Operating system updates are installed automatically"
+      },
+      {
+       "type": "command",
+       "ref": "autoupdate-status"
+      },
+      {
+       "type": "test",
+       "ref": "test_compliance_small.Small.test_cis_19_takes_the_update_policy"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "gpg13",
+   "title": "GPG13 Protective Monitoring",
+   "title_de": "GPG13 Protective Monitoring",
+   "version": "UK HMG Good Practice Guide 13",
+   "applies": "A mail gateway as a boundary monitoring point; used by the Wazuh dashboards.",
+   "applies_de": "Ein Mail-Gateway als Überwachungspunkt an der Grenze; genutzt von den Wazuh-Dashboards.",
+   "controls": [
+    {
+     "id": "PMC1",
+     "title": "Accurate time in logs",
+     "title_de": "Genaue Zeit in Protokollen",
+     "status": "covered",
+     "owner": "os",
+     "scope": "chronyd.",
+     "scope_de": "chronyd.",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "hardening",
+       "ref": "chronyd runs"
+      }
+     ]
+    },
+    {
+     "id": "PMC2",
+     "title": "Recording of business traffic crossing a boundary",
+     "title_de": "Aufzeichnung des Geschäftsverkehrs über eine Grenze",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "Mail log of every message with its result.",
+     "scope_de": "Mail-Log jeder Nachricht mit ihrem Ergebnis.",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "selftest",
+       "ref": "next/usr/local/sbin/efa-maillog.py"
+      }
+     ]
+    },
+    {
+     "id": "PMC3",
+     "title": "Suspicious activity at the boundary",
+     "title_de": "Verdächtige Aktivität an der Grenze",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "Blocklist hits, viruses, bans as events.",
+     "scope_de": "Blocklisten-Treffer, Viren, Sperren als Ereignisse.",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "wazuh-rule",
+       "ref": "108013"
+      },
+      {
+       "type": "wazuh-rule",
+       "ref": "108041"
+      },
+      {
+       "type": "wazuh-rule",
+       "ref": "108040"
+      }
+     ]
+    },
+    {
+     "id": "PMC4",
+     "title": "Workstation, device and system activity",
+     "title_de": "Aktivität von Arbeitsplätzen, Geräten und Systemen",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "Service monitor events.",
+     "scope_de": "Ereignisse des Dienstmonitors.",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "wazuh-rule",
+       "ref": "108020"
+      },
+      {
+       "type": "test",
+       "ref": "test_threat.Threat.test_a_service_down_counts_at_the_second_check"
+      }
+     ]
+    },
+    {
+     "id": "PMC7",
+     "title": "Session activity by user",
+     "title_de": "Sitzungsaktivität nach Benutzer",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "Audit log with user, address, command; session list.",
+     "scope_de": "Audit-Log mit Benutzer, Adresse, Befehl; Sitzungsliste.",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "test",
+       "ref": "test_insider_hardening.Efactl.test_audit_file_lines_cannot_be_forged"
+      },
+      {
+       "type": "test",
+       "ref": "test_insider_hardening.Efactl.test_a_failed_change_is_in_the_audit_log_whatever_its_error"
+      },
+      {
+       "type": "command",
+       "ref": "session-list"
+      }
+     ]
+    },
+    {
+     "id": "PMC8",
+     "title": "Data backup status",
+     "title_de": "Status der Datensicherung",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "Backup alarm and event.",
+     "scope_de": "Sicherungsalarm und -ereignis.",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "wazuh-rule",
+       "ref": "108094"
+      },
+      {
+       "type": "selftest",
+       "ref": "next/usr/lib/eFa/python/efa_sign.py"
+      }
+     ]
+    },
+    {
+     "id": "PMC9",
+     "title": "Alerting critical events",
+     "title_de": "Alarmierung bei kritischen Ereignissen",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "Events to SIEM, OTLP and Wazuh with levels.",
+     "scope_de": "Ereignisse an SIEM, OTLP und Wazuh mit Stufen.",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "test",
+       "ref": "test_wazuh_rules.WazuhRules.test_every_alert_has_compliance_groups"
+      },
+      {
+       "type": "test",
+       "ref": "test_wazuh_rules.WazuhRules.test_events_exist"
+      }
+     ]
+    },
+    {
+     "id": "PMC10",
+     "title": "Status of the audit system",
+     "title_de": "Status des Audit-Systems",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "audit-verify, audit-anchor-verify, hardening check.",
+     "scope_de": "audit-verify, audit-anchor-verify, Härtungsprüfung.",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "hardening",
+       "ref": "The strict audit log has a valid signed anchor of the last two days"
+      },
+      {
+       "type": "command",
+       "ref": "audit-strict-status",
+       "key": "on",
+       "equals": true
+      },
+      {
+       "type": "command",
+       "ref": "audit-anchor-verify",
+       "key": "ok",
+       "equals": true
+      }
+     ]
+    },
+    {
+     "id": "PMC12",
+     "title": "Legal framework",
+     "title_de": "Rechtlicher Rahmen",
+     "status": "out-of-scope",
+     "owner": "operator",
+     "scope": "The organisation that runs eFa-next.",
+     "scope_de": "Die Organisation, die eFa-next betreibt.",
+     "limits": "",
+     "evidence": []
+    }
+   ]
+  },
+  {
+   "id": "rfc9325",
+   "title": "RFC 9325 (BCP 195): TLS and DTLS recommendations",
+   "title_de": "RFC 9325 (BCP 195): Empfehlungen für TLS und DTLS",
+   "version": "November 2022",
+   "applies": "TLS of the mail and web services of eFa-next.",
+   "applies_de": "TLS der Mail- und Webdienste von eFa-next.",
+   "controls": [
+    {
+     "id": "4.1",
+     "title": "Protocol versions",
+     "title_de": "Protokollversionen",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "TLS 1.2 and 1.3 only.",
+     "scope_de": "Nur TLS 1.2 und 1.3.",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "standard",
+       "ref": "rfc9325"
+      },
+      {
+       "type": "hardening",
+       "ref": "Incoming SMTP offers TLS 1.2 or newer only"
+      },
+      {
+       "type": "hardening",
+       "ref": "Port 587 requires TLS 1.2 or newer"
+      },
+      {
+       "type": "hardening",
+       "ref": "Outgoing SMTP uses TLS 1.2 or newer only"
+      }
+     ]
+    },
+    {
+     "id": "4.2",
+     "title": "Cipher suites",
+     "title_de": "Cipher-Suites",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "AEAD and ECDHE only in the profiles.",
+     "scope_de": "Nur AEAD und ECDHE in den Profilen.",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "standard",
+       "ref": "rfc9325"
+      },
+      {
+       "type": "hardening",
+       "ref": "Cipher settings are valid grades"
+      }
+     ]
+    },
+    {
+     "id": "3.9",
+     "title": "Opportunistic TLS on port 25",
+     "title_de": "Opportunistisches TLS auf Port 25",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "Port 25 opportunistic, DANE and MTA-STS where published; TLS required per partner, suggested for every partner that publishes DANE or MTA-STS (tls-partner-suggest).",
+     "scope_de": "Port 25 opportunistisch, DANE und MTA-STS, wo veröffentlicht; TLS pro Partner verpflichtend, vorgeschlagen für jeden Partner, der DANE oder MTA-STS veröffentlicht (tls-partner-suggest).",
+     "limits": "Port 25 is opportunistic (RFC 3207), by design.",
+     "limits_de": "Port 25 ist opportunistisch (RFC 3207), so vorgesehen.",
+     "operator_share": "Requiring TLS per partner domain is the operator's setting.",
+     "operator_share_de": "TLS pro Partner-Domain zu verlangen ist eine Einstellung des Betreibers.",
+     "evidence": [
+      {
+       "type": "hardening",
+       "ref": "Outgoing mail uses DANE"
+      },
+      {
+       "type": "hardening",
+       "ref": "Own domains publish MTA-STS"
+      },
+      {
+       "type": "test",
+       "ref": "test_tls_partner_suggest.Suggest.test_candidates"
+      },
+      {
+       "type": "hardening",
+       "ref": "Incoming mail on port 25 without TLS: under 5 % (7 days)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "eu-sovereignty",
+   "title": "EU digital sovereignty (own criteria of eFa-next)",
+   "title_de": "Digitale Souveränität der EU (eigene Kriterien von eFa-next)",
+   "version": "eFa-next",
+   "applies": "Own criteria, no external standard; each one checkable.",
+   "applies_de": "Eigene Kriterien, kein externer Standard; jedes einzeln prüfbar.",
+   "controls": [
+    {
+     "id": "SOV-1",
+     "title": "Open source, self-hosted",
+     "title_de": "Open Source, selbst gehostet",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "AGPL-3.0, runs on the operator's own server; no service of the project is needed to run it.",
+     "scope_de": "AGPL-3.0, läuft auf dem eigenen Server des Betreibers; für den Betrieb ist kein Dienst des Projekts nötig.",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "test",
+       "ref": "test_legal_check.RepositoryTests.test_repository_has_only_the_open_findings"
+      },
+      {
+       "type": "file",
+       "ref": "DISCLAIMER.md"
+      },
+      {
+       "type": "file",
+       "ref": "LICENSE"
+      }
+     ]
+    },
+    {
+     "id": "SOV-2",
+     "title": "No telemetry",
+     "title_de": "Keine Telemetrie",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "No analytics or telemetry; outgoing connections are the ones an admin turns on. 6.0.0.7 (G7-19): the failover watch of the uplinks asks no third party by default (the gateway of the main uplink, or probes the admin chose; security review F8).",
+     "scope_de": "Keine Analyse oder Telemetrie; ausgehende Verbindungen sind die, die ein Admin einschaltet. 6.0.0.7 (G7-19): Die Failover-Überwachung der Uplinks fragt standardmäßig keinen Dritten (das Gateway des Haupt-Uplinks oder Prüfziele, die der Admin gewählt hat; Sicherheitsreview F8).",
+     "limits": "A check of known names, not a proof of absence.",
+     "limits_de": "Eine Prüfung bekannter Namen, kein Beweis der Abwesenheit.",
+     "evidence": [
+      {
+       "type": "test",
+       "ref": "test_no_telemetry.NoTelemetry.test_no_known_telemetry_endpoint"
+      },
+      {
+       "type": "command",
+       "ref": "uplink-failover-status"
+      }
+     ]
+    },
+    {
+     "id": "SOV-3",
+     "title": "EU-only backup targets",
+     "title_de": "Sicherungsziele nur in der EU",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "With the EU link, backups only to providers in European hands.",
+     "scope_de": "Mit der EU-Bindung Sicherungen nur zu Anbietern in europäischer Hand.",
+     "limits": "A host can opt out with a typed confirmation.",
+     "limits_de": "Ein Host kann mit einer eingetippten Bestätigung darauf verzichten.",
+     "evidence": [
+      {
+       "type": "command",
+       "ref": "eu-relation-status",
+       "key": "global",
+       "equals": "yes"
+      },
+      {
+       "type": "test",
+       "ref": "test_setup_defaults.SetupDefaults.test_fresh_on_upgrade_unchanged"
+      },
+      {
+       "type": "file",
+       "ref": "docs/eu-relation.md"
+      },
+      {
+       "type": "file",
+       "ref": "docs/backup-eu.md"
+      }
+     ]
+    },
+    {
+     "id": "SOV-4",
+     "title": "Signed updates from the own repository",
+     "title_de": "Signierte Updates aus dem eigenen Repository",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "GPG-signed packages and SHA256SUMS, key pinned; GitHub only a mirror.",
+     "scope_de": "GPG-signierte Pakete und SHA256SUMS, Schlüssel gepinnt; GitHub nur ein Spiegel.",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "file",
+       "ref": "next/usr/share/eFa/RPM-GPG-KEY-efa-next"
+      },
+      {
+       "type": "file",
+       "ref": "scripts/publish/publish-release.sh"
+      },
+      {
+       "type": "test",
+       "ref": "test_update_policy.DnfCallSites.test_no_dnf_transaction_bypasses_the_runner"
+      }
+     ]
+    },
+    {
+     "id": "SOV-5",
+     "title": "SBOM for every release",
+     "title_de": "SBOM für jedes Release",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "CycloneDX SBOM, checked against the official schema.",
+     "scope_de": "CycloneDX-SBOM, gegen das offizielle Schema geprüft.",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "selftest",
+       "ref": "build/sbom.py"
+      },
+      {
+       "type": "file",
+       "ref": "build/sbom.py"
+      }
+     ]
+    },
+    {
+     "id": "SOV-6",
+     "title": "Verifiable compliance file",
+     "title_de": "Überprüfbare Compliance-Datei",
+     "status": "covered",
+     "owner": "efa-next",
+     "scope": "This file, its SHA-256 in the signed SHA256SUMS, an OSCAL export, efactl compliance-verify and a result signed by the host.",
+     "scope_de": "Diese Datei, ihr SHA-256 in den signierten SHA256SUMS, ein OSCAL-Export, efactl compliance-verify und ein vom Host signiertes Ergebnis.",
+     "limits": "",
+     "evidence": [
+      {
+       "type": "test",
+       "ref": "test_compliance_file.Build.test_release_file_is_valid"
+      },
+      {
+       "type": "command",
+       "ref": "compliance-verify"
+      },
+      {
+       "type": "test",
+       "ref": "test_compliance_file.Build.test_oscal_export_is_valid"
+      },
+      {
+       "type": "test",
+       "ref": "test_compliance_file.Verify.test_signed_result_round_trip_and_tamper"
+      },
+      {
+       "type": "test",
+       "ref": "test_compliance_file.Verify.test_signed_only_for_the_whole_system"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

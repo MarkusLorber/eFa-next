@@ -1,6 +1,6 @@
 # EU conformity: GDPR, CRA, NIS2 (technical mapping)
 
-A technical mapping of requirements to the functions of eFa-next 6.0.0.8 (S2, status checked for 6.0.0.8). It is no legal advice, no legally binding statement and no certification ([DISCLAIMER.md](../../DISCLAIMER.md)):
+A technical mapping of requirements to the functions of eFa-next 6.0.0.9 (S2, status checked for 6.0.0.9). It is no legal advice, no legally binding statement and no certification ([DISCLAIMER.md](../../DISCLAIMER.md)):
 the operator stays responsible for the use. Status, in the words of the compliance files (`docs/compliance/README.md`): **covered** (eFa-next does its part: built and on by
 default for new installs), **partial** (built, needs a setting or a step of the operator, or covers part of the requirement),
 **not covered** (planned).
@@ -41,6 +41,7 @@ default for new installs), **partial** (built, needs a setting or a step of the 
 | Access control, MFA | Roles, scopes, OIDC/LDAP; TOTP and passkeys (5r/5s, block 3); no root login through SSH (6.0.0.8) | partial | 2FA per role is a setting of the operator (2FA policy) |
 | Cryptography | TLS profiles (5t), DANE, MTA-STS checks, PQC hybrid with EL10 (6.0.0.6) | partial | PQC hybrid only on EL10 hosts |
 | Backup and recovery | Encrypted, signed (C2), EU only (5z), restore checked | covered | |
+| Business continuity of mail | Outage mode (6.0.0.9): mail waits 30 days while the receiving servers are down, the disk of the queue is guarded (4xx before full), alarms outside the own mail, a way back without bounces; emergency access and emergency login for users | covered | |
 | Supply chain | SBOM, signed repository, dependencies from distribution repositories only | covered | |
 
 ## ePrivacy and Austrian TKG 2021

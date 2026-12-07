@@ -59,8 +59,7 @@ eFa-next ist dafür ausgelegt, Betreibern bei ihren Pflichten nach EU-Recht zu h
 rechtskonform und ist nicht zertifiziert.
 
 - **Cyber Resilience Act (CRA):** eine Kontaktadresse für Schwachstellenmeldungen ([SECURITY.md](SECURITY.md)),
-  Sicherheitsupdates als signierte Releases, veröffentlichte Advisories und eine Software-Stückliste (SBOM, CycloneDX) zu jedem
-  Release.
+  Sicherheitsupdates als signierte Releases und veröffentlichte Advisories.
 - **Compliance-Datei je Release** (ab 6.0.0.6.7): für jeden betrachteten Standard, welche Controls das Release abdeckt, teilweise
   abdeckt oder nicht abdeckt, jeweils mit Nachweis; als JSON, Markdown (Englisch und Deutsch) und OSCAL, in den signierten
   Prüfsummen des Release. Sie ist keine rechtlich verbindliche Aussage.
@@ -115,4 +114,4 @@ und bleibt dafür verantwortlich.
 Alles, was von eFa-next stammt, steht unter der GNU Affero General Public License, Version 3 oder später
 (AGPL-3.0-or-later, [LICENSE](LICENSE)). Die Programme, die eFa-next verwendet und nicht verändert, etwa Postfix, rspamd,
 ClamAV, MariaDB, Redis, nginx, Unbound, die Python-Bibliotheken und die Pakete des Betriebssystems, behalten ihre eigenen
-Lizenzen; die SBOM jedes Release nennt jede Komponente mit Version und Lizenz. Einzelheiten: [LICENSES.md](LICENSES.md).
+Lizenzen. Einzelheiten: [LICENSES.md](LICENSES.md).

@@ -26,14 +26,16 @@ NAV = [
                       ('Two-factor login (2FA)', ['totp-status', 'totp-setup', 'totp-confirm', 'totp-recovery-new', 'totp-disable', 'passkey-status', 'passkey-register', 'passkey-remove'], 'advanced'),
                       ('Newsletters and my spam limit', ['graymail-status', 'graymail-mine-set', 'user-spam-status', 'user-spam-mine-set']),
                       ('Recall my mail', ['recall-list', 'recall-withdraw']),
-                      ('Emergency access to my mail', ['emergency-list', 'emergency-show', 'emergency-file', 'emergency-export', 'emergency-export-fetch'])],
+                      ('Emergency access to my mail', ['emergency-list', 'emergency-show', 'emergency-file', 'emergency-export', 'emergency-export-fetch']),
+                      ('Emergency login', ['emergency-login-status', 'emergency-login-set'])],
          'autoload': ['uq-list'],
          # 6.0.0.6.x (Hans): no double cards. These are the user portal's; an admin has My account and the admin pages.
-         'portal_only': ['My settings', 'My account', 'Two-factor login (2FA)', 'Newsletters and my spam limit', 'Emergency access to my mail'],
+         'portal_only': ['My settings', 'My account', 'Two-factor login (2FA)', 'Newsletters and my spam limit', 'Emergency access to my mail', 'Emergency login'],
          'notes': {'uq-set': 'Off by default: mail is then rejected as before. A virus only gets out through a super-admin. '
                              'A released mail does not pass the filters again.'}},
                 {'slug': 'queue', 'title': 'Mail queue', 'sub': 'Mail Postfix holds: being delivered, waiting, held. Every action asks first and is logged.',
          'sections': [('Queue', ['queue-list', 'queue-show', 'queue-action', 'queue-flush']),
+                      ('Outage mode', ['continuity-status', 'continuity-set']),
                       ('Spooling and receiving servers', ['spool-status', 'spool-set'], 'advanced'),
                       ('Alarm', ['queue-alarm-set'], 'advanced')],
          'autoload': ['queue-list'],
@@ -445,7 +447,7 @@ def _admin_page(page):
 ADMIN_NAV = [(group, [_admin_page(page) for page in pages]) for group, pages in NAV]
 ADMIN_PAGES = {page['slug']: page for _, pages in ADMIN_NAV for page in pages}
 # A status shown inside the card of its switch: one card per topic.
-STATUS_OF = {'disclaimer-set': 'disclaimer-status', 'disclaimer-template-set': 'disclaimer-status', 'disclaimer-template-remove': 'disclaimer-status', 'disclaimer-restore': 'disclaimer-status', 'disclaimer-import': 'disclaimer-status', 'retention-set': 'retention-status', 'bulk-set': 'bulk-status', 'archive-set': 'archive-status', 'archive-remove': 'archive-status', 'pdf-set': 'pdf-status', 'pdf-password-set': 'pdf-status', 'dlp-set': 'dlp-status', 'dlp-rule-set': 'dlp-status', 'spool-set': 'spool-status', 'phish-set': 'phish-status', 'banner-set': 'banner-status', 'milter-health-set': 'milter-health-status', 'mta-sts-set': 'mta-sts-show', 'dane-set': 'dane-status', 'links-set': 'links-status', 'ml-set': 'ml-status', 'ml-train': 'ml-status', 'cdr-set': 'cdr-status', 'cdr-outbound-set': 'cdr-status', 'attachment-set': 'attachment-status', 'neural-set': 'neural-status', 'bec-set': 'bec-status', 'bec-vip-set': 'bec-status', 'bec-partner-set': 'bec-status', 'my-settings-set': 'my-settings', 'audit-mode': 'audit-strict-status', 'audit-rules-set': 'audit-strict-status', 'security-check-set': 'security-status', 'siem-set': 'siem-status', 'otlp-set': 'otlp-status', 'api-set': 'api-status', 'oidc-set': 'oidc-status', 'ldap-set': 'ldap-status',
+STATUS_OF = {'disclaimer-set': 'disclaimer-status', 'disclaimer-template-set': 'disclaimer-status', 'disclaimer-template-remove': 'disclaimer-status', 'disclaimer-restore': 'disclaimer-status', 'disclaimer-import': 'disclaimer-status', 'retention-set': 'retention-status', 'bulk-set': 'bulk-status', 'archive-set': 'archive-status', 'archive-remove': 'archive-status', 'pdf-set': 'pdf-status', 'pdf-password-set': 'pdf-status', 'dlp-set': 'dlp-status', 'dlp-rule-set': 'dlp-status', 'spool-set': 'spool-status', 'continuity-set': 'continuity-status', 'emergency-login-set': 'emergency-login-status', 'phish-set': 'phish-status', 'banner-set': 'banner-status', 'milter-health-set': 'milter-health-status', 'mta-sts-set': 'mta-sts-show', 'dane-set': 'dane-status', 'links-set': 'links-status', 'ml-set': 'ml-status', 'ml-train': 'ml-status', 'cdr-set': 'cdr-status', 'cdr-outbound-set': 'cdr-status', 'attachment-set': 'attachment-status', 'neural-set': 'neural-status', 'bec-set': 'bec-status', 'bec-vip-set': 'bec-status', 'bec-partner-set': 'bec-status', 'my-settings-set': 'my-settings', 'audit-mode': 'audit-strict-status', 'audit-rules-set': 'audit-strict-status', 'security-check-set': 'security-status', 'siem-set': 'siem-status', 'otlp-set': 'otlp-status', 'api-set': 'api-status', 'oidc-set': 'oidc-status', 'ldap-set': 'ldap-status',
              'uq-set': 'uq-status', 'report-set': 'report-status', 'sanesecurity-set': 'sanesecurity-status', 'firewall-guard-set': 'firewall-guard-status',
              'autoupdate-set': 'autoupdate-status', 'ssh-root-set': 'ssh-root-status', 'admin-idle-set': 'admin-idle-status', 'login-banner-set': 'login-banner-status', 'web-allowlist-set': 'web-allowlist-show', 'wazuh-config': 'wazuh-status'}
 # Notes longer than this go into a Help block that opens on a click.
@@ -560,6 +562,8 @@ FORM_SOURCE = {
     'siem-set': ('siem-status', {'mode': 'siem', 'target': '?target', 'port': '?port', 'protocol': '?protocol', 'format': '?format', 'ca_file': '?ca_file'}),
     'smarthost-set': ('settings', {'host': 'smarthost'}),
     'spam-scores-set': ('settings', {'greylist': 'spam_scores.greylist', 'mark': 'spam_scores.rewrite_subject', 'reject': 'spam_scores.reject'}),
+    'continuity-set': ('continuity-status', {'mode': 'mode', 'auto': 'auto', 'alarm_email': 'alarm_email', 'webhook': None, 'confirm_eu': None}),
+    'emergency-login-set': ('emergency-login-status', {'mode': None, 'code': None, 'password': None, 'password2': None}),
     'spool-set': ('spool-status', {'maximal_queue_lifetime': 'maximal_queue_lifetime', 'bounce_queue_lifetime': 'bounce_queue_lifetime',
                                    'initial_destination_concurrency': 'initial_destination_concurrency'}),
     # 6.0.0.8: off is the only choice, an action; what sshd takes now is on the status card.
@@ -588,7 +592,7 @@ FORM_SOURCE = {
     'uq-set': ('uq-status', {'mode': 'enabled', 'score': 'score', 'days': 'days', 'digest': 'digest', 'self_release': 'self_release', 'public_url': 'public_url'}),
 }
 # Forms that add, remove or act on one entry, or start a job: nothing to show beforehand.
-FORM_NEW = {'emergency-export', 'emergency-export-fetch', 
+FORM_NEW = {'emergency-export', 'security-ignore', 'security-fix', 'emergency-export-fetch', 
     'secret-remove', 'email-recovery-set', 'totp-email-send', 'settings-export', 'settings-import', 'geoip-import', 'greylisting-exception-set', 'search-save', 'search-delete', 'account-email-set', 'password-change', 'totp-recovery-new', 'totp-setup', 'floor-check', 'release-upgrade', 'setup-variant-apply', 'totp-import', 'console-2fa-enroll', 'archive-remove', 'archive-set', 'arc-trusted-set', 'audit-rspamd', 'backup-import', 'backup-now', 'backup-restore-test', 'fim-accept', 'backup-password-set', 'backup-target-set', 'backup-target-test',
     'bec-partner-set', 'bec-vip-set', 'scan-fail-set', 'tls-partner-set', 'header-privacy-set', 'own-hash-set', 'own-yara-set', 'letsencrypt-rollover', 'web-cert-set', 'gdpr-export', 'gdpr-delete', 'gdpr-reapply', 'incident-open', 'incident-report', 'privacy-evidence', 'totp-confirm', 'totp-disable', 'user-2fa-reset', 'totp-policy-set', 'passkey-register', 'passkey-remove', 'passkey-reset', 'passkey-set', 'hijack-release', 'links-hint-set', 'html-disarm-set', 'feed-set', 'bimi-set', 'tracking-set', 'tracking-list-set', 'lookalike-set', 'lookalike-run', 'lookalike-allow', 'recall-withdraw', 'outbound-hold-set', 'outbound-hold-run', 'update-staged-set', 'emergency-show', 'emergency-file', 'emergency-set', 'history-show', 'history-undo', 'four-eyes-decide', 'signature-sync', 'outlook-addin', 'update-mirror-set', 'offline-trust-set', 'offline-bundle-apply', 'offline-bundle-make', 'crypto-key-make', 'crypto-import', 'crypto-remove', 'crypto-policy-set', 'crypto-hsm-set', 'backup-hsm-set', 'clam-securiteinfo-set', 'clam-source-set', 'retro-run', 'retro-imap-set', 'application-exception-set', 'mta-sts-check', 'mta-sts-unserve', 'mta-sts-text', 'domain-check-run', 'domain-check-show', 'role-set', 'security-txt', 'trap-set', 'scanner-set', 'cve-mute', 'web-lockdown', 'cve-watch-run', 'cdr-release', 'cluster-token', 'cluster-init', 'cluster-join', 'cluster-activate', 'breakglass-login', 'breakglass-alarm', 'update-staged-run', 'monitor-cron-heal', 'cluster-mail-action', 'cluster-promote', 'cluster-node-remove', 'cluster-unban',
     'blocklist-entry', 'blocklist-remove', 'legal-accept', 'uplink-route-set', 'ssh-profile-confirm', 'ssh-profile-revert', 'disclaimer-template-remove', 'disclaimer-restore', 'disclaimer-import', 'blocklist-set', 'symbol-score-set', 'dkim-create', 'dkim-generate', 'dkim-generate-ed25519', 'dkim-provision-takeover', 'dkim-remove', 'dkim-source-remove', 'dkim-source-set', 'dlp-rule-set', 'dns-zone-set', 'hosts-set', 'hosts-local-set', 'domain-onboard', 'domain-verify', 'extra-service-set',
@@ -660,6 +664,7 @@ REAUTH_COMMANDS |= {'cluster-join', 'cluster-mode-set', 'cluster-promote', 'clus
 REAUTH_COMMANDS |= {'hosts-set', 'hosts-local-set'}
 REAUTH_COMMANDS |= {'breakglass-issue', 'breakglass-remove'}  # the break-glass admin (2026-11-18)
 REAUTH_COMMANDS |= {'cluster-harden'}  # hardening of the cluster
+REAUTH_COMMANDS |= {'security-fix'}  # the solve wizards of the security check change the firewall and packages (2026-12-01)
 # Hans 2026-11-22 (step-up as recommended): what weakens TLS, removes passkeys of another login, sends backups elsewhere,
 # erases a person's data or takes an update back: password and 2FA code too (login-lockout-set and admin-idle-set ask in efactl).
 REAUTH_COMMANDS |= {'passkey-reset', 'tls-profile-set', 'tls-min-set', 'backup-target-set', 'gdpr-delete', 'update-rollback'}

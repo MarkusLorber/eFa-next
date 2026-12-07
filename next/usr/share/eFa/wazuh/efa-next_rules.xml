@@ -356,7 +356,7 @@
 
   <rule id="108095" level="7">
     <if_sid>108000, 108001</if_sid>
-    <field name="event">^queue_alarm$|^destination_down$|^headers_disk_full$</field>
+    <field name="event">^queue_alarm$|^destination_down$|^headers_disk_full$|^continuity$</field>
     <description>eFa-next: mail flow problem ($(event))</description>
     <group>service_availability,pci_dss_10.6.1,pci_dss_10.2.6,gpg13_10.1,gdpr_IV_35.7.d,hipaa_164.312.b,nist_800_53_AU.6,nist_800_53_AU.14,nist_800_53_AU.5,tsc_CC7.2,tsc_CC7.3,tsc_CC6.8,</group>
   </rule>

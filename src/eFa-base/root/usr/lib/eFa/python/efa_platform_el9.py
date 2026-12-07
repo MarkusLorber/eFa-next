@@ -117,7 +117,8 @@ class EL9(Platform):
                     "efa-post-boot.service", "efa-sanesecurity.service",
                     "efa-events.service", "efa-cve-watch.service", "efa-outbound-hold.service",
                     "efa-time-sync.service", "efa-release-upgrade.service", "efa-release-upgrade-finish.service",
-                    "efa-os-check.service", "efa-geoip.service", "efa-uplink-watch.service")
+                    "efa-os-check.service", "efa-geoip.service", "efa-uplink-watch.service",
+                    "efa-continuity-watch.service")
     # Pyzor (G7-5) is off by default and needs its settings as a credential: enabled by the setup it failed again and again.
     EFA_OPT_IN = ("efa-pyzor.service",)
     ACCOUNTS = {
@@ -345,11 +346,46 @@ class EL9(Platform):
         return c.run(["rpm", "-q", "--quiet", package], check=False).returncode == 0
 
     # The commands the security check gives when a program runs without its own SELinux domain (EL10: ClamAV, fail2ban).
+    # The virus database too: without the policy it is var_lib_t, which a confined clamd cannot read, so it would not start.
+    CLAMAV_LABELLED = ["/usr/sbin/clamd", "/usr/bin/freshclam", "/var/lib/clamav"]
     SELINUX_DOMAIN_FIX = {
-        "selinux-policy-targeted-extra": "dnf -y --enablerepo=crb install selinux-policy-targeted-extra, then systemctl restart clamd@scan",
-        "antivirus_t": "restorecon -v /usr/sbin/clamd /usr/bin/freshclam, then systemctl restart clamd@scan",
+        "selinux-policy-targeted-extra": "dnf -y --enablerepo=crb install selinux-policy-targeted-extra, then restorecon -Rv " +
+                                         " ".join(CLAMAV_LABELLED) + ", then systemctl restart clamd@scan",
+        "antivirus_t": "restorecon -Rv " + " ".join(CLAMAV_LABELLED) + ", then systemctl restart clamd@scan",
         "fail2ban-selinux": "dnf -y install fail2ban-selinux, then systemctl restart fail2ban",
     }
+
+    # The same as steps (efactl security-fix): packages to install (with the repository they need), files to label again, units
+    # to restart after it.
+    SELINUX_DOMAIN_STEPS = {
+        "selinux-policy-targeted-extra": {"install": ["selinux-policy-targeted-extra"], "repo": "crb",
+                                          "restorecon": CLAMAV_LABELLED, "restart": ["clamd@scan", "clamav-freshclam"]},
+        "antivirus_t": {"restorecon": CLAMAV_LABELLED, "restart": ["clamd@scan", "clamav-freshclam"]},
+        "fail2ban-selinux": {"install": ["fail2ban-selinux"], "restart": ["fail2ban"]},
+    }
+
+    def selinux_domain_fix(self, name):
+        steps, done = self.SELINUX_DOMAIN_STEPS[name], []
+        if steps.get("install"):
+            c.run(["dnf", "-y"] + (["--enablerepo=" + steps["repo"]] if steps.get("repo") else []) + ["install"] + steps["install"])
+            done.append("installed " + " ".join(steps["install"]))
+        if steps.get("restorecon"):
+            c.run(["restorecon", "-R"] + steps["restorecon"])
+            done.append("labels set again: " + " ".join(steps["restorecon"]))
+        for unit in steps.get("restart", []):
+            # An enabled one that is down may be down because of its labels.
+            if self.service_is_active(unit) or self.service_is_enabled(unit):
+                self.service_restart(unit)
+                done.append("restarted " + unit)
+        return done
+
+    def packages_signed_by(self, key_id):
+        # Every place a signature can be: a package without an RSA header signature counts too.
+        res = c.run(["rpm", "-qa", "--qf", "%{NAME} %{RSAHEADER:pgpsig} %{DSAHEADER:pgpsig} %{SIGPGP:pgpsig} %{SIGGPG:pgpsig}\n"])
+        return sorted({line.split()[0] for line in res.stdout.splitlines() if re.search(re.escape(key_id) + r"\b", line, re.I)})
+
+    def package_key_remove(self, key_package):
+        c.run(["rpm", "-e", key_package])
 
     def repos_enabled(self):
         res = c.run(["dnf", "-q", "repolist", "--enabled"], check=False)
@@ -442,6 +478,12 @@ class EL9(Platform):
         res = c.run(["systemctl", "show", name, "-p", "ExecMainStartTimestamp", "--timestamp=unix", "--value"], check=False)
         value = res.stdout.strip().lstrip("@")
         return int(value) if value.isdigit() else 0
+
+    def service_environment(self, name):
+        name = self.UNIT_ALIASES.get(name, name)
+        if not self.manager_running():
+            return ""
+        return c.run(["systemctl", "show", name, "-p", "Environment", "--value"], check=False).stdout
 
     def package_install_time(self, package):
         res = c.run(["rpm", "-q", "--qf", "%{INSTALLTIME}\n", package], check=False)

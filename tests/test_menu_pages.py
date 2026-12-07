@@ -106,7 +106,8 @@ class LongPages(unittest.TestCase):
 
 
     def test_single_section_does_not_repeat_the_page_title(self):
-        for slug in ('firewall', 'queue', 'quar'):
+        # 6.0.0.9: the mail queue has a second section in the standard view, the outage mode.
+        for slug in ('firewall', 'quar'):
             html, found = self.sections(slug, 'de')
             self.assertEqual(found, [], f'{slug}: one section named like the page: no heading of its own')
             self.assertIn('<div class="card', html, slug)
@@ -133,3 +134,24 @@ class LongPages(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class StatusWords(unittest.TestCase):
+    """6.0.0.9: the words of a status row (on, off, yes, by hand ...) in the language of the reader; names stay as they are."""
+    https, setUp, page = base.Pages.https, base.Pages.setUp, base.Pages.page
+
+    @classmethod
+    def setUpClass(cls):
+        cls.web = load_web()
+
+    def test_outage_card_in_german(self):
+        self.outputs['continuity-status'] = {'mode': 'on', 'stage': 'returning', 'auto': 'off', 'by': 'by hand', 'webhook': 'set',
+                                             'servers': [{'server': 'exchange.example.org', 'state': 'down'}], 'days_left': 'more than a year',
+                                             'nodes': [{'mode': 'on', 'space': 'low'}], 'flag': True}
+        _client, reply = self.page('queue', 'de', 'expert')
+        card = reply.get_data(as_text=True).split('id="continuity-set"', 1)[1].split('</form>', 1)[0]
+        for word in ('von Hand', 'auf dem Weg zurück', 'nicht erreichbar', 'mehr als ein Jahr', 'wenig', 'eingerichtet'):
+            self.assertIn(word, card)
+        self.assertIn('exchange.example.org', card, 'a name stays as it is')
+        self.assertNotIn('>by hand<', card)
+        self.assertIn('<span class="pill g">ja</span>', card, 'yes and no pills too')

@@ -27,8 +27,14 @@ sudo efactl report-set --daily on --weekly on --pdf on
 
 Das PDF erzeugt eFa-next selbst (A4, Seitenzahlen), ohne zusätzliche Bibliothek.
 
-PDF-Berichte zeigen Chinesisch, Japanisch und Koreanisch (Paket google-droid-sans-fonts, standardmäßig installiert) sowie
-Arabisch und Hebräisch von rechts nach links (6.0.0.7); eingebettet werden nur die Buchstaben, die ein Bericht braucht.
+PDF-Berichte zeigen Chinesisch und Japanisch (Paket google-droid-sans-fonts, standardmäßig installiert) sowie Arabisch und
+Hebräisch von rechts nach links (6.0.0.7); eingebettet werden nur die Buchstaben, die ein Bericht braucht. Seit 6.0.0.9 steht
+Arabisch in Noto Sans Arabic und Hebräisch in Noto Sans Hebrew (Pakete google-noto-sans-arabic-fonts und
+google-noto-sans-hebrew-fonts, standardmäßig installiert; auf EL9 braucht die arabische Schrift das Repository CRB), sonst in
+DejaVu Sans. Text von rechts nach links folgt dem bidirektionalen Algorithmus von Unicode: Zahlen, Klammern und lateinische
+Wörter in arabischem oder hebräischem Text stehen dort, wo man sie erwartet; die Zeichen LRM und RLM und die Isolate LRI, RLI,
+FSI und PDI in einem Text werden beachtet. Koreanisch wird zu `?` (keine Schrift dafür in den EL-Repositories, die der
+PDF-Schreiber einbetten kann). Grenzen: siehe Bekannte Grenzen in FEATURES.de.md.
 
 ## GeoIP: Land und Netz
 

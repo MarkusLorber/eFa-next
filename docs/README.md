@@ -6,7 +6,7 @@ eFa-next is a mail filter appliance: it takes mail for your domains, checks it w
 
 ## Security, privacy, sovereignty and EU compliance
 
-- [Security policy](../SECURITY.md): reports, advisories, signed releases, SBOM and the compliance file.
+- [Security policy](../SECURITY.md): reports, advisories, signed releases and the compliance file.
 - [Security model](security-model.md), [encryption and TLS profiles](tls-profiles.md), [two-factor login](two-factor.md).
 - [Privacy defaults](privacy-and-reason.md), [GDPR requests](gdpr-requests.md), [data protection templates (German)](datenschutz/README.md).
 - [EU relation](eu-relation.md), [backup targets in the EU](backup-eu.md), [operation without internet](offline.md).

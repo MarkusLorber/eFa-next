@@ -191,7 +191,7 @@ CURRENT = {
 # 9l start page picture: off until a better drawing exists; only this switch turns it back on, there is no option in the UI.
 FLOW_PICTURE = True
 # These run from buttons or popups of another card; subject-get only fills a form.
-HIDDEN_CARDS = {'notice-ack', 'totp-email-send', 'clam-source-set', 'clam-securiteinfo-set', 'sender-action', 'sender-action-check', 'admin-2fa-verify', 'resetup', 'setup-variant-apply', 'totp-import', 'console-2fa-verify', 'passkey-login', 'passkey-login-options', 'passkey-register-options', 'mail-check', 'disclaimer-import', 'disclaimer-export', 'flow-status', 'threat-run', 'neural-settings', 'ml-settings', 'dkim-generate', 'dkim-generate-ed25519', 'audit-note', 'refusal-note', 'mail-show', 'uq-content', 'quarantine-content', 'session-open', 'session-check', 'events-run', 'uq-link-view', 'uq-link-use', 'uq-show', 'uq-release', 'uq-request', 'uq-sender', 'oidc-start', 'oidc-finish', 'user-verify', 'token-check', 'audit-purge', 'metrics', 'subject-get', 'dmarc-record-history', 'maillog-live', 'relay-networks-set', 'relay-networks-remove',
+HIDDEN_CARDS = {'notice-ack', 'security-ignore', 'security-fix', 'security-fix-options', 'cluster-security', 'cluster-secfix-run', 'cluster-secfix-status', 'cluster-secfix-apply', 'continuity-banner', 'totp-email-send', 'clam-source-set', 'clam-securiteinfo-set', 'sender-action', 'sender-action-check', 'admin-2fa-verify', 'resetup', 'setup-variant-apply', 'totp-import', 'console-2fa-verify', 'passkey-login', 'passkey-login-options', 'passkey-register-options', 'mail-check', 'disclaimer-import', 'disclaimer-export', 'flow-status', 'threat-run', 'neural-settings', 'ml-settings', 'dkim-generate', 'dkim-generate-ed25519', 'audit-note', 'refusal-note', 'mail-show', 'uq-content', 'quarantine-content', 'session-open', 'session-check', 'events-run', 'uq-link-view', 'uq-link-use', 'uq-show', 'uq-release', 'uq-request', 'uq-sender', 'oidc-start', 'oidc-finish', 'user-verify', 'token-check', 'audit-purge', 'metrics', 'subject-get', 'dmarc-record-history', 'maillog-live', 'relay-networks-set', 'relay-networks-remove',
                 'relay-networks-apply', 'relay-networks-discard', 'load-notify', 'firewall-revert', 'firewall-guard-run', 'web-harden', 'audit-rspamd', 'update-system-run', 'update-post-boot', 'update-now', 'backup-download', 'backup-read', 'backup-import', 'update-run', 'sender-add', 'sender-remove', 'sender-move', 'sender-list-set', 'sanesecurity-run', 'rbl-apply', 'mailreport-run', 'update-progress'}
 DANGER = {'gdpr-delete', 'dkim-remove', 'reboot', 'halt', 'restore', 'release-upgrade', 'update-rollback', 'quarantine-delete', 'quarantine-purge', 'maillog-purge'}
 
@@ -297,6 +297,7 @@ input:focus,select:focus{outline:2px solid var(--ink);border-color:var(--ink)}
 .rufbox,.ownbox,.encryptbox,.rebootbox{display:none}
 form:has(input[name=reboot]:checked) .rebootbox{display:grid}
 form:has(input[name=encrypt]:checked) .encryptbox{display:grid}
+dialog.popup.secfixpop{height:auto;max-height:90vh;width:min(860px,96vw);overflow:auto}.secfix label.opt,dialog.secfixpop label.opt{display:block;margin:4px 0}
 dialog#live-log,dialog.popup{width:min(1400px,96vw);height:90vh;border:1px solid var(--line);border-radius:12px;padding:16px;color:var(--ink);background:var(--card)}
 dialog#live-log[open],dialog.popup[open]{display:flex;flex-direction:column;gap:10px}
 dialog::backdrop{background:rgba(0,0,0,.45)}
@@ -1586,6 +1587,86 @@ document.addEventListener('DOMContentLoaded', function () {
     if (drawer && drawer.open) drawer.close();
     show(fetch(a.href, {credentials: 'same-origin'}), a.href);
   });
+})();
+// 2026-12-01: the wizard of a finding of the security self check opens in a dialog over the page; its steps post through the
+// dialog and the answer replaces it. Closed after a change, the page loads again (the list of findings is new). Without a
+// script, or if loading fails, the link opens the wizard as a page of its own.
+(function () {
+  var pop = null, changed = false;
+  function dialog() {
+    if (pop) return pop;
+    pop = document.createElement('dialog');
+    pop.className = 'popup secfixpop';
+    var head = document.createElement('div'), shut = document.createElement('button'), body = document.createElement('div');
+    head.className = 'live-head';
+    head.appendChild(document.createElement('h2'));
+    shut.type = 'button';
+    shut.textContent = document.body.getAttribute('data-close') || 'Close';
+    shut.addEventListener('click', function () { pop.close(); });
+    head.appendChild(shut);
+    body.className = 'secfix-body';
+    pop.appendChild(head);
+    pop.appendChild(body);
+    pop.addEventListener('close', function () { if (changed) location.reload(); });
+    pop.addEventListener('submit', function (event) {
+      var form = event.target.closest('form.secfix-form');
+      if (!form) return;
+      event.preventDefault();
+      var data = new FormData(form);
+      if (event.submitter && event.submitter.name) data.append(event.submitter.name, event.submitter.value);
+      // getAttribute: a field named action (the choice of the wizard) hides the property form.action.
+      var url = form.getAttribute('action');
+      show(fetch(url, {method: 'POST', credentials: 'same-origin', body: new URLSearchParams(data)}), url);
+    });
+    document.body.appendChild(pop);
+    return pop;
+  }
+  function show(request, href) {
+    var box = dialog(), body = box.querySelector('.secfix-body');
+    box.setAttribute('aria-busy', 'true');
+    request.then(function (reply) {
+      if (reply.redirected) throw new Error('login');
+      return reply.text();
+    }).then(function (html) {
+      var page = new DOMParser().parseFromString(html, 'text/html'), main = page.querySelector('main');
+      if (!main) throw new Error('page');
+      main.querySelectorAll('.mback').forEach(function (n) { n.remove(); });
+      var title = main.querySelector('h1');
+      box.querySelector('.live-head h2').textContent = title ? title.textContent : '';
+      box.setAttribute('aria-label', title ? title.textContent : '');
+      if (title) title.remove();
+      if (main.querySelector('[data-secfix-done]')) changed = true;
+      body.textContent = '';
+      Array.prototype.slice.call(main.childNodes).forEach(function (n) { body.appendChild(document.importNode(n, true)); });
+      box.removeAttribute('aria-busy');
+      if (!box.open) box.showModal();
+      var first = body.querySelector('input:not([type=hidden]), button.p');
+      if (first) first.focus();
+    }).catch(function () { location.href = href; });
+  }
+  document.addEventListener('click', function (event) {
+    var a = event.target.closest && event.target.closest('a[data-secfix]');
+    if (!a || event.button || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault();
+    show(fetch(a.href, {credentials: 'same-origin'}), a.href);
+  });
+  // The findings of every node (master): loaded once after the page, again every 5 seconds while a job of the cluster runs
+  // and the page is seen.
+  document.addEventListener('DOMContentLoaded', function () {
+    var box = document.querySelector('[data-secfix-cluster]');
+    if (!box) return;
+    function load() {
+      if (document.hidden) { setTimeout(load, 5000); return; }
+      fetch(box.getAttribute('data-secfix-cluster'), {credentials: 'same-origin'}).then(function (reply) {
+        if (!reply.ok || reply.redirected) return;
+        return reply.text().then(function (html) {
+          box.innerHTML = html;
+          if (box.querySelector('[data-running]')) setTimeout(load, 5000);
+        });
+      });
+    }
+    load();
+  });
 })();"""
 RUF_WARNING = ('Privacy: failure reports (ruf) can contain personal data such as message headers, addresses and parts '
                'of message content. Under the GDPR a legal basis and a processing agreement with the report receiver '
@@ -1604,7 +1685,12 @@ LOGIN = PAGE.replace(BLOCK, SOLO + """<div class="card">{{ lang_pill(ui_lang(), 
 <div class="btns"><button class="p">{{ _('Log in') }}</button><button type="button" id="passkey-login" hidden>{{ _('Use a passkey') }}</button></div>
 <details class="h"><summary>{{ _('App lost?') }}</summary><p class="h">{{ _('Type user name and password, then get a code by mail to your confirmed address. It is valid for 10 minutes and only lets you set up a new app; the old app and its recovery codes stop. Or use a recovery code.') }}</p>
 <div class="btns"><button name="email_code" value="1">{{ _('Send me a code by mail') }}</button></div></details>
-<p class="err" id="passkey-error" hidden>{{ _('The passkey did not work. Log in with password and code.') }}</p></form><script src="/passkey.js"></script>{% if sso or tenant_sso %}<form method="get" action="{{ url_for('oidc_login') }}">
+<p class="err" id="passkey-error" hidden>{{ _('The passkey did not work. Log in with password and code.') }}</p></form><script src="/passkey.js"></script>
+{% if portal_mode %}<details class="h" id="emergency-login"><summary>{{ _('Emergency login') }}</summary><p class="h">{{ _('Only while your mail server is down and the outage mode is on: your mail address, the emergency password you set up beforehand and the code of your 2FA app. It opens only the emergency access to your mail.') }}</p>
+<form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="emergency" value="1"><div class="row"><label for="em-username">{{ _('Mail address') }}</label>
+<input type="text" id="em-username" name="username" autocomplete="username"></div><div class="row"><label for="em-password">{{ _('Emergency password') }}</label><input type="password" id="em-password" name="password" autocomplete="off"></div>
+<div class="row"><label for="em-code">{{ _('Code of your 2FA app') }}</label><input type="text" id="em-code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="20" class="otp"></div>
+<div class="btns"><button class="p">{{ _('Emergency login') }}</button></div></form></details>{% endif %}{% if sso or tenant_sso %}<form method="get" action="{{ url_for('oidc_login') }}">
 {% if tenant_sso %}<div class="row"><label for="sso-domain">Single sign-on: your mail domain</label><input type="text" id="sso-domain" name="domain" autocomplete="off"></div>{% endif %}
 <div class="btns"><button>Log in with single sign-on</button></div></form>{% endif %}
 {% if not portal_mode %}<p class="sub">{{ _('Quarantine of your own mailbox:') }} <a class="btn s" href="/portal/login">{{ _('user portal') }}</a></p>{% endif %}</div></main>""")
@@ -1831,10 +1917,10 @@ table.flow td,table.flow th{padding:6px 8px}table.flow td.mono{word-break:break-
 MAIN = PAGE.replace(BLOCK, FLOW_VIEW + """
 {%- macro show(value, key='') -%}
   {%- if value is none or value == '' -%}<span class="pill">{{ _('none') }}</span>
-  {%- elif value is sameas true -%}<span class="pill g">yes</span>
-  {%- elif value is sameas false -%}<span class="pill w">no</span>
+  {%- elif value is sameas true -%}<span class="pill g">{{ _('yes') }}</span>
+  {%- elif value is sameas false -%}<span class="pill w">{{ _('no') }}</span>
   {%- elif key in ('arrived', 'checked_at') and value is number -%}{{ value|when }}
-  {%- elif value is string -%}{% if value.count('\\n') %}<pre>{{ value }}</pre>{% else %}{{ value }}{% endif %}
+  {%- elif value is string -%}{% if value.count('\\n') %}<pre>{{ value }}</pre>{% elif value in STATUS_WORDS %}{{ _(value) }}{% else %}{{ value }}{% endif %}
   {%- elif value is mapping and value|length == 2 and 'stored' in value and 'remove' in value -%}
     {#- A stored secret of a list row (efactl secret_cell): stored or not, Remove while it can go; the value never comes here. -#}
     <span class="badge{{ ' on' if value.stored }}">{{ _('stored') if value.stored else _('not set') }}</span>
@@ -2074,6 +2160,8 @@ data-texts='{{ {'groups': {'mail': _('Mail search'), 'page': _('Pages'), 'action
 </details>
 </aside><main{% if page.slug in ('log', 'quar', 'held') %} class="wide"{% endif %}>{% if moved %}<span hidden data-moved='{{ moved|tojson }}'></span>{% endif %}<div class="viewbar">{% if not portal_mode %}{{ viewform(none) }}{% endif %}{% set me = account_view() %}<details class="usermenu"><summary><span class="sr">{{ _('Logged in as') }} </span><b>{{ me.login }}</b> <span class="role">{{ me.role }}</span></summary><div class="menu"><div class="langrow"><span>{{ _('Language') }}</span>{{ lang_pill(ui_lang(), _('Language'), url_for('set_lang'), csrf)|safe }}</div><a class="account" href="{{ url_for('show_page', slug='held' if portal_mode else 'account') }}{{ '#account-show' if portal_mode else '' }}">{{ _('My account') }}</a><a class="feature" target="_blank" rel="noopener noreferrer" href=\"""" + FEATURE_URL + """\">{{ _('Request or improve a feature') }}</a><form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button>{{ _('Log out') }}</button></form></div></details></div>
 {% if not portal_mode %}""" + THREAT_BANNER + """{% endif %}
+{% set outage = values.get('continuity_banner') %}{% if outage %}<div class="pending" role="alert" id="continuity-banner"><span>{% if portal_mode %}{{ _('Your mail server cannot be reached right now. New mail for you waits here, in the emergency access to your mail.') }}{% elif outage.mode == 'returning' %}{{ _('The outage mode ends: the queue lifetime goes back once no mail waits longer.') }}{% else %}{{ _('Outage mode on since {}: mail for the servers that are down waits up to 30 days in the queue.').format(outage.since) }}{% endif %}</span>
+<span class="pending-buttons">{% if portal_mode %}<a class="btn p" href="{{ url_for('show_page', slug='held') }}#emergency-list">{{ _('Emergency access') }}</a>{% else %}<a class="btn p" href="{{ url_for('show_page', slug='queue') }}#continuity-set">{{ _('Outage mode') }}</a>{% endif %}</span></div>{% endif %}
 {% if session.breakglass %}<div class="pending" role="alert" id="breakglass-banner"><span><b>{{ _('Break-glass admin {}').format(session.breakglass) }}</b>: {{ _('every login raises an alarm on every channel. One-time codes left: {}.').format(session.breakglass_left) }}</span>
 <span class="pending-buttons"><a class="btn p" href="{{ url_for('show_page', slug='sec', view='expert') }}#breakglass-issue">{{ _('New codes') }}</a></span></div>{% endif %}
 {% if session.no_2fa and page.slug in ('dash', 'held') and not dev_2fa_confirmed %}<div class="pending" role="status" id="no-2fa"><span>{% if session.no_2fa_code %}{{ _('The 2FA code you typed was not checked: this login has no active 2FA.') }} {% endif %}{{ _('Your login has no 2FA: a stolen password alone is enough to log in. Set it up under My account.') }}</span>
@@ -2357,7 +2445,7 @@ time left (UPDATE_LIVE, renewed by copy.js), afterwards its result. The form is 
 {#- One title per card (that of its status, else that of the command, without its tail such as ": switch"), its (i) and the first sentence of its help. -#}
 {%- set help = help_text(name) %}{% set title = strip_prefix(short_title(commands[status].title if status else cmd.title)|t) %}
 {%- if status %}{% set sok, sout = loaded[status] %}<h2>{{ title }}{{ info(name, help) }}{% if sok and badge(sout) is not none %}{{ toggle(name, cmd, badge(sout)) }}{% endif %}</h2>
-  {% if sok %}{% if status == 'blocklist-show' %}{{ blocklist_table(sout) }}{% elif expert %}{{ show(without_badge(sout)) }}{% else %}{% for text in warnings_of(loaded[status]) %}<p class="warnbox" role="alert">{{ text|rt }}</p>{% endfor %}{% endif %}{% else %}<p class="err">{{ sout.error }}</p>{% endif %}
+  {% if sok %}{% if status == 'blocklist-show' %}{{ blocklist_table(sout) }}{% elif status == 'security-status' and expert %}{{ sec_findings(sout) }}{% elif expert %}{{ show(without_badge(sout)) }}{% else %}{% for text in warnings_of(loaded[status]) %}<p class="warnbox" role="alert">{{ text|rt }}</p>{% endfor %}{% endif %}{% else %}<p class="err">{{ sout.error }}</p>{% endif %}
 {%- else %}<h2>{{ title }}{{ info(name, help) }}</h2>{% endif %}
 {% if not help and page.notes and name in page.notes %}{% if page.notes[name]|length <= note_short %}<p class="h">{{ page.notes[name]|t }}</p>
 {% else %}<details class="help"><summary>{{ _('Help') }}</summary><p>{{ page.notes[name]|t }}</p></details>{% endif %}{% endif %}
@@ -2506,10 +2594,8 @@ Authorization: Bearer &lt;token&gt;. The token belongs to a user who may read th
     {{- post('quarantine-show', _('Headers'), {'id': mail.id}) }}{% if 'quarantine-content' in commands %}{{ post('quarantine-content', _('Text'), {'id': mail.id}) }}{% endif %}
     <a class="btn d" href="{{ url_for('show_page', slug='quar', id=mail.id) }}#quarantine-delete">{{ _('Delete') }}</a></div></details></td></tr>{% endfor %}</tbody></table></div>
     {% else %}<p class="empty">{{ _('The quarantine is empty.') }}</p>{% endif %}
-  {% elif name == 'security-status' %}<p class="h">Last check: {{ output.checked or 'not yet' }}. Every day: {{ 'on' if output.daily else 'off' }}.</p>
-    {% if output.findings %}<table class="stack"><tr><th></th><th>Finding</th><th>Detail</th><th>What to do</th></tr>{% for item in output.findings %}
-    <tr><td><span class="dot {{ 'b' if item.level == 'problem' else 'w' }}"></span></td><td>{{ item.title }}</td><td>{{ item.detail }}</td><td>{{ item.fix }}</td></tr>{% endfor %}</table>
-    {% elif output.checked %}<p>No findings.</p>{% endif %}
+  {% elif name == 'security-status' %}<p class="h">{{ _('Last check') }}: {{ output.checked or _('not yet') }}. {{ _('Every day') }}: {{ _('on') if output.daily else _('off') }}.</p>
+    {{ sec_findings(output) }}
   {% elif name == 'blocklist-show' %}{{ blocklist_table(output) }}
   {% elif name == 'group-list' and not output.groups %}<p class="empty">{{ _('No group yet.') }}</p>
   {% elif name == 'group-list' %}<table class="data"><tr><th>{{ _('Group') }}</th><th>{{ _('Description') }}</th><th>{{ _('Scope') }}</th><th>{{ _('Members') }}</th><th>{{ _('Permissions') }}</th></tr>{% for item in output.groups %}
@@ -2848,6 +2934,21 @@ check light, role addresses, job applications), the EU relation, the domain chec
 <p class="h">{{ _('Checks SPF, DKIM, DMARC, MTA-STS and TLS-RPT of every domain every 6 hours.') }}</p>
 <p>{{ go('domain-check-set', _('Settings')) }}{{ go('domain-check-show', _('Details of a domain')) }}</p></div></div>{% endmacro %}
 {% macro sec_line(label, text, cls='') %}<p class="sec-line"><span class="sec-k">{{ label }}</span> <span class="{{ cls }}">{{ text }}</span></p>{% endmacro %}
+{#- 2026-12-01 (Hans): each finding of the security self check opens a small wizard in a popup: solve it, ignore it for a while or
+for good. Ignored ones fold away with their reason; on the master the findings of every node, loaded after the page. -#}
+{% macro sec_findings(st) %}{% set fixable = st.fixable or {} %}{% set can = 'security-ignore' in commands or 'security-fix' in commands %}
+{% if st.findings %}<div class="tablewrap"><table class="stack secfind"><tr><th></th><th>{{ _('Finding') }}</th><th>{{ _('Detail') }}</th><th>{{ _('What to do') }}</th>{% if can %}<th><span class="sr">{{ _('Actions') }}</span></th>{% endif %}</tr>
+{% for item in st.findings %}<tr><td><span class="dot {{ 'b' if item.level == 'problem' else 'w' if item.level == 'warning' else '' }}" title="{{ item.level }}"></span></td><td>{{ item.title|rt }}</td><td>{{ item.detail|rt }}</td><td>{{ item.fix|rt }}</td>
+{% if can %}<td class="acts">{% if item.key %}<a class="btn s{{ ' p' if item.kind in fixable and 'security-fix' in commands }}" href="{{ url_for('secfix', key=item.key) }}" data-secfix>{{ _('Solve or ignore') }} &rsaquo;</a>{% endif %}</td>{% endif %}</tr>{% endfor %}</table></div>
+{% elif st.checked %}<p>{{ _('No findings.') }}</p>{% endif %}
+{% if st.ignored %}<details class="fold secign"><summary>{{ _('Ignored') }} <span class="pill">{{ st.ignored|length }}</span></summary><div class="tablewrap"><table class="stack">
+<tr><th>{{ _('Finding') }}</th><th>{{ _('Reason') }}</th><th>{{ _('Until') }}</th><th>{{ _('By') }}</th>{% if 'security-ignore' in commands %}<th><span class="sr">{{ _('Actions') }}</span></th>{% endif %}</tr>
+{% for item in st.ignored %}<tr><td>{{ item.title|rt }}</td><td>{{ item.ignore.reason }}</td><td class="nw">{{ item.ignore.until|when if item.ignore.until else _('for good') }}</td><td>{{ item.ignore.by }}, {{ item.ignore.at }}</td>
+{% if 'security-ignore' in commands %}<td class="acts"><form method="post" action="{{ url_for('run', name='security-ignore') }}" data-stay="@card" data-done="{{ _('The finding is shown again.') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="key" value="{{ item.key }}"><input type="hidden" name="mode" value="remove"><button class="s">{{ _('Show again') }}</button></form></td>{% endif %}</tr>{% endfor %}</table></div></details>{% endif %}{% endmacro %}
+{% macro sec_cluster(st) %}{% if st.cluster_role == 'master' and 'cluster-security' in commands %}<div class="card task" id="sec-cluster"><h2>{{ _('Findings of all nodes') }}</h2>
+<div data-secfix-cluster="{{ url_for('sec_cluster') }}" aria-live="polite"><p class="h">{{ _('Loading ...') }}</p></div>
+<p><a class="btn s" href="{{ url_for('show_page', slug='sec', view='expert') }}#cluster-cve">{{ _('CVE warnings of all nodes') }} &rsaquo;</a></p></div>
+{% elif st.cluster_role == 'client' %}<p class="h">{{ _('This node shows its own findings. The master shows those of every node and can solve a finding for all nodes.') }}</p>{% endif %}{% endmacro %}
 {% macro sec_view() %}
 {% set expert_url = url_for('show_page', slug='sec', view='expert') %}
 <div class="sec-grid">
@@ -2857,7 +2958,8 @@ check light, role addresses, job applications), the EU relation, the domain chec
 {{ sec_line(_('Security minimum'), _('ok') if not fl.failed else _('{} settings set back').format(fl.failed|length), 'b' if fl.failed else '') }}
 {{ sec_line(_('CVE watch'), (_('on') if cve.mode == 'on' else _('off')) ~ ((', ' ~ _('{} open').format(cve.alerts|length)) if cve.alerts else '') ~ ((', ' ~ cve.last) if cve.last else ''), 'b' if cve.alerts else '') }}
 {{ sec_line(_('Attack alert'), _('ok') if th.level in (none, 'ok') else th.level, '' if th.level in (none, 'ok') else 'b') }}
-{% if 'security-check' in commands %}<form method="post" action="{{ url_for('run', name='security-check') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><div class="btns"><button class="p">{{ _('Check now') }}</button></div></form>{% endif %}</div>
+{% if 'security-check' in commands %}<form method="post" action="{{ url_for('run', name='security-check') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><div class="btns"><button class="p">{{ _('Check now') }}</button></div></form>{% endif %}
+</div>
 {% set ssh, allow = (loaded['ssh-root-status'][1] if loaded.get('ssh-root-status', [false])[0] else {}), (loaded['web-allowlist-show'][1] if loaded.get('web-allowlist-show', [false])[0] else {}) %}
 <div class="card task" id="sec-access"><h2>{{ _('Admin access') }}</h2>
 {{ sec_line(_('Root login through SSH'), {'off': _('Off'), 'key-only': _('With an SSH key only'), 'on': _('On, also with a password')}.get(ssh.mode, ssh.mode or '–'), 'b' if ssh.mode == 'on' else '') }}
@@ -2872,7 +2974,11 @@ check light, role addresses, job applications), the EU relation, the domain chec
 {% set tls = (loaded['tls-profile-status'][1] if loaded.get('tls-profile-status', [false])[0] else {}) %}
 <div class="card task" id="sec-tls"><h2>{{ _('TLS') }}</h2>
 {{ sec_line(_('Profile in effect'), tls.profile or '–') }}{{ sec_line(_('Web interface'), tls.web_protocols or '–') }}
-<p>{% if 'tls-profile-set' in commands %}<a class="btn s" href="{{ expert_url }}#tls-profile-set">{{ _('Settings') }} &rsaquo;</a> {% endif %}{% if 'standards-show' in commands %}<a class="btn s" href="{{ url_for('show_page', slug='standards') }}">{{ _('Security standards') }} &rsaquo;</a>{% endif %}</p></div></div>{% endmacro %}
+<p>{% if 'tls-profile-set' in commands %}<a class="btn s" href="{{ expert_url }}#tls-profile-set">{{ _('Settings') }} &rsaquo;</a> {% endif %}{% if 'standards-show' in commands %}<a class="btn s" href="{{ url_for('show_page', slug='standards') }}">{{ _('Security standards') }} &rsaquo;</a>{% endif %}</p></div></div>
+{#- The findings over the whole width: their columns and the button of each row need the room. -#}
+{% if not expert and (st.findings or st.ignored) %}<div class="card task" id="sec-findings"><h2>{{ _('Findings of the self check') }}</h2>{{ sec_findings(st) }}
+<p><a class="btn s" href="{{ expert_url }}#security-check-set">{{ _('Settings') }} &rsaquo;</a></p></div>{% endif %}
+{{ sec_cluster(st) }}{% endmacro %}
 {% if page.slug == 'sec' %}{{ sec_view() }}{% endif %}
 {% if page.slug == 'domset' and not expert %}{{ domset_view() }}{% endif %}
 {% if page.slug == 'cluster' and not expert %}{{ cluster_view() }}{% endif %}
@@ -2980,7 +3086,7 @@ def acting_as():
 STRICT_FILE = os.environ.get('EFA_ETC', '/etc') + '/eFa/audit-strict.json'
 strict_cache = {'mtime': None, 'on': False}
 # Polled by the pages themselves, or files without a meaning of their own.
-STRICT_SKIP = {'flow_icon', 'dash_js', 'copy_js', 'live_js', 'advanced_js', 'advanced_search_live', 'wizard_js', 'dialog_js', 'wizard_test', 'load_card', 'update_live', 'ru_live', 'threat_banner', 'status_board', 'static', 'logo', 'brand_logo', 'favicon', 'icon', 'stay_js'}
+STRICT_SKIP = {'sec_cluster', 'flow_icon', 'dash_js', 'copy_js', 'live_js', 'advanced_js', 'advanced_search_live', 'wizard_js', 'dialog_js', 'wizard_test', 'load_card', 'update_live', 'ru_live', 'threat_banner', 'status_board', 'static', 'logo', 'brand_logo', 'favicon', 'icon', 'stay_js'}
 
 
 def reader_language():
@@ -3055,6 +3161,12 @@ app.jinja_env.globals['ui_lang'] = reader_language
 # Keys of efactl output that name the product: shown as eFa-next, not upper-cased to "EFA INSTALLED" (NAME-UI).
 KEY_LABELS = {'efa_installed': 'eFa-next installed', 'efa_latest': 'eFa-next latest', 'efa_update': 'eFa-next update available'}
 app.jinja_env.globals['KEY_LABELS'] = KEY_LABELS
+# 6.0.0.9: the words a status row shows as a whole value (on, off, yes ...) in the language of the reader; any other text (names,
+# addresses, numbers) stays as it is.
+STATUS_WORDS = {N_('on'), N_('off'), N_('yes'), N_('no'), N_('set'), N_('not set'), N_('by hand'), N_('automatic'), N_('returning'),
+                N_('up'), N_('down'), N_('not asked yet'), N_('ok'), N_('low'), N_('full'), N_('more than a year'),
+                N_('no, only while the outage mode is on'), N_('on: unknown addresses without a cached answer get 450, the sender tries again')}
+app.jinja_env.globals['STATUS_WORDS'] = STATUS_WORDS
 
 
 def help_text(name, arg=None):
@@ -3668,6 +3780,7 @@ ROUTE_RIGHTS = {
     'backup_download': 'super', 'backup_upload': 'super', 'rspamd_auth': 'super', 'rspamd_open': 'super', 'export_dkim': 'super',
     'senders_data': 'super', 'resetup_view': 'super', 'static': 'open',
     'wizard_step': 'efactl', 'wizard_test': 'efactl', 'wizard_mode': 'efactl', 'wizard_js': 'open', 'dialog_js': 'open',
+    'secfix': 'efactl', 'sec_cluster': 'efactl',
     'dash_js': 'open', 'dashboard_layout': 'efactl'}
 SUPER_ONLY = {name for name, right in ROUTE_RIGHTS.items() if right == 'super'}
 # 5q: changes that need the password of the admin again, at most every 5 minutes.
@@ -4122,6 +4235,16 @@ def login():
                     session_start()
                     session['breakglass'], session['breakglass_left'] = username, int(who.get('codes_left', 0))
                     app.logger.warning('efa-web login ok break-glass admin %s from %s', username, client)
+                    g.audit_action = 'login_ok'
+                    return redirect(url_for('index'))
+            elif username and PORTAL and request.form.get('emergency') == '1':
+                # 6.0.0.9: the emergency login, only while the outage mode is on: the emergency password and the 2FA code. The
+                # portal helper holds such a session to the emergency access and ends it with the outage mode.
+                ok, who = efactl('emergency-login-verify', f'--username={username[:100]}', secrets_in=[request.form.get('password', ''), code])
+                if ok and who.get('role') == 'user':
+                    login_failures.pop(client, None)
+                    session_start(who['username'], who['role'], sid=who.get('sid'))
+                    app.logger.warning('efa-web login ok user %s from %s', who['username'], client)
                     g.audit_action = 'login_ok'
                     return redirect(url_for('index'))
             elif username and request.form.get('email_code') == '1':
@@ -4601,6 +4724,14 @@ def dashboard(loaded):
         return [], [(N_('Some values of the dashboard could not be read; the details are in the log of efa-web.'), 'dash', 'status')], None, None
 
 
+def ignored_note(items):
+    """The small line of the tile Security check: an ignored finding counts nowhere, but the dashboard says that there are some."""
+    problems = len([item for item in items if item.get('level') == 'problem'])
+    if problems:
+        return _('{} ignored, {} of them problems').format(len(items), problems)
+    return _('{} ignored').format(len(items)) if items else None
+
+
 def dashboard_parts(loaded):
     """Tiles and warnings of the dashboard, only from what the read commands returned."""
     status, settings, held, backups, dkim = (loaded[name][1] if loaded.get(name, (False,))[0] else None for name in
@@ -4655,7 +4786,7 @@ def dashboard_parts(loaded):
     if check[0] and check[1].get('checked'):
         counts = {level: len([item for item in check[1]['findings'] if item['level'] == level]) for level in ('problem', 'warning')}
         tiles.append(tile('Security check', _('{} problems, {} warnings').format(counts['problem'], counts['warning']) if any(counts.values()) else _('ok'),
-                          'b' if counts['problem'] else 'w' if counts['warning'] else '', 'sec', 'security-status'))
+                          'b' if counts['problem'] else 'w' if counts['warning'] else '', 'sec', 'security-status', None, ignored_note(check[1].get('ignored') or [])))
     standards = loaded.get('standards-show', (False, None))
     if standards[0] and standards[1].get('summary'):
         summary = standards[1]['summary']
@@ -4890,6 +5021,9 @@ def page_view(slug, result=None, result_title=None, error=None, result_name=None
     if not names:
         abort(403)
     wanted = ['settings']
+    # 6.0.0.9: the banner of the outage mode on every page (one small file).
+    if 'continuity-banner' in commands:
+        wanted.append('continuity-banner')
     # A page with its wizard on reads only what the wizard needs; the manual cards stay behind the switch.
     wizard_name = wizard_for(slug, commands)
     wizard_on = bool(wizard_name) and slug not in manual_pages()
@@ -5873,7 +6007,7 @@ def call_command(command, values):
 
 
 # Binary streams with their own route and password check. The others are for the web interface itself.
-NOT_CALLABLE = ('cluster-alarm', 'cluster-activate-run', 'cluster-user-exists', 'breakglass-alarm', 'breakglass-login', 'cluster-harden-run', 'cluster-harden-apply', 'audit-note', 'refusal-note', 'threat-run', 'backup-read', 'backup-import', 'user-verify', 'admin-2fa-verify', 'setup-variant-apply', 'totp-import', 'console-2fa-verify', 'passkey-login', 'passkey-login-options', 'passkey-register-options', 'token-check', 'oidc-start', 'oidc-finish', 'uq-link-view', 'uq-link-use', 'session-open', 'session-check', 'totp-email-send')
+NOT_CALLABLE = ('cluster-alarm', 'cluster-activate-run', 'cluster-user-exists', 'breakglass-alarm', 'breakglass-login', 'cluster-harden-run', 'cluster-harden-apply', 'cluster-secfix-run', 'cluster-secfix-apply', 'audit-note', 'refusal-note', 'threat-run', 'backup-read', 'backup-import', 'user-verify', 'admin-2fa-verify', 'setup-variant-apply', 'totp-import', 'console-2fa-verify', 'passkey-login', 'passkey-login-options', 'passkey-register-options', 'token-check', 'oidc-start', 'oidc-finish', 'uq-link-view', 'uq-link-use', 'session-open', 'session-check', 'totp-email-send', 'emergency-login-verify')
 # A command the web interface refuses is never shown as a card either (6.0.0.6.7: the jobs and hooks of break-glass and the cluster).
 HIDDEN_CARDS |= set(NOT_CALLABLE)
 
@@ -5908,7 +6042,8 @@ def run(name):
     if request.method == 'GET':
         # A reload, a link or the back button: show the form with its button, never run the action.
         return redirect(url_for('show_page', slug=page_of(name)) + '#' + name, code=303)
-    if name in REAUTH_COMMANDS and not reauth_ok(request.form):
+    # An ignore for good asks on every way in, not only in its wizard.
+    if (name in REAUTH_COMMANDS or name == 'security-ignore' and request.form.get('mode', '').strip() == 'permanent') and not reauth_ok(request.form):
         return result_store(page_of(name), error=g.get('reauth_error') or 'Confirm this change with your password and your 2FA code.')
     if name == 'release-upgrade' and request.form.get('action') in ('preflight', 'preupgrade', 'start', 'recheck'):
         # 6.0.0.6.6: a second tab or a second click while a step waits for its run never queues it again.
@@ -6476,6 +6611,242 @@ def wizard_step(name):
     return back(ids[min(at + 1, len(ids) - 1)])
 
 
+# 2026-12-01 (Hans: "jedes dieser findings soll einen button geben um einen mini wizard als popup zu starten mit solve / temp ignore /
+# permanent ignore"): the small wizard of one finding of the security self check. A page of its own (it works without a script);
+# copy.js opens it in a dialog over the Security page. Every step posts all choices again as hidden fields, efactl checks them
+# again; a preview comes before every change, then one efactl call.
+SECFIX_LINKS = {'ssh': 'ssh-root-set', 'tls': 'tls-min-set', 'firewall': 'firewall-guard-set', 'update': 'update-system', 'efa-update': 'update-system',
+                'certificate': 'letsencrypt-set', 'pam': 'submission-pam-set', 'relay': 'relay-networks-set', 'service-down': 'service-restart'}
+# (kind, action): what the choice does, in one line.
+SECFIX_ACTIONS = {
+    ('zone-accept', 'move'): (N_('Move the interface into a zone that allows only what is needed'),
+                              N_('eFa-next keeps mail, web, SSH and the cluster port open; you choose what else stays reachable. Taken back after 5 minutes unless you confirm.')),
+    ('zone-empty-rules', 'move'): (N_('Move an interface into this zone'), N_('Its rules then apply to that interface; eFa-next keeps mail, web, SSH and the cluster port open.')),
+    ('zone-empty-rules', 'blocklist'): (N_('Take the blocked addresses into the eFa-next blocklist'),
+                                        N_('The source addresses of the drop and reject rules go into the blocklist own, which works for every interface.')),
+    ('zone-empty-rules', 'remove'): (N_('Remove the rules'), N_('A copy of the zone is kept first; the zone is not used, nothing changes for traffic.')),
+    ('port-open', 'allow'): (N_('Allow the port only from chosen networks'), N_('A firewall rule with the source networks; the program itself is not changed.')),
+    ('port-open', 'close'): (N_('Close the port in the firewall'), N_('The program keeps running, it is no longer reachable from outside.')),
+    ('port-open', 'exclude'): (N_('Name the service as not part of eFa-next'), N_('It is listed under the services not part of eFa-next and no longer counted as a finding.')),
+    ('selinux-domain', 'relabel'): (N_('Label the files again and restart clamd'), N_('The files of clamd and freshclam get their labels again, then a restart; the check runs again.')),
+    ('selinux-package', 'install'): (N_('Install the policy package'), N_('From the repositories of the system; the programs it labels restart.')),
+    ('efa5-key', 'remove-key'): (N_('Remove the signing key of eFa 5'), N_('Only when no package of eFa 5 is left.')),
+}
+SECFIX_FIELDS = ('choice', 'action', 'zone', 'interface', 'sources', 'comment', 'remove', 'days', 'reason', 'nodes', 'offer')
+SECFIX_STEPS = ('start', 'how', 'values', 'ignore', 'preview', 'done')
+NODE_NAME_RE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9.-]{0,62}$')
+
+SECFIX_PAGE = PAGE.replace(BLOCK, """<main class="secfix"><p class="mback"><a class="btn s" href="{{ url_for('show_page', slug='sec') }}">{{ _('Back') }}</a></p>
+<h1>{{ item.title|rt if item else _('Finding') }}</h1><div class="card" data-secfix-step="{{ step }}"{% if step == 'done' %} data-secfix-done{% endif %}>
+{% if error %}<p class="err" role="alert">{{ error|rt }}</p>{% endif %}
+{% if item %}<p><span class="dot {{ 'b' if item.level == 'problem' else 'w' if item.level == 'warning' else '' }}"></span> {{ item.detail|rt }}</p>
+{% if item.fix and step == 'start' %}<p class="h">{{ _('What to do') }}: {{ item.fix|rt }}</p>{% endif %}
+<form method="post" class="secfix-form" action="{{ url_for('secfix', key=item.key) }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="step" value="{{ step }}">
+{% for name, value in v.items() if name not in shown and value %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+{% for port in ports if 'ports' not in shown %}<input type="hidden" name="ports" value="{{ port }}">{% endfor %}
+{% if step == 'start' %}<fieldset><legend>{{ _('What do you want to do?') }}</legend>
+{% for value, label, hint in choices %}<label class="opt"><input type="radio" name="choice" value="{{ value }}"{% if v.choice == value or (not v.choice and loop.first) %} checked{% endif %}> <b>{{ label }}</b>{% if hint %}<span class="h"> {{ hint }}</span>{% endif %}</label>{% endfor %}</fieldset>
+{% if setting %}<p><a class="btn s" href="{{ setting }}">{{ _('Open the setting') }} &rsaquo;</a></p>{% endif %}
+{% if node_choices %}<fieldset><legend>{{ _('Where') }}</legend>{% for value, label in node_choices %}<label class="opt"><input type="radio" name="nodes" value="{{ value }}"{% if (v.nodes or 'this') == value %} checked{% endif %}> {{ label }}</label>{% endfor %}</fieldset>{% endif %}
+{% elif step == 'how' %}<fieldset><legend>{{ _('How should it be solved?') }}</legend>
+{% for action in actions %}{% set text = action_texts.get((item.kind, action), (action, '')) %}<label class="opt"><input type="radio" name="action" value="{{ action }}"{% if v.action == action or (not v.action and loop.first) %} checked{% endif %}> <b>{{ text[0]|t }}</b><span class="h"> {{ text[1]|t }}</span></label>{% endfor %}</fieldset>
+{% if options.listening %}<h3>{{ _('Listens on the network now') }}</h3><p>{% for row in options.listening %}<span class="pill">{{ row.port }} {{ row.process }}</span> {% endfor %}</p>{% endif %}
+{% elif step == 'values' %}{% if v.action == 'move' and item.kind == 'zone-accept' %}<fieldset><legend>{{ _('Zone') }}</legend>{% for zone in options.zones %}<label class="opt"><input type="radio" name="zone" value="{{ zone }}"{% if (v.zone or 'public') == zone %} checked{% endif %}> {{ zone }}</label>{% endfor %}</fieldset>{% endif %}
+{% if v.action == 'move' and item.kind == 'zone-empty-rules' %}<fieldset><legend>{{ _('Interface') }}</legend>{% for name in options.interfaces %}<label class="opt"><input type="radio" name="interface" value="{{ name }}"{% if v.interface == name or (not v.interface and loop.first) %} checked{% endif %}> {{ name }}</label>{% endfor %}</fieldset>{% endif %}
+{% if v.action == 'move' %}<fieldset><legend>{{ _('What stays reachable from outside') }}</legend><p class="h">{{ _('Always: {}, and the cluster port for the other nodes.').format(options.needed|join(', ')) }}</p>
+{% for row in options.listening if not row.needed %}<label class="opt"><input type="checkbox" name="ports" value="{{ row.port }}"{% if row.port in ports %} checked{% endif %}> {{ row.port }} {{ row.process }}</label>{% else %}<p>{{ _('Nothing else listens on the network.') }}</p>{% endfor %}</fieldset>
+<div class="row"><label for="sf-sources">{{ _('Only from these networks (for the ticked ports, empty: from everywhere)') }}</label><input type="text" id="sf-sources" name="sources" value="{{ v.sources }}" placeholder="192.0.2.0/24 2001:db8::/32" autocomplete="off"></div>{% endif %}
+{% if v.action == 'allow' %}<div class="row"><label for="sf-sources">{{ _('Networks that may connect') }}</label><input type="text" id="sf-sources" name="sources" value="{{ v.sources }}" placeholder="192.0.2.0/24" required autocomplete="off"></div>{% endif %}
+{% if v.action == 'exclude' %}<div class="row"><label for="sf-comment">{{ _('Comment, such as what the service is') }}</label><input type="text" id="sf-comment" name="comment" value="{{ v.comment }}" maxlength="80" autocomplete="off"></div>{% endif %}
+{% if v.action == 'blocklist' %}<p class="h">{{ _('{} rules, {} of them only block a source address.').format(options.rules, options.sources) }}</p>{% if options.sample %}<pre class="wizpre">{{ options.sample|join('\\n') }}</pre>{% endif %}
+<fieldset><legend>{{ _('Then remove the rules from the zone') }}</legend>{% for value, label in (('no', _('No, keep them')), ('yes', _('Yes, a copy of the zone is kept first'))) %}<label class="opt"><input type="radio" name="remove" value="{{ value }}"{% if (v.remove or 'no') == value %} checked{% endif %}> {{ label }}</label>{% endfor %}</fieldset>{% endif %}
+{% elif step == 'ignore' %}{% if v.choice == 'temp' %}<fieldset><legend>{{ _('Ignore for') }}</legend>{% for days in ('7', '30', '90') %}<label class="opt"><input type="radio" name="days" value="{{ days }}"{% if (v.days or '30') == days %} checked{% endif %}> {{ _('{} days').format(days) }}</label>{% endfor %}</fieldset>{% endif %}
+<div class="row"><label for="sf-reason">{{ _('Reason (at least 5 characters, in the audit log)') }}</label><input type="text" id="sf-reason" name="reason" value="{{ v.reason }}" minlength="5" maxlength="200" required autocomplete="off"></div>
+{% elif step == 'preview' %}<h3>{{ _('What will change') }}</h3>{% if preview %}<ul>{% for line in preview.changes %}<li>{{ line|rt }}</li>{% endfor %}</ul>{% for line in preview.warnings %}<p class="warn">{{ line|rt }}</p>{% endfor %}{% endif %}
+{% if reauth %}{% if reauth_left() >= 60 %}<p class="h reauth-ok">{{ _('Your password still counts for {} minutes: no new entry needed.').format((reauth_left() // 60)|int) }}</p>
+{% elif session.get('sso') %}{{ sso_stepup() }}{% else %}<div class="row"><label for="sf-reauth">{{ _('Your password, to confirm') }}</label><input type="password" id="sf-reauth" name="reauth" autocomplete="current-password"></div>
+<div class="row"><label for="sf-reauth-code">{{ _('2FA code') }}</label><input type="text" id="sf-reauth-code" name="reauth_code" inputmode="numeric" autocomplete="one-time-code" maxlength="20" class="otp"></div>{% endif %}{% endif %}
+{% elif step == 'done' %}{% if result.get('waiting') %}<p role="status">{{ result.note|rt }}</p>
+{% elif result.get('cluster') %}<p role="status">{{ _('Started: the master first, then node by node. The progress shows under Findings of all nodes.') }}</p>
+{% elif result.get('nodes') is not none and result.get('this') is not none %}<p role="status">{{ _('Done on this host.') }}</p><ul>{% for row in result.nodes %}<li>{{ row.host }}: {{ row.error or (row.result.skipped if row.result and row.result.skipped else _('done')) }}</li>{% endfor %}</ul>
+{% elif result.get('action') or result.get('mode') %}<p role="status" class="{{ 'ok' if result.get('solved') or result.get('mode') else 'warn' }}">{{ _('Solved: the check of this finding is clean now.') if result.get('solved') else (_('Done.') if result.get('mode') else _('Done, but the check still finds it:') ~ ' ' ~ (result.finding_now.detail if result.finding_now else '')) }}</p>
+{% if result.done %}<ul>{% for line in result.done %}<li>{{ line }}</li>{% endfor %}</ul>{% endif %}
+{% if result.confirm_until %}<p class="warn">{{ _('Check that you still have access, then keep the change. Otherwise it is taken back at {}.').format(result.confirm_until) }}</p>{% endif %}{% endif %}
+{% if confirmed %}<p role="status" class="ok">{{ _('The firewall change is kept.') }}</p>{% endif %}{% endif %}
+<div class="btns">{% if step not in ('start', 'done') %}<button name="go" value="back" class="s" formnovalidate>{{ _('Back') }}</button>{% endif %}
+{% if step == 'preview' %}<button name="go" value="apply" class="p">{{ _('Apply') }}</button>{% elif step == 'done' %}{% if result.confirm_until and not confirmed %}<button name="go" value="confirm" class="p">{{ _('Keep the change') }}</button>{% endif %}
+{% else %}<button name="go" value="next" class="p">{{ _('Next') }}</button>{% endif %}</div></form>{% endif %}</div></main>""")
+
+SECFIX_CLUSTER = """{% if error %}<p class="err">{{ error }}</p>{% else %}{% set job = view.job or {} %}
+{% if job.state in ('queued', 'running', 'done', 'failed') %}<div class="secjob"{% if job.state in ('queued', 'running') %} data-running{% endif %}><p class="h">{{ _('Last job') }}: {{ _(actions.get((job['values'] or {}).get('action'), '')) }} ({{ {'queued': _('queued'), 'running': _('running'), 'done': _('done'), 'failed': _('failed')}[job.state] }}{% if job.started %}, {{ job.started }}{% endif %})</p>{% if job.error %}<p class="err">{{ job.error|rt }}</p>{% endif %}
+<ul>{% for row in job.hosts %}<li><b>{{ row.host }}</b>: {% if row.error %}<span class="err">{{ row.error|rt }}</span>{% elif row.result and row.result.skipped %}{{ row.result.skipped|rt }}{% elif row.result and row.result.solved %}{{ _('solved') }}{% else %}{{ _('done, the finding is still there') }}{% endif %}</li>{% endfor %}</ul></div>{% endif %}
+{% if view.unreachable %}<p class="warn">{{ _('Not reached') }}: {{ view.unreachable|join('; ') }}</p>{% endif %}
+{% if view.findings %}<div class="tablewrap"><table class="stack secfind"><tr><th></th><th>{{ _('Finding') }}</th><th>{{ _('Nodes') }}</th>{% if can %}<th><span class="sr">{{ _('Actions') }}</span></th>{% endif %}</tr>
+{% for item in view.findings %}<tr><td><span class="dot {{ 'b' if item.level == 'problem' else 'w' if item.level == 'warning' else '' }}"></span></td><td>{{ item.title|rt }}</td>
+<td>{% for node in item.nodes %}<span class="chip" title="{{ item.details[node] }}">{{ node }}</span> {% endfor %}</td>
+{% if can %}<td class="acts">{% if item.key %}<a class="btn s" href="{{ url_for('secfix', key=item.key, nodes=item.nodes|join(',')) }}" data-secfix>{{ _('Solve or ignore') }} &rsaquo;</a>{% endif %}</td>{% endif %}</tr>{% endfor %}</table></div>
+{% else %}<p>{{ _('No findings on any node.') }}</p>{% endif %}{% endif %}"""
+
+
+def secfix_values(form):
+    """The choices posted so far: plain text, cut short; efactl checks each of them again."""
+    values = {name: ' '.join(str(form.get(name, '')).split())[:200] for name in SECFIX_FIELDS}
+    ports = sorted({item for item in (form.getlist('ports') if hasattr(form, 'getlist') else []) if re.fullmatch(r'[0-9]{1,5}/(tcp|udp)', item)})
+    return values, ports
+
+
+def secfix_reauth(item, values):
+    """Whether this choice asks the password and 2FA code: every solution, and a problem ignored for good; on other nodes the
+    same finding may be a problem even if it is a warning here."""
+    return values['choice'] == 'solve' or (values['choice'] == 'permanent' and (item.get('level') == 'problem' or values['nodes'] not in ('', 'this')))
+
+
+def secfix_setting(kind):
+    """The card of the setting that solves a finding of this kind, or None."""
+    name = SECFIX_LINKS.get(kind)
+    if not name or not any(name in page['commands'] for page in PAGES.values()):
+        return None
+    return url_for('show_page', slug=page_of(name), view='expert') + '#' + name
+
+
+def secfix_call(item, values, ports, preview):
+    args = ['security-fix', f"--key={item['key']}", f"--action={values['action']}"]
+    for name in ('zone', 'interface', 'sources', 'comment', 'remove', 'nodes'):
+        if values.get(name):
+            args.append(f'--{name}={values[name]}')
+    if ports:
+        args.append(f"--ports={' '.join(ports)}")
+    return args + (['--preview=yes'] if preview else [])
+
+
+def secfix_ignore_call(item, values):
+    return ['security-ignore', f"--key={item['key']}", f"--mode={values['choice']}", f"--reason={values['reason']}",
+            *([f"--days={values['days'] or '30'}"] if values['choice'] == 'temp' else []), *([f"--nodes={values['nodes']}"] if values.get('nodes') else [])]
+
+
+@app.route('/secfix/<key>', methods=['GET', 'POST'])
+def secfix(key):
+    """One step of the wizard of a finding: start (what to do), how and values (solve), ignore (days, reason), preview, done."""
+    if not re.fullmatch(r'[0-9a-f]{16}', key):
+        abort(404)
+    ok, commands = efactl_read('schema')
+    if not ok or not {'security-ignore', 'security-fix'} & set(commands):
+        abort(403)
+    ok, status = efactl('security-status')
+    status = status if ok and isinstance(status, dict) else {}
+    item = next((row for row in status.get('findings', []) if row.get('key') == key), None)
+    offer = [name for name in (request.values.get('offer') or request.args.get('nodes') or '').split(',') if NODE_NAME_RE.fullmatch(name)][:50]
+    if item is None and status.get('cluster_role') == 'master' and offer:
+        # A finding only some nodes have: what the view of all nodes showed of it (the nodes check it themselves).
+        found = efactl('cluster-security')
+        item = next((row for row in (found[1] or {}).get('findings', []) if found[0] and row.get('key') == key), None)
+    if item is None and request.method == 'POST' and request.form.get('go') == 'confirm':
+        # Kept after it was solved: the finding is gone by now, the confirmation of the firewall change is still due.
+        ok, answer = efactl('firewall-confirm')
+        return render_template_string(SECFIX_PAGE, item={'key': key, 'title': _('Finding'), 'level': 'ok', 'detail': ''}, step='done', v={}, ports=[],
+                                      shown=(), result={}, confirmed=ok, error=None if ok else answer.get('error'), csrf=csrf_token())
+    if item is None:
+        return render_template_string(SECFIX_PAGE, item=None, error=_('No such finding (any more): run the check again.'), step='start', v={}, ports=[], shown=()), 404
+    values, ports = secfix_values(request.form if request.method == 'POST' else {})
+    values['offer'] = ','.join(offer)
+    fix_ok = 'security-fix' in commands and item.get('kind') in status.get('fixable', {})
+    actions = status.get('fixable', {}).get(item.get('kind'), []) if fix_ok else []
+    choices = ([('solve', _('Solve it'), _('A wizard asks how, shows what changes, then applies it.'))] if fix_ok else []) + \
+        ([('temp', _('Ignore for a while'), _('7, 30 or 90 days, then it counts again.')),
+          ('permanent', _('Ignore for good'), _('Until you show it again.'))] if 'security-ignore' in commands else [])
+    node_choices = []
+    if status.get('cluster_role') == 'master':
+        node_choices = [('this', _('This node only')), ('all', _('All nodes with this finding'))] + [(name, _('Node {}').format(name)) for name in offer]
+    step, go, error, preview, result, confirmed = 'start', request.form.get('go', 'next'), None, None, {}, False
+    options = {}
+    if request.method == 'POST':
+        step = request.form.get('step', 'start')
+        step = step if step in SECFIX_STEPS else 'start'
+        if values['choice'] not in [value for value, _label, _hint in choices]:
+            values['choice'], step = '', 'start'
+        if values['nodes'] and values['nodes'] not in [value for value, _label in node_choices]:
+            values['nodes'] = ''
+        if values['choice'] == 'solve' and step in ('how', 'values', 'preview'):
+            options = secfix_options(item) if item.get('key') else {}
+        back = {'how': 'start', 'ignore': 'start', 'values': 'how', 'preview': 'ignore' if values['choice'] in ('temp', 'permanent') else
+                ('values' if values['action'] in ('move', 'allow', 'exclude', 'blocklist') else 'how')}
+        if go == 'back':
+            step = back.get(step, 'start')
+        elif step == 'start':
+            step = 'how' if values['choice'] == 'solve' else 'ignore' if values['choice'] else 'start'
+            if values['choice'] == 'solve':
+                options = secfix_options(item)
+        elif step == 'how':
+            if values['action'] not in actions:
+                error, step = _('Choose a value from the list.'), 'how'
+            else:
+                step = 'values' if values['action'] in ('move', 'allow', 'exclude', 'blocklist') else 'preview'
+        elif step == 'values':
+            step = 'preview'
+        elif step == 'ignore':
+            if len(values['reason']) < 5:
+                error = _('A reason of at least 5 characters.')
+            else:
+                step = 'preview'
+        elif step == 'preview' and go == 'apply':
+            if secfix_reauth(item, values) and not reauth_ok(request.form):
+                error = g.get('reauth_error') or REAUTH_FAILED
+            else:
+                ok, result = efactl(*(secfix_call(item, values, ports, False) if values['choice'] == 'solve' else secfix_ignore_call(item, values)))
+                if ok:
+                    step = 'done'
+                else:
+                    error, result = result.get('error') or 'efactl failed, see the log.', {}
+        elif step == 'done' and go == 'confirm':
+            ok, answer = efactl('firewall-confirm')
+            confirmed, step = ok, 'done'
+            if not ok:
+                error = answer.get('error')
+    if step == 'preview' and values['choice'] == 'solve':
+        ok, preview = efactl(*secfix_call(item, values, ports, True))
+        if not ok:
+            error, preview, step = preview.get('error') or 'efactl failed, see the log.', None, back_step(values)
+            if step != 'preview' and not options:
+                options = secfix_options(item)
+    elif step == 'preview':
+        days = values['days'] or '30'
+        preview = {'changes': [(_('Ignored for {} days, then it counts again.').format(days) if values['choice'] == 'temp' else _('Ignored until you show it again.'))
+                               + ' ' + _('Reason') + ': ' + values['reason'],
+                               _('It no longer counts for the level, the dashboard, the banner and the admin mail; it stays visible under Ignored.')]}
+    shown = {'start': ('choice', 'nodes'), 'how': ('action',), 'values': ('zone', 'interface', 'sources', 'comment', 'remove', 'ports'),
+             'ignore': ('days', 'reason')}.get(step, ())
+    reauth = step == 'preview' and secfix_reauth(item, values)
+    return render_template_string(SECFIX_PAGE, item=item, step=step, v=values, ports=ports, shown=shown, choices=choices, node_choices=node_choices,
+                                  actions=actions, action_texts=SECFIX_ACTIONS, options=options if isinstance(options, dict) else {}, preview=preview,
+                                  result=result if isinstance(result, dict) else {}, confirmed=confirmed, error=error, reauth=reauth,
+                                  setting=secfix_setting(item.get('kind')), csrf=csrf_token())
+
+
+def secfix_options(item):
+    """The choices of this host for the wizard; for a finding only the nodes have, what the finding itself names."""
+    ok, options = efactl('security-fix-options', f"--key={item['key']}")
+    if ok and isinstance(options, dict):
+        return options
+    data = item.get('data') or {}
+    return {'zones': ['public'], 'interfaces': data.get('interfaces', []), 'listening': [], 'needed': [], 'rules': data.get('rules', 0), 'sources': 0}
+
+
+def back_step(values):
+    return 'values' if values['action'] in ('move', 'allow', 'exclude', 'blocklist') else 'how'
+
+
+@app.route('/sec-cluster')
+def sec_cluster():
+    """The findings of every node for the Security page of the master, loaded after the page (the nodes answer in their time)."""
+    ok, commands = efactl_read('schema')
+    if not ok or 'cluster-security' not in commands:
+        abort(403)
+    ok, view = efactl('cluster-security')
+    return render_template_string(SECFIX_CLUSTER, view=view if ok and isinstance(view, dict) else {}, error=None if ok else view.get('error'),
+                                  actions={action: texts[0] for (_kind, action), texts in reversed(SECFIX_ACTIONS.items())},
+                                  can=bool({'security-ignore', 'security-fix'} & set(commands)))
+
+
 @app.route('/wizard/<name>/test')
 def wizard_test(name):
     found = wizard_drafts.get((session.get('sid'), name), {}).get('test') or {'state': 'none'}
@@ -6630,6 +7001,8 @@ def api(name):
     values = request.args if request.method == 'GET' else (request.get_json(silent=True) or {})
     if not all(isinstance(value, str) for value in values.values()):
         return jsonify(error='Arguments must be strings.'), 400
+    if name == 'security-ignore' and values.get('mode', '').strip() == 'permanent':
+        return jsonify(error='Not allowed with an API token: this change needs the password of an admin in the web interface.'), 403
     ok, output = call_command({**commands[name], 'name': name}, values)
     return jsonify(output), 200 if ok else 400
 

@@ -8,6 +8,8 @@ After=network-online.target
 ConditionPathExists=/etc/eFa/dkim-api/server.crt
 
 [Service]
+# 6.0.0.9: the hybrid key exchange X25519MLKEM768 first, also on EL9 (/usr/share/eFa/openssl-pqc.cnf).
+Environment=OPENSSL_CONF=/usr/share/eFa/openssl-pqc.cnf
 Type=simple
 User=efa-dkim-api
 Group=efa-dkim-api

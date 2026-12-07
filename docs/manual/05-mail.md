@@ -49,8 +49,8 @@ block their senders; every bulk action asks first.
 <img src="../images/manual/phone-quar-dark.png" alt="Quarantine on a phone, dark scheme" width="300">
 
 *Settings* sets what goes to the quarantine and for how many days it is kept (`quarantine-set`, `quarantine-days-set`);
-*Emergency access* lets users and admins read incoming mail while your mail server is down: each mail is shown and its
-attachments are saved one by one; a whole mailbox goes out as ZIP or mbox (*Export a mailbox*, fetched once within 15 minutes).
+*Emergency access* lets users and admins read incoming mail while your mail server is down (with the subject, also of mail
+waiting in the queue): each mail is shown and its attachments are saved one by one; a whole mailbox goes out as ZIP or mbox (*Export a mailbox*, fetched once within 15 minutes).
 The copies and their subjects are sealed; sender, recipient, size and time stay in clear text in the database.
 
 ## Mail queue
@@ -60,6 +60,56 @@ The copies and their subjects are sealed; sender, recipient, size and time stay 
 (for example `5d`), *Alarm* from how many waiting mails or hours the admin is told (`queue-alarm-set`).
 
 ![Mail queue](../images/manual/queue.png)
+
+## Outage mode
+
+When the mail servers behind eFa-next are down (an outage of Exchange or Microsoft 365, say), *Daily › Mail queue ›
+Outage mode* keeps their mail in the queue for 30 days instead of bouncing it after the queue lifetime (5 days by default)
+(`efactl continuity-set --mode on`). It can also go on by itself (`--auto on`; on for a new install, off after an upgrade until you switch it on): every minute eFa-next greets each receiving
+server of *Mail routing* over SMTP; after 30 minutes without the 220 greeting the mode goes on, and when every server answers
+again it goes off. A server that answers again gets its waiting mail at once; Postfix starts with few connections
+(*Spooling*, `initial_destination_concurrency`) so it is not flooded.
+
+![Outage mode: status and switch](../images/manual/outage-mode.png)
+
+![The banner of every page while the mode is on](../images/manual/outage-banner.png)
+
+<img src="../images/manual/phone-outage-mode-dark.png" alt="Outage mode on a phone, dark scheme" width="300">
+
+- **Way back without bounces.** Off does not shorten the lifetime at once: Postfix compares the age of each mail with the
+  lifetime of now at every try, so mail older than 5 days would bounce. The lifetime goes back only once no mail in the queue is
+  older than the lifetime of before; until then the card says "on the way back". A new lifetime set under *Spooling* during the
+  outage counts from then on.
+- **Space.** The mode goes on only with enough free space in `/var/spool/postfix` (three times a reserve of 5 % of the disk, at
+  least 1 GB). While it is on, Postfix refuses new mail for a while (`452 4.3.1`, the sender keeps it and tries again) before the
+  free space falls below twice the reserve (`queue_minfree`), and the admin is warned. Switching on by hand shows how many days
+  the space lasts at the mail of the last day: an estimate, no promise.
+- **Alarms outside.** Every change goes to the admin address and also to an *alarm address* outside your own domains (their mail
+  would wait for the server that is down) and to a *webhook*: an https address that gets a POST with JSON (`title`, `text`,
+  `host`), for a chat, a push service or an SMS gateway. No redirect is followed; the certificate is checked; never to this host
+  or a link-local address. Saving a webhook sends a test alarm; a webhook that fails is shown on the card. With the EU link of
+  the setup only services in the EU; otherwise a service not shown to be in the EU needs the typed confirmation (audit log).
+- **No backscatter, no notice to senders.** The recipient check stays on: an address without a cached answer of the server
+  gets `450` and the sender tries again. Senders get no delay notice.
+- **Cluster.** Each node keeps its own queue (never on shared storage). The card of the master shows each node and the free space
+  of all as the buffer; a node short of space refuses new mail for a while, so senders take the next MX. Every node needs its own
+  MX record for that. The switch goes to all nodes; each node's watch switches by itself. The emergency login of a user is kept
+  on the node where it was set up (like a password change): users log in to the portal of that node.
+
+Users read their waiting mail meanwhile in the user portal (*Emergency access to my mail*), and the portal shows a banner.
+When their normal login fails with the mail (single sign-on through the provider of the mail), the **emergency login** helps:
+set up beforehand under *Emergency login* in the portal (a password of its own and the code of the 2FA app), it works only while
+the outage mode is on and opens only the emergency access to the own mail. Every login is in the audit log.
+
+![The banner of the user portal](../images/manual/portal-banner.png)
+
+![Emergency login: set up in the portal](../images/manual/emergency-login.png)
+
+![Emergency login on the login page of the portal](../images/manual/emergency-login-form.png)
+
+![Emergency access: export a mailbox](../images/manual/emergency-export.png)
+
+<img src="../images/manual/phone-portal-outage-dark.png" alt="User portal on a phone during an outage, dark scheme" width="300">
 
 ## Mail log
 

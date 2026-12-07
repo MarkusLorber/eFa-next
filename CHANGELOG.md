@@ -1,5 +1,136 @@
 # Changelog
 
+## 6.0.0.9 (2026-12-07)
+
+### Upgrade notes
+- The outage mode is new. A new install switches it on by itself after 30 minutes of outage; an upgrade keeps that off, and
+  the dashboard recommends switching it on (Mail queue, Outage mode) and asks for an alarm way outside the own mail.
+- Post-quantum: the quarantine keys of every tenant get their ML-KEM-768 part within an hour after the upgrade (the hourly
+  job); held mail of before stays readable with the same key. `/etc/efa-web/quarantine-keys.json` keeps the X25519 keys under `keys`
+  (so a rollback to 6.0.0.8 still seals) and adds `hybrid`. efa-cluster and efa-dkim-api restart with the new groups. An SSH
+  profile written by an older version stays as it is until it is set again.
+- ClamAV 1.4.7 (CVE-2026-76421, CVE-2026-76430 and 8 more flaws of 1.4.6) is not required by this release: on AlmaLinux 10.3
+  EPEL still has 1.4.6. Hosts take 1.4.7 through dnf as soon as it is stable in EPEL (EL9 has it already), without an
+  eFa-next update. Until then clamd without network (6.0.0.8) stays the mitigation: a clamd taken over by a crafted
+  attachment cannot send anything elsewhere.
+
+### Outage mode (mail continuity)
+- `efactl continuity-set --mode on`: while the mail servers behind eFa-next are down, mail waits 30 days in the queue instead of
+  the lifetime set (5 days by default). Off goes back to the lifetime of before only once no mail in the queue is older than
+  that, so no mail bounces on the way back (Postfix compares the age with the lifetime at every try). A lifetime set under
+  Spooling meanwhile counts after the outage.
+- `--auto on`: efa-continuity-watch.timer greets each receiving server of the mail routing over SMTP every minute; after 30
+  minutes without the 220 greeting the mode goes on, and when every server answers again it goes off (the same safe way back).
+  A server that answers again gets its waiting mail at once (`postqueue -s` per domain); Postfix starts with
+  `initial_destination_concurrency` connections.
+- Space: the mode goes on only with three times a reserve free in `/var/spool/postfix` (5 % of the disk, at least 1 GB and twice
+  the largest mail). While it is on, Postfix refuses new mail for a while (`452 4.3.1`, `queue_minfree`) before the free space
+  falls below twice the reserve, and the admin is warned. Switching on by hand says how many days the space lasts at the mail of
+  the last day, as an estimate without promise.
+- Alarms of every change: the admin address, an alarm address outside the own domains (refused inside them, their mail would
+  wait for the server that is down) and a webhook (https POST with JSON title, text and host; certificate checked, no redirect
+  followed, never to this host or a link-local address; the EU rules for external services apply). Saving a webhook sends a
+  test alarm, and a webhook that fails is shown on the card. The webhook address is stored for root only and never shown.
+- The recipient check stays on in the outage (no backscatter); senders get no delay notice.
+- Cluster: the switch goes to every node through the journal; each node keeps its own queue and its own watch. The card of the
+  master shows the free space of each node and the sum as the buffer; a node short of space refuses new mail for a while, so
+  senders take the next MX.
+- A banner on every page of the admin interface and the user portal while the mode is on; dashboard notices for the mode, little
+  space and a missing alarm way outside. New Wazuh event `continuity`.
+
+### Emergency access
+- The list of the emergency access shows the subject of mail waiting in the queue too (read from its headers, the newest 200).
+- Emergency login of the user portal: set up beforehand by the user (*Emergency login*: the code of the 2FA app, then a password
+  of its own twice; not the one of the normal login). It works only while the outage mode is on, needs the 2FA code at every
+  login, opens nothing but the emergency access to the own mail and ends when the outage mode is off. One answer for every
+  failure; every login and change is in the audit log. For users whose normal login (single sign-on through the provider of the
+  mail) fails with the mail.
+- The export of a mailbox (ZIP or mbox) and its download now work in the user portal too (the portal refused them before).
+
+### Security self check: solve or ignore every finding
+- Each finding has the button *Solve or ignore*: a small wizard in a popup over the Security page (a page of its own without a
+  script). Solve asks how, shows the changes (`efactl security-fix --preview yes`), then applies them with one call after the
+  password and 2FA code; the check of that finding runs again at once.
+- Wizards: interface in a zone that lets everything in (move it into a zone such as public; the ports of eFa-next, SSH and the
+  cluster port stay open, chosen extra ports optionally only from chosen networks; taken back after 5 minutes unless kept, the
+  same way back and banner as every firewall change); port open to the network (allow only from networks, close in the
+  firewall, or name it as not part of eFa-next with a comment, never stopping a foreign service); rules in an unused zone (move
+  an interface there, take the drop and reject sources into the blocklist own, or remove them after a copy of the zone file;
+  many rules per call, never a reload); clamd/freshclam outside antivirus_t and missing SELinux policy packages (EL10, through
+  the platform layer; the virus database is labelled too, so a confined clamd can read it); the signing key of eFa 5 once no eFa 5 package is left. Other findings link to their setting.
+- Ignore for 7, 30 or 90 days or for good, with a reason (`efactl security-ignore`); ignored findings count nowhere (level,
+  dashboard, banner, admin mail), fold under *Ignored* with reason, time and who, and *Show again*; the tile *Security check* of
+  the dashboard says how many are ignored and how many of them are problems. An ignore never hides what is new or worse: it
+  holds for the level it was given for, a new advisory of a package or another service that is down is a finding of its own,
+  and when a temporary ignore ends, a problem is mailed again. A problem ignored for good, or anything ignored for good on
+  other nodes, asks the password and 2FA code, on the form of the command too; an API token cannot do it. Stored per host in `/etc/eFa/security-ignore.json` (backup, settings export part `security`,
+  never taken over by the full sync of a node). Every change is in the audit log.
+- Each finding has a stable key (its kind and its stable subject, never a count) and a kind; a port that listens on IPv4 and
+  IPv6 is one finding now. A port counts as open to the network only when the firewall lets it in from everywhere (a zone that
+  lets everything in, or its port, a range, its service or an accept rule without a source in an active zone); a port the
+  firewall blocks or opens only for chosen sources is no finding any more. The zone nm-shared, which firewalld ships for
+  NetworkManager, is no longer reported as rules that do nothing.
+- Closing a port, or allowing it only from networks, takes away every way it is open to everybody; a range or a service that
+  opens more ports is named and nothing is changed. When a firewall change of the wizard is taken back, its finding is back at
+  once.
+- With four eyes on, solving a finding waits for a second admin like the other firewall changes (the preview does not).
+- Cluster: on the master the findings of every node (loaded after the page, grouped by key, unreachable nodes named); solve on
+  this node, on one node or on all nodes with the finding (the master first, then node by node in the background, `efactl
+  cluster-secfix-status`); the master keeps a firewall change of a node only after reaching it again over the cluster channel.
+  Nodes take these jobs only from their master (`/v1/secfix`, mutual TLS, a job used once) and name the admin of the master in
+  their audit log; a firewall change an admin of the node made is never confirmed by the master. Ignores for all nodes are
+  stored on each node that has the finding. A job cut off by a restart is shown as failed and blocks no new one.
+
+### PDF reports: fonts and right-to-left text
+- Arabic is set in Noto Sans Arabic and Hebrew in Noto Sans Hebrew (packages google-noto-sans-arabic-fonts and
+  google-noto-sans-hebrew-fonts, OFL-1.1, now recommended; on EL9 the Arabic one is in CRB). Each script has its own chain of
+  fonts: Arabic Noto Sans Arabic, then DejaVu Sans; Hebrew Noto Sans Hebrew, then DejaVu Sans; Chinese and Japanese Droid
+  Sans Fallback; a letter no installed font has becomes `?` as before. Only the glyphs a PDF uses are embedded.
+- Noto Sans CJK is not used: on EL9 and EL10 it comes only with CFF outlines, and the PDF writer of eFa-next embeds TrueType
+  fonts. Droid Sans Fallback has only a few Hangul syllables, so Korean shows as `?`; the docs of 6.0.0.7 named Korean wrongly.
+- Right-to-left text follows the Unicode bidirectional algorithm (UAX #9): paragraph direction, numbers and their signs
+  inside Arabic and Hebrew text, brackets, the marks LRM, RLM and ALM, the isolates LRI, RLI, FSI and PDI, and embeddings and
+  overrides (LRE, RLE, LRO, RLO, PDF); mirrored brackets in right-to-left runs. A wrapped line keeps the direction of its
+  paragraph.
+- Arabic shaping by joining type: marks (harakat) no longer break the joining of the letters around them, lam-alef also
+  after a mark, tatweel and the zero width joiner join, the zero width non-joiner separates. Arabic marks and Hebrew points are
+  drawn over or under the middle of their letter.
+- New tests with Chinese, Japanese, Arabic and Hebrew text (`tests/test_pdf_scripts.py`), with the real fonts where they are
+  installed and with missing fonts.
+
+### Post-quantum: hybrid key exchange and held mail
+- Measured on AlmaLinux 9.9 and 10.3 (OpenSSL 3.5, OpenSSH 9.9, crypto policy DEFAULT): the web interface (443) negotiates
+  X25519MLKEM768 on both. Mail (25, 587, 465 and outgoing) cannot yet: Postfix 3.5 (EL9) and 3.8 (EL10) set the groups
+  themselves and drop ML-KEM, with every setting and with an own OpenSSL configuration; it needs Postfix 3.10. A client that
+  offers only ML-KEM gets a handshake failure there; every classic peer keeps X25519 as before. No own Postfix build.
+- Cluster (8460) and provisioning API (8463): efa-cluster and efa-dkim-api read `/usr/share/eFa/openssl-pqc.cnf` (OpenSSL
+  `Groups = X25519MLKEM768:X25519:P-256:P-384` on top of the system policy, its providers kept), so they offer the hybrid on
+  EL9 too. An older node of a mixed cluster gets X25519.
+- Held mail of the quarantine: the key of each tenant is a hybrid of X25519 and ML-KEM-768 (FIPS 203, through the OpenSSL
+  library of the system, also on EL9). The wrap key of a mail comes from both secrets (HKDF-SHA256); a mail sealed this way
+  needs both parts of the key. An existing key keeps its X25519 part and gets the ML-KEM part added, so held mail of before
+  stays readable; the file format is unchanged. Signatures (DKIM, release signing) stay classic; ML-DSA comes later.
+- SSH profile `bsi`: sntrup761x25519 is allowed where sshd has no mlkem768x25519 (OpenSSH before 9.9), as a deviation in
+  `standards.json`; with mlkem it is left out.
+- Hardening report: one post-quantum row each for the web interface, mail, SSH, cluster and provisioning API; mail shows as not
+  possible with the Postfix of the platform instead of as a problem.
+- `docs/tls-profiles.md`: the measured table per service and platform; the cluster speaks TLS 1.3 only; data at rest.
+
+### Fixes
+- The postscreen allowlist and the jails of fail2ban name the loopback network as `127.0.0.0/8`; Postfix skipped
+  `127.0.0.1/8` with a warning (`non-null host address bits`).
+
+### Compliance file: changes against 6.0.0.8
+- No status changed, no control added or removed. Scope reworded with new evidence: NIS2 Art. 21(2)(c) and SOC 2 A1.2 (7 -> 12,
+  the outage mode), HIPAA 164.312(a)(1) (5 -> 8, the emergency login of the portal), GDPR Art. 15 (4 -> 7, PDF reports in every
+  script; limits reworded: no Korean), NIS2 Art. 21(2)(f) (3 -> 6, findings of the self check solved by their wizard or ignored
+  with a reason).
+- Post-quantum: BSI TR-02102-2 (4 -> 7, hybrid per service; limits: mail needs Postfix 3.10), NIST 800-53 SC-28 (5 -> 7, held
+  mail hybrid X25519+ML-KEM-768), NIS2 Art. 21(2)(h) (9 -> 10, the mail row; port 25 opportunistic), BSI TR-02102-4 (3 -> 4,
+  the SSH row).
+- Now 143 covered, 9 partial, 0 not covered, 12 out of scope. Made with `scripts/compliance_diff.py` against
+  `compliance/eFa-next-6.0.0.8.compliance.json`. No legally binding statement; see DISCLAIMER.md.
+
 ## 6.0.0.8 (2026-11-29)
 
 ### Upgrade notes

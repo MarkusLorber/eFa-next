@@ -83,6 +83,13 @@ def bec_checks():
         raise StepError("efactl bec-set --mode on failed; switch it on in the web interface (Impersonation & BEC)")
 
 
+def outage_mode():
+    """6.0.0.9: a new install switches the outage mode on by itself after 30 minutes of outage (Hans' decision A3); an upgrade
+    keeps it off and the dashboard recommends it. No webhook comes with it (the empty secret line)."""
+    if c.run([c.which("efactl"), "continuity-set", "--auto", "on"], input_text="\n", check=False).returncode != 0:
+        raise StepError("efactl continuity-set --auto on failed; switch it on in the web interface (Mail queue, Outage mode)")
+
+
 # Results of checks that ran while the setup installed packages and restarted services: a new host starts without them.
 STALE_STATE = ("/var/lib/eFa/os-check.json", "/var/lib/eFa/threat-state.json")
 
@@ -115,13 +122,14 @@ def first_boot():
                        ("signatures", update_signatures),
                        ("content disarm", content_disarm),
                        ("BEC checks", bec_checks),
+                       ("outage mode", outage_mode),
                        ("monitor", efa_monitor.enable),
                        ("cleanup", cleanup_setup)):
         try:
             func()
             c.info("first boot: %s ok" % name)
         except StepError as exc:
-            if name in ("signatures", "content disarm", "BEC checks"):
+            if name in ("signatures", "content disarm", "BEC checks", "outage mode"):
                 c.warn("first boot: %s failed: %s" % (name, exc))
             else:
                 c.error("first boot: %s failed: %s" % (name, exc))

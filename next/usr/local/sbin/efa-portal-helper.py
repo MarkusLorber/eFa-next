@@ -30,9 +30,14 @@ MAX_REQUEST = 256 * 1024
 SESSION_SECONDS = 8 * 3600
 # What a logged-in user may run through the portal; efactl checks the role on top.
 USER_COMMANDS = {'schema', 'settings', 'whoami', 'my-settings', 'my-settings-set', 'totp-status', 'totp-setup', 'totp-confirm', 'totp-disable', 'passkey-status', 'passkey-register-options', 'passkey-register', 'passkey-remove', 'graymail-status', 'graymail-mine-set', 'user-spam-status', 'user-spam-mine-set', 'uq-list', 'uq-show', 'uq-release', 'uq-request',
-                 'uq-sender', 'uq-delete', 'train-request', 'audit-note', 'recall-list', 'recall-withdraw', 'emergency-list', 'emergency-show', 'emergency-file'}
+                 'uq-sender', 'uq-delete', 'train-request', 'audit-note', 'recall-list', 'recall-withdraw', 'emergency-list', 'emergency-show', 'emergency-file',
+                 'emergency-export', 'emergency-export-fetch', 'emergency-login-status', 'emergency-login-set', 'continuity-banner'}
 # Before a login: the password check, the links of the digests, whether SSO is on.
-OPEN_COMMANDS = {'user-verify', 'totp-email-send', 'uq-link-view', 'uq-link-use', 'oidc-status', 'passkey-login-options', 'passkey-login', 'oidc-start', 'oidc-finish'}
+OPEN_COMMANDS = {'user-verify', 'totp-email-send', 'uq-link-view', 'uq-link-use', 'oidc-status', 'passkey-login-options', 'passkey-login', 'oidc-start', 'oidc-finish',
+                 'emergency-login-verify'}
+# 6.0.0.9: an emergency login (only while the outage mode is on) reaches the emergency access to the own mail and nothing else; it
+# ends as soon as the outage mode is off.
+EMERGENCY_COMMANDS = {'schema', 'whoami', 'continuity-banner', 'emergency-list', 'emergency-show', 'emergency-file', 'emergency-export', 'emergency-export-fetch'}
 # Single sign-on through the portal is always a login of the portal: its redirect address, users of the role user only.
 PORTAL_SSO = {'oidc-start', 'oidc-finish'}
 # The portal never sets who acts: these come from the helper only.
@@ -47,13 +52,18 @@ class Sessions:
     def __init__(self):
         self.lock, self.items = threading.Lock(), {}
 
-    def start(self, user, now=None):
+    def start(self, user, now=None, emergency=False):
         now = time.time() if now is None else now
         sid = secrets.token_urlsafe(32)
         with self.lock:
             self.items = {key: item for key, item in self.items.items() if item[1] > now}
-            self.items[sid] = (user, now + SESSION_SECONDS)
+            self.items[sid] = (user, now + SESSION_SECONDS, emergency)
         return sid
+
+    def emergency(self, sid):
+        with self.lock:
+            item = self.items.get(sid or '')
+            return bool(item and item[2])
 
     def user(self, sid, now=None):
         now = time.time() if now is None else now
@@ -160,18 +170,26 @@ def handle(request, sessions, run=efactl):
         if not ok:
             return ok, answer
         # A login of an admin role is refused here: admins log in at the admin interface, never in the portal.
-        login = name in ('user-verify', 'passkey-login', 'oidc-finish') or (name == 'uq-link-use' and answer.get('purpose') == 'login')
+        login = name in ('user-verify', 'passkey-login', 'oidc-finish', 'emergency-login-verify') or (name == 'uq-link-use' and answer.get('purpose') == 'login')
         if login:
             if answer.get('role') != ROLE:
                 return False, {'error': 'Use the admin interface for this account.'}
-            answer['sid'] = sessions.start(answer['username'])
+            answer['sid'] = sessions.start(answer['username'], emergency=name == 'emergency-login-verify')
         return ok, answer
     user = sessions.user(sid)
     if user is None:
         return False, {'error': 'Not logged in.'}
     if name not in USER_COMMANDS | SESSION_COMMANDS:
         return False, {'error': 'Not available in the portal.'}
+    emergency = sessions.emergency(sid)
+    if emergency and name not in EMERGENCY_COMMANDS | SESSION_COMMANDS:
+        return False, {'error': 'An emergency login opens only the emergency access to your mail.'}
+    if emergency and name not in SESSION_COMMANDS and not run(['continuity-banner'], [], user=user, sid=sid, client=client)[1].get('continuity_banner'):
+        sessions.end(sid)
+        return False, {'error': 'Not logged in.'}
     ok, answer = run(args, secrets_in, user=user, sid=sid, client=client)
+    if emergency and name == 'schema' and ok and isinstance(answer, dict):
+        answer = {key: value for key, value in answer.items() if key in EMERGENCY_COMMANDS}
     if name == 'session-end' or (name == 'session-check' and ok and not answer.get('active')):
         sessions.end(sid)
     return ok, answer
@@ -210,7 +228,7 @@ def serve(path):
 
 
 def self_test():
-    calls = []
+    calls, outage = [], [True]
 
     def run(args, secrets_in=(), user=None, sid=None, client=''):
         calls.append((list(args), user))
@@ -220,6 +238,12 @@ def self_test():
             return True, {'purpose': 'login', 'username': 'b@x.example', 'role': 'user'}
         if args[0] == 'oidc-finish':
             return True, {'username': 'c@x.example' if '--code=good' in args else 'boss', 'role': 'user' if '--code=good' in args else 'super'}
+        if args[0] == 'emergency-login-verify':
+            return True, {'username': 'd@x.example', 'role': 'user', 'emergency': True}
+        if args[0] == 'continuity-banner':
+            return True, {'continuity_banner': {'mode': 'on'} if outage[0] else None}
+        if args[0] == 'schema':
+            return True, {'uq-list': {}, 'emergency-list': {}, 'schema': {}}
         return True, {'active': True, 'ran': args[0]}
     sessions = Sessions()
     ok, answer = handle({'args': ['user-verify', '--username=boss'], 'secrets': ['admin']}, sessions, run)
@@ -243,6 +267,17 @@ def self_test():
     assert not ok and 'admin interface' in answer['error']
     ok, answer = handle({'args': ['oidc-finish', '--code=good', '--nonce=n', '--verifier=v'], 'sid': None}, sessions, run)
     assert ok and sessions.user(answer['sid']) == 'c@x.example' and calls[-1][0][-1] == '--portal=yes'
+    # 6.0.0.9: an emergency login reaches the emergency access only, and ends with the outage mode.
+    eok, eanswer = handle({'args': ['emergency-login-verify', '--username=d@x.example'], 'secrets': ['pw', '123456']}, sessions, run)
+    esid = eanswer['sid']
+    assert eok and sessions.user(esid) == 'd@x.example' and sessions.emergency(esid) and not sessions.emergency(sid)
+    assert handle({'args': ['uq-list'], 'sid': esid}, sessions, run) == (False, {'error': 'An emergency login opens only the emergency access to your mail.'})
+    assert handle({'args': ['emergency-list'], 'sid': esid}, sessions, run)[0] and calls[-1] == (['emergency-list'], 'd@x.example')
+    assert handle({'args': ['schema'], 'sid': esid}, sessions, run)[1] == {'emergency-list': {}, 'schema': {}}, 'the page shows only these cards'
+    assert handle({'args': ['schema'], 'sid': sid}, sessions, run)[1] == {'uq-list': {}, 'emergency-list': {}, 'schema': {}}
+    outage[0] = False
+    assert handle({'args': ['emergency-list'], 'sid': esid}, sessions, run) == (False, {'error': 'Not logged in.'}) and sessions.user(esid) is None
+    assert handle({'args': ['uq-list'], 'sid': sid}, sessions, run)[0], 'a normal login does not depend on the outage mode'
     handle({'args': ['session-end'], 'sid': sid}, sessions, run)
     assert sessions.user(sid) is None
     handle({'args': ['session-check', '--session=someone-else'], 'sid': answer['sid']}, sessions, run)

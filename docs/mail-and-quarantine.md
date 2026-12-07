@@ -183,3 +183,13 @@ fetching are in the audit log.
     efactl emergency-export --address anna@example.com --format mbox --reason "Ticket 4711, server down"
     efactl emergency-export-fetch --export 261124001
 
+
+**Subjects of the queue (6.0.0.9):** the list shows the subject of mail waiting in the queue too, read from its headers (the
+newest 200 mails of one list).
+
+**Emergency login (6.0.0.9):** a user whose normal login fails with the mail (single sign-on through the provider of the mail)
+sets up an emergency login beforehand in the portal (*Emergency login*): the current code of the 2FA app, then a password of its
+own twice (not the one of the normal login). It counts only while the outage mode is on (see
+[the manual](manual/05-mail.md#outage-mode)), needs the code of the 2FA app at every login and opens nothing but the emergency
+access to the own mail; the portal helper holds the session to that and ends it when the outage mode is off. Every failure gets
+the same answer and counts like a failed login; every login and change is in the audit log.

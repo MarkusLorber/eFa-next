@@ -60,7 +60,7 @@ audit log. Deutsch: [FEATURES.de.md](FEATURES.de.md). How to use them, chapter b
 - **User portal** (own process) for the own quarantine, sender lists, spam limit, 2FA and passkeys.
 - **Mail log** in MariaDB, kept by age or size, with an indexed **message search**, filters (`from:`, `domain:`, `ip:`, `result:`), a live log, the details of a mail at the side, and CSV/JSON export.
 - **Mail queue** page: view, hold, release, delete, re-send.
-- **Spooling** while the mail server behind is down, with reachability per destination. [Spooling](spooling.md)
+- **Spooling** while the mail server behind is down, with reachability per destination. The **outage mode** (6.0.0.9) keeps mail 30 days, goes on by itself after 30 minutes of outage when set, guards the disk of the queue, alarms outside the own mail and goes back without bounces; users get an emergency login of the portal for that time. [Spooling](spooling.md), [Outage mode](manual/05-mail.md#outage-mode)
 - **Emergency access**: received mail readable while the mail servers behind are down. Off by default.
 - **Recall window**: outgoing mail of users waits 1 to 5 minutes and can be withdrawn. Off by default.
 - **Misdirected-mail protection**: an attachment to a new recipient waits for a confirmation. Off by default.
@@ -152,7 +152,7 @@ audit log. Deutsch: [FEATURES.de.md](FEATURES.de.md). How to use them, chapter b
 - **Hardening wizard**: the standards, the items of the operating system and of eFa-next, a preview and one rollback point; foreign services and ports only reported. [Manual](manual/09-security.md)
 - **Require TLS on port 25** on purpose, with the count of sessions without TLS of the last 7 days.
 - **Root SSH** warning and switch; the console admin with own 2FA over SSH.
-- **No Apache, PHP or Perl** of its own; reproducible builds and an SBOM per release.
+- **No Apache, PHP or Perl** of its own; reproducible builds.
 
 ## Dedicated server
 
@@ -170,7 +170,7 @@ system. It never stops or removes them.
 - In a cluster, the send limits count across the nodes with up to half a minute of delay; while the master is away each node holds them at 1/N.
 - Single sign-on (OIDC) is not yet tested against a live provider; the ARC seal after content disarm not yet against an outside ARC checker.
 - Uplink failover for outgoing mail only; incoming mail follows the MX records.
-- PDF files (reports, hardening report): Chinese, Japanese and Korean need the package google-droid-sans-fonts (recommended, installed by default), else they become `?`. Arabic and Hebrew run right to left with a short form of the bidirectional algorithm (no explicit direction marks, no nested embeddings) and the joined Arabic forms of Unicode (no ligatures beyond lam-alef, no vowel placement); complex scripts such as Devanagari or Thai are not shaped.
+- PDF files (reports, hardening report): Chinese and Japanese need the package google-droid-sans-fonts (recommended, installed by default), else they become `?`. Korean becomes `?`: Droid Sans Fallback has only a few Hangul syllables, and the Korean fonts of EL9 and EL10 (Noto Sans CJK) have CFF outlines, which the PDF writer does not embed. Arabic and Hebrew use Noto Sans Arabic and Noto Sans Hebrew where installed (recommended; on EL9 the Arabic one is in CRB), else DejaVu Sans. Right-to-left text follows the Unicode bidirectional algorithm; Arabic uses the joined forms of Unicode (presentation forms, lam-alef ligatures), not the ligatures of the font (OpenType GSUB), and marks are centred over or under their letter at the height the font gives, not at the anchors of the font (GPOS). A right-to-left paragraph starts at the left margin. Complex scripts such as Devanagari or Thai are not shaped.
 - Perl comes at runtime only with MariaDB and rspamd, which need it themselves.
 
 Changes and known limits per release: [CHANGELOG.md](../CHANGELOG.md).

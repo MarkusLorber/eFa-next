@@ -10,7 +10,7 @@ Die Seiten *Sicherheit & Datenschutz › Sicherheitsstandards*, *Sicherheit & Da
 |---|---|
 | BSI TR-02102-2 (TLS) | TLS-Profil `bsi` |
 | BSI TR-02102-1 (Schlüssellängen) | nichts: vorhandene Schlüssel werden gemeldet, nicht ersetzt |
-| BSI TR-02102-4 (SSH) | SSH-Profil `bsi` (nur ECDSA-Host-Keys: Clients sehen einen neuen Host-Key; mlkem768x25519 als bewusste Abweichung), mit automatischem Rückweg nach 10 Minuten |
+| BSI TR-02102-4 (SSH) | SSH-Profil `bsi` (nur ECDSA-Host-Keys: Clients sehen einen neuen Host-Key; mlkem768x25519 als bewusste Abweichung, sntrup761x25519, wo sshd kein ML-KEM kennt), mit automatischem Rückweg nach 10 Minuten |
 | BSI TR-03116-4 (TLS in Bundesbehörden) | TLS-Profil `bsi` |
 | BSI TR-03108 (sicherer Mailtransport) | TLS-Profil `bsi`, DANE für ausgehende Mail |
 | RFC 9325 (BCP 195) | TLS-Profil `rfc9325` (oder `bsi`, wenn jetzt gesetzt) |
@@ -42,6 +42,8 @@ sudo efactl standards-rollback
 Port 25 bleibt opportunistisch (TLS, wenn der Absender es anbietet), außer *TLS auf Port 25 verlangen* wird bewusst gewählt.
 eFa-next behält X25519 und den quantensicheren Hybrid X25519MLKEM768 und meldet sie als Abweichung, wo ein Standard sie noch nicht
 nennt. Details und die Tabelle der Abweichungen: [tls-profiles.md](../tls-profiles.md#security-standards-choose-apply-check).
+Der Härtungsbericht zeigt je Dienst, ob er den Hybrid anbietet (Web, Mail, SSH, Cluster, Bereitstellungs-API); Mail kann es mit dem
+Postfix von EL9 und EL10 noch nicht ([tls-profiles.md](../tls-profiles.md#post-quantum-hybrid-key-exchange)).
 
 ### Der Härtungs-Assistent
 
@@ -117,6 +119,53 @@ zurückgenommen (`efactl firewall-confirm`, `firewall-revert`). Die **Firewall-W
 gesetzt sind; der **Firewall-Test** prüft Ports und SMTP, wahlweise über eine eigene Prüfadresse von außen.
 
 ![Sicherheit](../images/manual/sec.png)
+
+## Befunde der Sicherheits-Selbstprüfung: beheben oder ignorieren
+
+Jeder Befund der Selbstprüfung (*Sicherheit › Zustand dieses Servers*, in Experte auch auf der Karte *Sicherheits-Selbstprüfung*)
+hat den Knopf **Beheben oder ignorieren**. Er öffnet einen kleinen Assistenten über der Seite:
+
+- **Beheben** (wo eFa-next für diese Art Befund einen Assistenten hat): Er fragt nach dem Weg, zeigt genau, was sich ändert, und
+  wendet es nach Passwort und 2FA-Code mit einem Aufruf an. Die Prüfung dieses Befunds läuft sofort erneut und sagt, ob er weg ist.
+  - *Interface in einer Zone, die alles hereinlässt* (`trusted`): Das Interface wechselt in eine Zone wie `public`. eFa-next hält
+    seine eigenen Ports (Mail, Web, SSH) und den Cluster-Port für die anderen Knoten offen; Sie haken an, was von dem, was jetzt
+    lauscht, sonst erreichbar bleibt, auf Wunsch nur aus gewählten Netzen. Wie jede Firewall-Änderung wird sie nach 5 Minuten
+    zurückgenommen, wenn Sie sie nicht behalten (*Änderung behalten* im Assistenten oder *Bestätigen* im Firewall-Banner).
+  - *Port im Netz offen* (er lauscht, und die Firewall lässt ihn von überall herein): nur aus gewählten Netzen erlauben, in der
+    Firewall schließen oder den Dienst mit Kommentar als nicht zu eFa-next gehörend benennen
+    (`/etc/eFa/security-check.d/local.conf`). Ein fremder Dienst wird nie gestoppt oder entfernt. Öffnet ein Bereich oder ein
+    Firewall-Dienst mehr als diesen Port, nennt ihn der Assistent und ändert nichts: zuerst in der Firewall aufteilen.
+  - *Regeln in einer Zone, die kein Verkehr erreicht*: ein Interface in diese Zone verschieben, die Adressen ihrer drop- und
+    reject-Regeln in die Sperrliste `own` von eFa-next übernehmen (wirkt für jedes Interface) oder die Regeln entfernen; die
+    Zonendatei wird vorher nach `/var/lib/eFa/firewall-zone-backup` kopiert. Es gibt nie einen Firewall-Reload.
+  - *clamd/freshclam nicht in antivirus_t* und *fehlendes SELinux-Richtlinienpaket* (EL10): das Paket installieren, falls es
+    fehlt, die Programme und die Virendatenbank neu kennzeichnen, danach startet neu, was in dieser Domäne läuft. Kommt ein Dienst
+    nicht hoch, sagt es der Assistent.
+  - *Signaturschlüssel von eFa 5*: wird nur entfernt, wenn kein Paket von eFa 5 mehr installiert ist.
+  - Andere Befunde (TLS, SSH, Updates, Zertifikat, Relay): *Einstellung öffnen* führt zur Karte, die das ändert.
+- **Eine Zeit lang ignorieren** (7, 30 oder 90 Tage) oder **Dauerhaft ignorieren**, jeweils mit Begründung (mindestens 5 Zeichen).
+  Ein ignorierter Befund zählt nirgends (Stufe, Dashboard, Banner, Admin-Mail) und steht unter *Ignoriert* mit Begründung, Zeit
+  und wer, mit *Wieder anzeigen*. Die Kachel der Sicherheitsprüfung im Dashboard nennt, wie viele Befunde ignoriert sind und wie
+  viele davon Probleme. Ignorieren verdeckt nie Neues oder Schlimmeres: Eine Warnung, die zum Problem wurde, eine neue Meldung
+  zum selben Paket oder ein anderer ausgefallener Dienst erscheint wieder, und wenn ein befristetes Ignorieren endet, kommt ein
+  Problem wieder per Mail. Ein *Problem* dauerhaft zu ignorieren, oder etwas dauerhaft auf anderen Knoten, fragt Passwort und
+  2FA-Code; ein API-Token kann es nicht. Ignorierte Befunde liegen je
+  Host in `/etc/eFa/security-ignore.json` (im Backup und im Einstellungsexport, Teil `security`; bleiben bei Updates erhalten).
+
+![Der Assistent eines Befunds: beheben oder ignorieren](../images/manual/secfix-start.de.png)
+
+![Was sich ändert, bevor etwas angewendet wird](../images/manual/secfix-preview.de.png)
+
+Jede Änderung kommt ins Audit-Log (`efactl security-ignore`, `security-fix`; beheben dürfen Super-Admins, ignorieren `settings.edit`).
+Mit Vier-Augen-Prinzip wartet das Beheben auf einen zweiten Admin. Wird eine Firewall-Änderung zurückgenommen, ist ihr Befund wieder da.
+
+**Cluster**: Auf dem Master zeigt *Befunde aller Knoten* die Befunde jedes Knotens, nach der Seite geladen; derselbe Befund auf
+mehreren Knoten ist eine Zeile mit seinen Knoten, nicht erreichte Knoten werden genannt. Der Assistent wendet dort *auf diesem
+Knoten*, *auf Knoten X* oder *auf allen Knoten mit diesem Befund* an: zuerst der Master, dann Knoten für Knoten im Hintergrund,
+jeder Knoten mit eigenem Rückweg. Der Master behält eine Firewall-Änderung eines Knotens erst, wenn er ihn danach wieder über den
+Cluster-Kanal erreicht; ein Knoten, der scheitert, hält nichts anderes auf. Ignorieren für alle Knoten wird auf jedem Knoten mit
+dem Befund gespeichert. Knoten nehmen diese Aufträge nur von ihrem Master an (gegenseitiges TLS, ein Auftrag gilt einmal). Ein
+Knoten zeigt nur seine eigenen Befunde. Im Audit-Log des Knotens steht der Admin des Masters.
 
 ## Weitere Karten der Seite Sicherheit
 

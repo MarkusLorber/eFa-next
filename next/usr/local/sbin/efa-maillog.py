@@ -341,7 +341,9 @@ def sealed_for(rcpts, keys_path=QUARANTINE_KEYS):
     except OSError:
         return None
     tenants = {keys.get('domains', {}).get(str(rcpt).rsplit('@', 1)[-1].lower(), 'global') for rcpt in rcpts}
-    found = {tenant: keys['keys'][tenant] for tenant in tenants if tenant in keys.get('keys', {})}
+    # 6.0.0.9: the hybrid key (X25519 and ML-KEM-768) where there is one; "keys" keeps the X25519 part for a version of before.
+    pool = {**keys.get('keys', {}), **keys.get('hybrid', {})}
+    found = {tenant: pool[tenant] for tenant in tenants if tenant in pool}
     # A key file that names no key for these recipients: never store them in clear text by mistake.
     if not found:
         raise OSError('no quarantine key for the tenants of this mail')
@@ -665,6 +667,9 @@ def self_test():
         with open(keys_path, 'w') as f:
             json.dump({'domains': {'t.example': '3'}, 'keys': {'3': 'K3', 'global': 'KG'}}, f)
         assert sealed_for(['a@T.example', 'b@other.example'], keys_path) == {'3': 'K3', 'global': 'KG'}
+        with open(keys_path, 'w') as f:
+            json.dump({'domains': {'t.example': '3'}, 'keys': {'3': 'K3', 'global': 'KG'}, 'hybrid': {'3': 'H3'}}, f)
+        assert sealed_for(['a@t.example', 'b@other.example'], keys_path) == {'3': 'H3', 'global': 'KG'}, 'the hybrid key first'
         with open(keys_path, 'w') as f:
             json.dump({'domains': {}, 'keys': {}}, f)
         try:

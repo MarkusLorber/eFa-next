@@ -60,7 +60,7 @@ demselben Audit-Log. English: [FEATURES.md](FEATURES.md). Wie man sie nutzt, Kap
 - **Benutzerportal** (eigener Prozess) für die eigene Quarantäne, Absenderlisten, Spam-Grenze, 2FA und Passkeys.
 - **Mail-Log** in MariaDB, nach Alter oder Größe gehalten, mit indizierter **Nachrichtensuche**, Filtern (`from:`, `domain:`, `ip:`, `result:`), Live-Log, den Details einer Mail seitlich und CSV/JSON-Export.
 - **Mail-Warteschlange**: ansehen, anhalten, freigeben, löschen, erneut senden.
-- **Zwischenspeichern**, solange der Mailserver dahinter nicht erreichbar ist, mit Erreichbarkeit pro Ziel. [Spooling](spooling.md)
+- **Zwischenspeichern**, solange der Mailserver dahinter nicht erreichbar ist, mit Erreichbarkeit pro Ziel. Der **Ausfallmodus** (6.0.0.9) hält Mail 30 Tage, geht auf Wunsch nach 30 Minuten Ausfall von selbst an, schützt die Platte der Warteschlange, alarmiert außerhalb der eigenen Mail und geht ohne Rückläufer zurück; Benutzer bekommen dafür eine Notfall-Anmeldung im Portal. [Spooling](spooling.md), [Ausfallmodus](manual/05-mail.de.md#ausfallmodus)
 - **Notfallzugriff**: empfangene Mails lesbar, solange die Mailserver dahinter ausgefallen sind. Standardmäßig aus.
 - **Rückholfenster**: ausgehende Mails von Benutzern warten 1 bis 5 Minuten und können zurückgezogen werden. Standardmäßig aus.
 - **Schutz vor Fehlversand**: ein Anhang an einen neuen Empfänger wartet auf eine Bestätigung. Standardmäßig aus.
@@ -152,7 +152,7 @@ demselben Audit-Log. English: [FEATURES.md](FEATURES.md). Wie man sie nutzt, Kap
 - **Härtungs-Assistent**: die Standards, die Punkte des Betriebssystems und von eFa-next, eine Vorschau und ein Rücksprungpunkt; fremde Dienste und Ports nur gemeldet. [Handbuch](manual/09-security.de.md)
 - **TLS auf Port 25 verlangen**, bewusst, mit der Zahl der Sitzungen ohne TLS der letzten 7 Tage.
 - **Root-SSH**-Warnung und Schalter; der Konsolen-Admin mit eigener 2FA über SSH.
-- **Kein eigenes Apache, PHP oder Perl**; reproduzierbare Builds und eine SBOM pro Release.
+- **Kein eigenes Apache, PHP oder Perl**; reproduzierbare Builds.
 
 ## Eigener Server
 
@@ -170,7 +170,7 @@ eFa-next oder zum Betriebssystem gehören. Er stoppt oder entfernt sie nie.
 - Im Cluster zählen die Sendegrenzen über alle Knoten mit bis zu einer halben Minute Verzug; ist der Master weg, hält jeder Knoten sie bei 1/N.
 - Single Sign-on (OIDC) ist noch nicht gegen einen echten Anbieter getestet; das ARC-Siegel nach dem Entschärfen noch nicht gegen einen fremden ARC-Prüfer.
 - Uplink-Umschaltung nur für ausgehende Mail; eingehende Mail folgt den MX-Einträgen.
-- PDF-Dateien (Berichte, Härtungsbericht): Chinesisch, Japanisch und Koreanisch brauchen das Paket google-droid-sans-fonts (empfohlen, wird standardmäßig mitinstalliert), sonst werden sie zu `?`. Arabisch und Hebräisch laufen von rechts nach links mit einer Kurzform des bidirektionalen Algorithmus (keine expliziten Richtungszeichen, keine verschachtelten Einbettungen) und den verbundenen arabischen Formen von Unicode (keine Ligaturen außer Lam-Alef, keine Vokalzeichen-Platzierung); komplexe Schriften wie Devanagari oder Thai werden nicht geformt.
+- PDF-Dateien (Berichte, Härtungsbericht): Chinesisch und Japanisch brauchen das Paket google-droid-sans-fonts (empfohlen, wird standardmäßig mitinstalliert), sonst werden sie zu `?`. Koreanisch wird zu `?`: Droid Sans Fallback hat nur wenige Hangul-Silben, und die koreanischen Schriften von EL9 und EL10 (Noto Sans CJK) haben CFF-Umrisse, die der PDF-Schreiber nicht einbettet. Arabisch und Hebräisch nutzen Noto Sans Arabic und Noto Sans Hebrew, wenn installiert (empfohlen; auf EL9 liegt die arabische Schrift in CRB), sonst DejaVu Sans. Text von rechts nach links folgt dem bidirektionalen Algorithmus von Unicode; Arabisch nutzt die verbundenen Formen von Unicode (Präsentationsformen, Lam-Alef-Ligaturen), nicht die Ligaturen der Schrift (OpenType GSUB), und Vokalzeichen stehen mittig über oder unter ihrem Buchstaben in der Höhe, die die Schrift vorgibt, nicht an den Ankerpunkten der Schrift (GPOS). Ein Absatz von rechts nach links beginnt am linken Rand. Komplexe Schriften wie Devanagari oder Thai werden nicht geformt.
 - Perl kommt zur Laufzeit nur mit MariaDB und rspamd, die es selbst brauchen.
 
 Änderungen und bekannte Grenzen je Release: [CHANGELOG.md](../CHANGELOG.md).

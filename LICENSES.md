@@ -8,7 +8,7 @@
   `Author: Markus Lorber, Lukasz Galusinski`; CI checks that every source file has them (`scripts/license_check.py`).
 - **Third-party components keep their own licenses.** eFa-next uses them and does not change them: Postfix, rspamd, ClamAV,
   MariaDB, Redis, nginx, Unbound, fail2ban, the Python libraries (such as cryptography, Flask, waitress) and the packages of the
-  operating system. The SBOM of each release (`eFa-next-<version>.cdx.json`, CycloneDX) names every component with its version
+  operating system. The SBOM built for each release (CycloneDX, kept internal and not published) names every component with its version
   and its license as an SPDX expression where the package states one; CI fails when a component has no license, and when eFa-next
   or eFa-next-base is not AGPL-3.0-or-later. The license texts are in `third-party/licenses/`, the notices in
   `THIRD-PARTY-NOTICES.md`.

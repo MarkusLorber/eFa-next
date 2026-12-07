@@ -53,7 +53,7 @@ def main():
         with open(KEYS) as f:
             keys = json.load(f)
         tenant = keys.get('domains', {}).get(rcpt.rpartition('@')[2], 'global')
-        public = keys.get('keys', {}).get(tenant)
+        public = keys.get('hybrid', {}).get(tenant) or keys.get('keys', {}).get(tenant)  # 6.0.0.9: hybrid where there is one
         if not public:
             raise OSError(f'no key for the tenant {tenant}')
         sealed = efa_qcrypt.encrypt(raw, {tenant: public})

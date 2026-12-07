@@ -11,7 +11,7 @@
 %global __brp_python_bytecompile %{nil}
 
 Name:           eFa-next
-Version:        6.0.0.8
+Version:        6.0.0.9
 Release:        1%{?dist}
 Summary:        eFa-next email filter appliance
 License:        AGPL-3.0-or-later
@@ -38,8 +38,12 @@ Requires:       tar
 Requires:       openldap-clients
 # PDF-1: letters outside Western European ones in the PDF reports.
 Requires:       dejavu-sans-fonts
-# G7-24: Chinese, Japanese and Korean in PDF reports; without it such letters become '?'.
+# G7-24: Chinese and Japanese in PDF reports; without it such letters become '?'.
 Recommends:     google-droid-sans-fonts
+# 6.0.0.9: Arabic and Hebrew in PDF reports (Noto Sans, OFL-1.1); without them DejaVu Sans is used. Same names on EL9 and EL10;
+# on EL9 the Arabic one is in CRB, so a host without CRB installs without it.
+Recommends:     google-noto-sans-arabic-fonts
+Recommends:     google-noto-sans-hebrew-fonts
 Obsoletes:      clamav-unofficial-sigs
 Requires:       python3
 # Content disarm and the PDF encryption. A dependency since 2026-11-17: installed later by efactl, it waited for the package
@@ -153,6 +157,9 @@ fi
 %config(noreplace) /etc/cron.d/eFa-Backup.cron
 
 %changelog
+* Mon Dec 07 2026 Markus Lorber - 6.0.0.9-1
+- 6.0.0.9: outage mode (mail continuity), emergency login of the user portal, solve or ignore findings of the security check, PDF reports in Arabic and Hebrew, post-quantum hybrid key exchange for cluster and provisioning API and hybrid keys for held mail; see CHANGELOG.md.
+
 * Sun Nov 29 2026 Markus Lorber - 6.0.0.8-1
 - 6.0.0.8: no root login through SSH, pre-patch mitigations, header analysis on the mail page, language of a mail with FastText, clamd without network; see CHANGELOG.md.
 

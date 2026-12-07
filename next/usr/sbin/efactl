@@ -767,12 +767,12 @@ COMMAND_PERMISSIONS = {
     'setup-offer-dismiss': 'settings.edit', 'setup-variant-apply': 'settings.edit', 'totp-import': 'settings.edit', 'console-2fa-set': 'settings.edit', 'console-2fa-enroll': 'settings.edit',
     'console-2fa-verify': 'settings.edit', 'floor-check': 'settings.edit', 'floor-status': 'settings.view', 'graymail-status': None, 'graymail-mine-set': 'quarantine.self', 'graymail-set': 'settings.edit',
     'user-spam-status': None, 'user-spam-mine-set': 'quarantine.self', 'user-spam-set': 'settings.edit', 'passkey-status': None, 'passkey-register-options': None, 'passkey-register': None, 'passkey-remove': None,
-    'postscreen-status': 'settings.view', 'postscreen-set': 'settings.edit', 'application-status': 'domain.settings.view', 'application-set': 'domain.settings.edit', 'application-exception-set': 'domain.settings.edit', 'cve-watch-status': 'settings.view', 'cve-watch-set': 'settings.edit', 'cve-watch-run': 'settings.edit', 'cve-mute': 'settings.edit', 'cluster-cve': 'settings.view', 'web-lockdown': 'settings.edit', 'domain-check-status': 'domain.settings.view', 'domain-check-show': 'domain.settings.view', 'domain-check-run': 'domain.settings.edit', 'domain-check-set': 'settings.edit', 'role-status': 'domain.settings.view', 'role-set': 'domain.settings.edit', 'security-txt': 'domain.settings.view', 'unlock-status': 'settings.view', 'unlock-set': 'settings.edit', 'outbreak-status': 'settings.view', 'outbreak-set': 'settings.edit', 'fuzzy-status': 'settings.view', 'fuzzy-set': 'settings.edit', 'fuzzy-shared-purge': 'settings.edit', 'fuzzy-cluster-apply': 'settings.edit', 'trap-status': 'domain.settings.view', 'trap-set': 'domain.settings.edit', 'scanner-status': 'settings.view', 'scanner-set': 'settings.edit', 'sandbox-status': 'settings.view', 'sandbox-set': 'settings.edit', 'tracking-status': 'domain.settings.view', 'tracking-set': 'domain.settings.edit', 'tracking-list-set': 'settings.edit', 'lookalike-status': 'settings.view', 'lookalike-set': 'settings.edit', 'lookalike-run': 'settings.edit', 'lookalike-allow': 'settings.edit', 'outbound-hold-status': 'domain.settings.view', 'outbound-hold-set': 'domain.settings.edit', 'outbound-hold-run': 'settings.edit', 'recall-list': 'quarantine.self', 'recall-withdraw': 'quarantine.self', 'community-status': 'settings.view', 'community-set': 'settings.edit', 'retro-status': 'settings.view', 'retro-set': 'settings.edit', 'retro-run': 'settings.edit', 'retro-imap-set': 'settings.edit', 'emergency-status': 'domain.settings.view', 'emergency-set': 'domain.settings.edit', 'emergency-list': 'quarantine.self', 'emergency-show': 'quarantine.self', 'emergency-file': 'quarantine.self', 'history-list': 'settings.view', 'fim-status': 'settings.view', 'fim-set': 'settings.edit', 'fim-accept': 'settings.edit', 'history-show': 'settings.view', 'history-undo': 'settings.edit', 'four-eyes-list': 'settings.view', 'four-eyes-decide': 'settings.view', 'four-eyes-set': 'settings.edit', 'update-staged-set': 'settings.edit', 'cluster-update-status': 'settings.view', 'cluster-update-set': 'settings.edit', 'signature-status': 'settings.view', 'signature-set': 'settings.edit', 'signature-sync': 'settings.edit', 'outlook-addin': 'settings.view', 'offline-status': 'settings.view', 'update-mirror-set': 'settings.edit', 'offline-bundle-make': 'settings.edit', 'offline-trust-set': 'settings.edit', 'offline-bundle-apply': 'settings.edit', 'crypto-status': 'domain.settings.view', 'crypto-key-make': 'domain.settings.edit', 'crypto-import': 'domain.settings.edit', 'crypto-remove': 'domain.settings.edit', 'crypto-policy-set': 'domain.settings.edit', 'backup-hsm-set': 'backup.manage', 'crypto-hsm-set': 'domain.settings.edit', 'clam-source-status': 'settings.view', 'clam-source-set': 'settings.edit', 'clam-securiteinfo-set': 'settings.edit', 'ole-status': 'settings.view', 'ole-set': 'settings.edit', 'pyzor-status': 'settings.view', 'pyzor-set': 'settings.edit', 'content-rules-status': 'settings.view', 'content-rules-set': 'settings.edit', 'dkim-selectors': 'domain.settings.view', 'qr-status': 'settings.view', 'qr-set': 'settings.edit', 'bimi-set': 'settings.edit', 'feed-status': 'settings.view', 'feed-set': 'settings.edit', 'feeds-run': 'settings.edit', 'service-harden-status': 'settings.view', 'service-harden': 'settings.edit', 'html-disarm-set': 'domain.settings.edit', 'links-hint-set': 'tenants.brand', 'hijack-list': 'settings.view', 'hijack-release': 'settings.edit', 'passkey-reset': 'users.manage', 'passkey-set': 'groups.manage', 'token-list': None, 'token-create': None, 'token-revoke': None, 'permission-list': None, 'dkim-hsm-status': 'domain.settings.view', 'dkim-hsm-set': 'settings.edit', 'dkim-hsm-test': 'settings.edit', 'dkim-hsm-fallback': 'settings.edit', 'emergency-export': 'quarantine.self', 'emergency-export-fetch': 'quarantine.self',
+    'postscreen-status': 'settings.view', 'postscreen-set': 'settings.edit', 'application-status': 'domain.settings.view', 'application-set': 'domain.settings.edit', 'application-exception-set': 'domain.settings.edit', 'cve-watch-status': 'settings.view', 'cve-watch-set': 'settings.edit', 'cve-watch-run': 'settings.edit', 'cve-mute': 'settings.edit', 'cluster-cve': 'settings.view', 'web-lockdown': 'settings.edit', 'domain-check-status': 'domain.settings.view', 'domain-check-show': 'domain.settings.view', 'domain-check-run': 'domain.settings.edit', 'domain-check-set': 'settings.edit', 'role-status': 'domain.settings.view', 'role-set': 'domain.settings.edit', 'security-txt': 'domain.settings.view', 'unlock-status': 'settings.view', 'unlock-set': 'settings.edit', 'outbreak-status': 'settings.view', 'outbreak-set': 'settings.edit', 'fuzzy-status': 'settings.view', 'fuzzy-set': 'settings.edit', 'fuzzy-shared-purge': 'settings.edit', 'fuzzy-cluster-apply': 'settings.edit', 'trap-status': 'domain.settings.view', 'trap-set': 'domain.settings.edit', 'scanner-status': 'settings.view', 'scanner-set': 'settings.edit', 'sandbox-status': 'settings.view', 'sandbox-set': 'settings.edit', 'tracking-status': 'domain.settings.view', 'tracking-set': 'domain.settings.edit', 'tracking-list-set': 'settings.edit', 'lookalike-status': 'settings.view', 'lookalike-set': 'settings.edit', 'lookalike-run': 'settings.edit', 'lookalike-allow': 'settings.edit', 'outbound-hold-status': 'domain.settings.view', 'outbound-hold-set': 'domain.settings.edit', 'outbound-hold-run': 'settings.edit', 'recall-list': 'quarantine.self', 'recall-withdraw': 'quarantine.self', 'community-status': 'settings.view', 'community-set': 'settings.edit', 'retro-status': 'settings.view', 'retro-set': 'settings.edit', 'retro-run': 'settings.edit', 'retro-imap-set': 'settings.edit', 'emergency-status': 'domain.settings.view', 'emergency-set': 'domain.settings.edit', 'emergency-list': 'quarantine.self', 'emergency-show': 'quarantine.self', 'emergency-file': 'quarantine.self', 'history-list': 'settings.view', 'fim-status': 'settings.view', 'fim-set': 'settings.edit', 'fim-accept': 'settings.edit', 'history-show': 'settings.view', 'history-undo': 'settings.edit', 'four-eyes-list': 'settings.view', 'four-eyes-decide': 'settings.view', 'four-eyes-set': 'settings.edit', 'update-staged-set': 'settings.edit', 'cluster-update-status': 'settings.view', 'cluster-update-set': 'settings.edit', 'signature-status': 'settings.view', 'signature-set': 'settings.edit', 'signature-sync': 'settings.edit', 'outlook-addin': 'settings.view', 'offline-status': 'settings.view', 'update-mirror-set': 'settings.edit', 'offline-bundle-make': 'settings.edit', 'offline-trust-set': 'settings.edit', 'offline-bundle-apply': 'settings.edit', 'crypto-status': 'domain.settings.view', 'crypto-key-make': 'domain.settings.edit', 'crypto-import': 'domain.settings.edit', 'crypto-remove': 'domain.settings.edit', 'crypto-policy-set': 'domain.settings.edit', 'backup-hsm-set': 'backup.manage', 'crypto-hsm-set': 'domain.settings.edit', 'clam-source-status': 'settings.view', 'clam-source-set': 'settings.edit', 'clam-securiteinfo-set': 'settings.edit', 'ole-status': 'settings.view', 'ole-set': 'settings.edit', 'pyzor-status': 'settings.view', 'pyzor-set': 'settings.edit', 'content-rules-status': 'settings.view', 'content-rules-set': 'settings.edit', 'dkim-selectors': 'domain.settings.view', 'qr-status': 'settings.view', 'qr-set': 'settings.edit', 'bimi-set': 'settings.edit', 'feed-status': 'settings.view', 'feed-set': 'settings.edit', 'feeds-run': 'settings.edit', 'service-harden-status': 'settings.view', 'service-harden': 'settings.edit', 'html-disarm-set': 'domain.settings.edit', 'links-hint-set': 'tenants.brand', 'hijack-list': 'settings.view', 'hijack-release': 'settings.edit', 'passkey-reset': 'users.manage', 'passkey-set': 'groups.manage', 'token-list': None, 'token-create': None, 'token-revoke': None, 'permission-list': None, 'dkim-hsm-status': 'domain.settings.view', 'dkim-hsm-set': 'settings.edit', 'dkim-hsm-test': 'settings.edit', 'dkim-hsm-fallback': 'settings.edit', 'emergency-export': 'quarantine.self', 'emergency-export-fetch': 'quarantine.self', 'emergency-login-status': None, 'emergency-login-set': None,
     'status': 'status.view', 'settings': 'status.view', 'dash-stats': 'status.view', 'threat-status': 'status.view', 'threat-run': 'status.view', 'threat-set': 'settings.edit', 'environment-status': 'status.view', 'environment-set': 'settings.edit', 'notice-ack': 'settings.edit', 'train-request': 'quarantine.self', 'train-list': 'quarantine.release',
     'train-decide': 'quarantine.release', 'mail-check': 'domain.settings.view', 'symbol-scores': 'settings.view', 'symbol-score-set': 'rules.edit', 'blocklist-show': 'settings.view', 'blocklist-set': 'settings.edit', 'blocklist-entry': 'settings.edit', 'blocklist-remove': 'settings.edit',
     'blocklist-run': 'settings.edit', 'neural-status': 'settings.view', 'neural-settings': 'settings.view', 'neural-set': 'settings.edit', 'ml-status': 'settings.view', 'ml-settings': 'settings.view', 'ml-set': 'settings.edit', 'ml-train': 'settings.edit', 'attachment-status': 'settings.view', 'attachment-set': 'settings.edit', 'cdr-status': 'settings.view', 'cdr-set': 'settings.edit', 'cdr-outbound-set': 'settings.edit',
     'reports-in-set': 'settings.edit', 'queue-list': 'settings.view', 'queue-show': 'settings.view', 'queue-action': 'settings.edit',
-    'queue-flush': 'settings.edit', 'queue-alarm-set': 'settings.edit', 'spool-status': 'settings.view', 'spool-set': 'settings.edit', 'phish-set': 'domain.settings.edit', 'phish-status': 'settings.view',
+    'queue-flush': 'settings.edit', 'queue-alarm-set': 'settings.edit', 'spool-status': 'settings.view', 'spool-set': 'settings.edit', 'continuity-status': 'settings.view', 'continuity-set': 'settings.edit', 'continuity-watch-run': 'settings.edit', 'continuity-banner': None, 'phish-set': 'domain.settings.edit', 'phish-status': 'settings.view',
     'banner-set': 'settings.edit', 'banner-status': 'settings.view', 'privacy-evidence': 'audit.view', 'compliance-verify': 'audit.view', 'compliance-verify-check': 'audit.view', 'incident-list': 'audit.view', 'incident-open': 'settings.edit', 'incident-report': 'audit.view', 'eu-relation-status': 'domain.settings.view', 'eu-relation-set': 'domain.settings.edit', 'uq-encrypt-set': 'settings.edit', 'gdpr-export': 'mail.view_headers', 'gdpr-delete': 'users.manage', 'gdpr-reapply': 'users.manage', 'pseudonymise-status': 'settings.view', 'pseudonymise-set': 'settings.edit', 'letsencrypt-rollover': 'settings.edit', 'web-http2': 'settings.edit', 'web-http2-status': 'settings.view', 'web-cert-set': 'settings.edit', 'own-block-status': 'security.rules', 'own-hash-set': 'security.rules', 'own-yara-set': 'security.rules', 'header-privacy-status': 'settings.view', 'header-privacy-set': 'settings.edit', 'tls-partner-list': 'settings.view', 'tls-partner-suggest': 'settings.view', 'tls-partner-set': 'settings.edit', 'login-lockout-status': 'settings.view', 'admin-idle-status': 'settings.view', 'admin-idle-set': 'settings.edit', 'login-banner-status': 'settings.view', 'login-banner-set': 'settings.edit', 'login-lockout-set': 'settings.edit', 'scan-status': 'settings.view', 'scan-limits-set': 'settings.edit', 'scan-fail-set': 'settings.edit', 'milter-health-set': 'settings.edit', 'milter-health-status': 'settings.view', 'mta-sts-show': 'domain.settings.view', 'mta-sts-set': 'domain.routing', 'mta-sts-check': 'domain.routing', 'mta-sts-text': 'domain.settings.view', 'mta-sts-unserve': 'settings.edit', 'dane-status': 'settings.view', 'dane-set': 'settings.edit', 'tlsa-show': 'settings.view', 'dmarc-report-show': 'domain.settings.view', 'tls-report-show': 'domain.settings.view', 'yara-community-status': 'settings.view', 'yara-community-set': 'settings.edit', 'yara-community-run': 'settings.edit',
     'disclaimer-status': 'domain.settings.view', 'disclaimer-set': 'domain.settings.edit', 'disclaimer-template-set': 'domain.settings.edit', 'disclaimer-template-remove': 'domain.settings.edit', 'disclaimer-restore': 'domain.settings.edit', 'disclaimer-import': 'domain.settings.edit', 'disclaimer-export': 'domain.settings.view', 'disclaimer-which': 'domain.settings.view', 'legal-status': None, 'legal-accept': None, 'disclaimer-sync': 'settings.edit', 'dlp-status': 'settings.view', 'dlp-set': 'settings.edit', 'dlp-rule-set': 'settings.edit', 'submitter-list': 'settings.view', 'submitter-set': 'settings.edit', 'submitter-remove': 'settings.edit', 'submission-pam-set': 'settings.edit', 'tls-min-set': 'settings.edit', 'tls-profile-status': 'settings.view', 'uplink-route-set': 'settings.edit', 'network-harden': 'settings.edit', 'tls-profile-set': 'settings.edit', 'tls-port25-set': 'settings.edit', 'tls-profile-upgrade': 'settings.edit', 'ssh-profile-status': 'settings.view', 'ssh-profile-set': 'settings.edit', 'ssh-profile-confirm': 'settings.edit', 'ssh-profile-revert': 'settings.edit', 'pwned-check-set': 'settings.edit', 'security-oval-set': 'settings.edit', 'retention-status': 'settings.view', 'cluster-status': 'settings.view', 'cluster-init': 'settings.edit', 'cluster-token': 'settings.edit', 'cluster-join': 'settings.edit', 'cluster-node-remove': 'settings.edit', 'cluster-leave': 'settings.edit', 'cluster-dkim-apply': 'settings.edit', 'cluster-maillog': 'search', 'cluster-quarantine': 'quarantine.view', 'cluster-queue': 'settings.view', 'cluster-mail-action': 'quarantine.release', 'cluster-unban': 'settings.edit', 'cluster-resync': 'settings.edit', 'cluster-alarm': 'settings.edit', 'cluster-2fa-apply': 'settings.edit', 'cluster-2fa-pull': 'settings.edit', 'cluster-2fa-publish': 'settings.edit', 'cluster-mx-check': 'settings.view', 'hostname-set': 'settings.edit', 'sasl-apply': 'settings.edit', 'web-allowlist-show': 'settings.view', 'web-allowlist-set': 'settings.edit', 'switches-status': 'settings.view', 'form-check': 'settings.view', 'cluster-snapshot': 'settings.edit', 'cluster-content-apply': 'settings.edit', 'retention-set': 'settings.edit', 'content-reason-set': 'settings.edit', 'kernel-hardening-set': 'settings.edit', 'hardening-report': 'settings.view', 'archive-status': 'settings.view', 'bulk-status': 'settings.view', 'bulk-stats': 'settings.view', 'bulk-set': 'settings.edit', 'archive-set': 'settings.edit', 'archive-test': 'settings.edit', 'archive-remove': 'settings.edit', 'outbound-limits-set': 'settings.edit', 'pdf-status': 'settings.view', 'pdf-set': 'settings.edit', 'pdf-password-set': 'settings.edit', 'cdr-list': 'quarantine.view', 'links-status': 'settings.view', 'links-set': 'settings.edit', 'cdr-release': 'quarantine.release_malware', 'audit-note': None, 'refusal-note': None, 'uplink-failover-status': 'settings.view', 'uplink-failover-set': 'settings.edit', 'uplink-watch-run': 'settings.edit',
     'audit-strict-status': 'audit.view', 'audit-verify': 'audit.view', 'audit-anchor-verify': 'audit.view', 'audit-mode': 'settings.edit', 'audit-rules-set': 'settings.edit',
@@ -914,6 +914,7 @@ CREATE TABLE IF NOT EXISTS efa.users (
 ALTER TABLE efa.users ADD COLUMN IF NOT EXISTS email VARCHAR(254) NULL;
 ALTER TABLE efa.users ADD COLUMN IF NOT EXISTS prefs TEXT NULL;
 ALTER TABLE efa.users ADD COLUMN IF NOT EXISTS external_id VARCHAR(320) NULL;
+ALTER TABLE efa.users ADD COLUMN IF NOT EXISTS emergency_password VARCHAR(200) NOT NULL DEFAULT '';
 ALTER TABLE efa.users ADD UNIQUE KEY IF NOT EXISTS external_id (external_id);
 CREATE TABLE IF NOT EXISTS efa.train_requests (
   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, ts DATETIME NOT NULL DEFAULT NOW(), username VARCHAR(100) NOT NULL, source VARCHAR(16) NOT NULL,
@@ -2723,6 +2724,7 @@ def _system_notices_rest():
     found += _notice_at('spam', 'lookalike-status', _safe(lookalike_notices, []))
     found += _notice_at('spam', 'pyzor-status', _safe(pyzor_notices, []))
     found += _notice_at('quar', 'emergency-set', _safe(emergency_notices, []))
+    found += _notice_at('queue', 'continuity-set', _safe(continuity_notices, []))
     found += _notice_at('dkim', 'dkim-hsm-fallback', _safe(dkim_hsm_notices, []))
     found += _notice_at('net', 'uplink-failover-set', _safe(uplink_notices, []))
     found += _notice_at('cluster', 'offline-status', _safe(offline_notices, []))
@@ -8591,8 +8593,16 @@ EXPECTED_PORTS = {25, 465, 587, 80, 443, 22}
 LEVELS = ('ok', 'warning', 'problem')
 
 
-def finding(level, title, detail, fix=''):
-    return {'level': level, 'title': title, 'detail': detail, 'fix': fix}
+def finding(level, title, detail, fix='', kind='', subject='', **data):
+    """One finding. kind selects its solve wizard (SECURITY_FIX_ACTIONS), key stays the same while only a count changes: it is
+    built from the kind and the stable subject (zone and interface, port and process, package), never from the numbers."""
+    kind = kind or 'other'
+    subject = subject or re.sub(r'[0-9]+', '#', title)
+    item = {'level': level, 'title': title, 'detail': detail, 'fix': fix, 'kind': kind,
+            'key': hashlib.sha256(f'{kind}|{subject}'.encode()).hexdigest()[:16]}
+    if data:
+        item['data'] = data
+    return item
 
 
 def zone_findings(zones, routed):
@@ -8603,13 +8613,58 @@ def zone_findings(zones, routed):
     for name, zone in sorted(zones.items()):
         open_on = sorted(set(zone['interfaces']) & set(routed))
         if zone['target'] == 'ACCEPT' and open_on:
-            found.append(finding('problem', f'Interface {", ".join(open_on)} in zone {name}, which lets everything in',
-                                 'Every port that listens is open to every network the host can be reached from; rules of other zones do not apply.',
-                                 'Move the interface into a zone such as public that allows only what is needed, with a way back armed.'))
-        if zone['rules'] and not zone['interfaces'] and not zone['sources']:
-            found.append(finding('warning', f'{zone["rules"]} firewall rules in zone {name} do nothing',
-                                 'The zone has no interface and no source, so no packet reaches its rules.',
-                                 'Move the interface into this zone, or keep blocklists in eFa-next (Blocklists, Firewall blocklists), which work for every interface.'))
+            found.append(finding('problem', _text('Interface {names} in zone {zone}, which lets everything in', names=', '.join(open_on), zone=name),
+                                 _text('Every port that listens is open to every network the host can be reached from; rules of other zones do not apply.'),
+                                 _text('Move the interface into a zone such as public that allows only what is needed, with a way back armed.'),
+                                 kind='zone-accept', subject=f'{name}|{",".join(open_on)}', zone=name, interfaces=open_on))
+        # nm-shared ships with firewalld for NetworkManager and is empty until a connection is shared; its reject rule must stay.
+        if zone['rules'] and not zone['interfaces'] and not zone['sources'] and name != 'nm-shared':
+            found.append(finding('warning', _text('{count} firewall rules in zone {zone} do nothing', count=zone['rules'], zone=name),
+                                 _text('The zone has no interface and no source, so no packet reaches its rules.'),
+                                 _text('Move the interface into this zone, or keep blocklists in eFa-next (Blocklists, Firewall blocklists), which work for every interface.'),
+                                 kind='zone-empty-rules', subject=name, zone=name, rules=zone['rules']))
+    return found
+
+
+RULE_PORT_RE = re.compile(r' port port="([0-9-]+)" protocol="(tcp|udp)"')
+
+
+def _rule_for_all(rule):
+    """Whether a rich rule accepts without a limit on the source ("source NOT address" is no limit)."""
+    return bool(re.search(r' accept\b', rule)) and not re.search(r' source (address|ipset|mac)=', rule)
+
+
+def _port_in(spec, opened):
+    """Whether port/proto is among the openings of firewalld, where 8000-8100/tcp is a range."""
+    port, proto = spec.split('/')
+    for item in opened:
+        ports, _slash, kind = item.partition('/')
+        first, _dash, last = ports.partition('-')
+        if kind == proto and first.isdigit() and int(first) <= int(port) <= int(last if last.isdigit() else first):
+            return True
+    return False
+
+
+def _firewall_reachable():
+    """The ports firewalld lets in from everywhere on the active zones: their ports and the ports of their services; None when
+    everything is (firewalld does not run, or an active zone lets everything in). Rules with a source limit a port: not counted;
+    an accept rule without one opens its port to everybody, like the port itself."""
+    if _fw('--state').returncode != 0:
+        return None
+    found, services = set(), set()
+    for zone in active_zone_names(_fw('--get-active-zones').stdout):
+        # --get-target exists for the permanent configuration only; the zones are never changed at run time alone here.
+        if _zone_target(zone) == 'ACCEPT':
+            return None
+        found |= set(_fw(f'--zone={zone}', '--list-ports').stdout.split())
+        services |= set(_fw(f'--zone={zone}', '--list-services').stdout.split())
+        for rule in _fw(f'--zone={zone}', '--list-rich-rules').stdout.splitlines():
+            if _rule_for_all(rule):
+                port, service = RULE_PORT_RE.search(rule), re.search(r' service name="([^"]+)"', rule)
+                found |= {f'{port.group(1)}/{port.group(2)}'} if port else set()
+                services |= {service.group(1)} if service else set()
+    for service in sorted(services):
+        found |= set(_fw(f'--service={service}', '--get-ports', '--permanent').stdout.split())
     return found
 
 
@@ -8639,8 +8694,10 @@ def update_findings(updates, listening):
     for item in sorted(updates, key=lambda item: (item['package'] not in exposed, item['package'])):
         ids = ', '.join(item['ids'][:8]) + (' ...' if len(item['ids']) > 8 else '')
         level = 'problem' if item['package'] in exposed and item['severity'] in ('Critical', 'Important') else 'warning'
-        found.append(finding(level, f"Security update for {item['package']}" + (' (listens on the network)' if item['package'] in exposed else ''),
-                             f"{item['severity']}: {ids}", 'Maintenance & update: Update system.'))
+        found.append(finding(level, _text('Security update for {package} (listens on the network)', package=item['package']) if item['package'] in exposed else
+                             _text('Security update for {package}', package=item['package']),
+                             f"{item['severity']}: {ids}", _text('Maintenance & update: Update system.'), kind='update',
+                             subject=f"{item['package']}|{','.join(sorted(item['ids']))}"))  # a new advisory is a new finding, never covered by an old ignore
     return found
 
 
@@ -8671,18 +8728,24 @@ def _security_excludes():
     return security_excludes(texts)
 
 
-def port_findings(listening, excludes=(), excluded=None):
+def port_findings(listening, excludes=(), excluded=None, reachable=None):
+    """reachable: the ports the firewall lets in from everywhere ({'port/proto'}, or None when everything is: no firewall, or a
+    zone that lets everything in). A port the firewall blocks, or opens only for chosen sources, is no finding."""
     found = []
     for item in listening:
         if item['address'] in ('127.0.0.1', '::1') or item['address'].startswith('127.') or item['port'] in EXPECTED_PORTS or item['proto'] == 'udp':
+            continue
+        if reachable is not None and not _port_in(f"{item['port']}/{item['proto']}", reachable):
             continue
         hit = next((rule for rule in excludes if rule[0] == int(item['port']) and rule[1] == item['proto'] and rule[2] in ('*', item['process'])), None)
         if hit:
             if excluded is not None:
                 excluded.append({'port': f"{item['port']}/{item['proto']}", 'process': item['process'] or 'unknown', 'comment': hit[3] or 'not part of eFa-next'})
             continue
-        found.append(finding('warning', f"Port {item['port']}/{item['proto']} is open to the network", f"{item['process'] or 'unknown'} ({item['package'] or 'no package'})",
-                             'Stop the service or bind it to 127.0.0.1, if it is not needed from outside.'))
+        found.append(finding('warning', _text('Port {port} is open to the network', port=f"{item['port']}/{item['proto']}"), f"{item['process'] or 'unknown'} ({item['package'] or 'no package'})",
+                             _text('Stop the service or bind it to 127.0.0.1, if it is not needed from outside.'),
+                             kind='port-open', subject=f"{item['port']}/{item['proto']}|{item['process']}", port=int(item['port']), proto=item['proto'],
+                             process=item['process'] or '', package=item['package'] or ''))
     return found
 
 
@@ -8690,9 +8753,9 @@ def sshd_findings(text):
     values = dict(line.split(None, 1) for line in text.splitlines() if ' ' in line)
     found = []
     if values.get('permitrootlogin') == 'yes':
-        found.append(finding('warning', 'Root can log in through SSH with a password', 'PermitRootLogin yes', 'Security: Root login through SSH.'))
+        found.append(finding('warning', 'Root can log in through SSH with a password', 'PermitRootLogin yes', 'Security: Root login through SSH.', kind='ssh'))
     if values.get('passwordauthentication') == 'yes' and values.get('permitrootlogin') in ('yes',):
-        found.append(finding('warning', 'SSH accepts passwords', 'PasswordAuthentication yes', 'Use SSH keys, then turn password logins off.'))
+        found.append(finding('warning', 'SSH accepts passwords', 'PasswordAuthentication yes', 'Use SSH keys, then turn password logins off.', kind='ssh'))
     return found
 
 
@@ -8700,16 +8763,16 @@ def tls_findings(smtpd_protocols, nginx_conf, dovecot_min):
     found = []
     allowed = smtpd_protocols.replace(',', ' ').split()
     if '!SSLv3' not in allowed and '>=TLSv1.2' not in allowed and '>=TLSv1' not in allowed:
-        found.append(finding('problem', 'Postfix allows SSLv3', f'smtpd_tls_protocols = {smtpd_protocols or "(default)"}', 'postconf smtpd_tls_protocols="!SSLv2, !SSLv3"'))
+        found.append(finding('problem', 'Postfix allows SSLv3', f'smtpd_tls_protocols = {smtpd_protocols or "(default)"}', 'postconf smtpd_tls_protocols="!SSLv2, !SSLv3"', kind='tls'))
     match = re.search(r'ssl_protocols\s+([^;]+);', nginx_conf)
     # TLSv1 alone, not the start of TLSv1.2.
     if match and re.search(r'(?<![\w.])(SSLv3|TLSv1|TLSv1\.1)(?![\w.])', match.group(1)):
-        found.append(finding('problem', 'nginx allows old TLS versions', match.group(1), 'ssl_protocols TLSv1.2 TLSv1.3;'))
+        found.append(finding('problem', 'nginx allows old TLS versions', match.group(1), 'ssl_protocols TLSv1.2 TLSv1.3;', kind='tls'))
     if '!SSLv3' in allowed and not _tls12(smtpd_protocols):
         found.append(finding('warning', 'Postfix still allows TLS 1.0 and 1.1', f'smtpd_tls_protocols = {smtpd_protocols}',
-                             'efactl tls-min-set --mode on; a very old server then sends unencrypted'))
+                             'efactl tls-min-set --mode on; a very old server then sends unencrypted', kind='tls'))
     if dovecot_min and dovecot_min in ('SSLv3', 'TLSv1', 'TLSv1.1'):
-        found.append(finding('warning', 'Dovecot allows old TLS versions', f'ssl_min_protocol = {dovecot_min}', 'ssl_min_protocol = TLSv1.2'))
+        found.append(finding('warning', 'Dovecot allows old TLS versions', f'ssl_min_protocol = {dovecot_min}', 'ssl_min_protocol = TLSv1.2', kind='tls'))
     return found
 
 
@@ -8719,7 +8782,7 @@ CIPHER_GRADES = ('export', 'low', 'medium', 'high', 'null')
 def cipher_findings(values):
     """A cipher list where Postfix wants a grade: Postfix logs "invalid cipher grade" and STARTTLS breaks."""
     return [finding('problem', 'Postfix cipher setting is no grade, STARTTLS fails', f'{name} = {value[:80]}',
-                    f'postconf "{name} = high" "tls_high_cipherlist = {value[:40]}…"')
+                    f'postconf "{name} = high" "tls_high_cipherlist = {value[:40]}…"', kind='tls', subject=name)
             for name, value in values.items() if value and value.lower() not in CIPHER_GRADES]
 
 
@@ -8729,13 +8792,13 @@ def protocol_syntax_findings(values, version):
     if parts >= [3, 6]:
         return []
     return [finding('problem', 'Postfix does not understand this TLS protocol setting', f'{name} = {value} (Postfix {version})',
-                    f'postconf "{name} = {TLS_MIN_NEW}"') for name, value in values.items() if '>=' in value or '<=' in value]
+                    f'postconf "{name} = {TLS_MIN_NEW}"', kind='tls', subject='syntax|' + name) for name, value in values.items() if '>=' in value or '<=' in value]
 
 
 def pam_findings(pam_on, submission_on):
     if pam_on and submission_on:
         return [finding('warning', 'SMTP AUTH uses system accounts via PAM', 'port 587 checks logins against the accounts of this host, through Dovecot',
-                        'Switch to submitter logins to drop Dovecot: Mail routing → Submitters, then efactl submission-pam-set --mode off.')]
+                        'Switch to submitter logins to drop Dovecot: Mail routing → Submitters, then efactl submission-pam-set --mode off.', kind='pam')]
     return []
 
 
@@ -8743,9 +8806,9 @@ def relay_findings(restrictions, mynetworks):
     found = []
     if 'reject_unauth_destination' not in restrictions and 'defer_unauth_destination' not in restrictions:
         found.append(finding('problem', 'Postfix may be an open relay', 'neither reject_unauth_destination nor defer_unauth_destination in the relay restrictions',
-                             'Mail routing: relay networks; postconf smtpd_relay_restrictions.'))
+                             'Mail routing: relay networks; postconf smtpd_relay_restrictions.', kind='relay'))
     if re.search(r'(^|[\s,])(0\.0\.0\.0/0|::/0|\[::\]/0)([\s,]|$)', mynetworks):
-        found.append(finding('problem', 'Everybody may relay', f'mynetworks = {mynetworks}', 'Mail routing: Relay networks.'))
+        found.append(finding('problem', 'Everybody may relay', f'mynetworks = {mynetworks}', 'Mail routing: Relay networks.', kind='relay'))
     return found
 
 
@@ -8758,7 +8821,7 @@ def mode_findings(paths):
             continue
         if mode & 0o004:
             fix = 'efactl conf-modes-heal' if conf_mode(path) else f'chmod o-r {path}'
-            found.append(finding('problem', f'{path} is readable by everyone', oct(mode & 0o777), fix))
+            found.append(finding('problem', f'{path} is readable by everyone', oct(mode & 0o777), fix, kind='file-mode', subject=path))
     return found
 
 
@@ -8767,9 +8830,9 @@ def certificate_findings(not_after, now=None):
         return []
     left = (not_after - (now or time.time())) / 86400
     if left < 0:
-        return [finding('problem', 'The certificate of the web interface has expired', f'{-int(left)} days ago', 'Network & certificate: Let\'s Encrypt.')]
+        return [finding('problem', 'The certificate of the web interface has expired', f'{-int(left)} days ago', 'Network & certificate: Let\'s Encrypt.', kind='certificate')]
     if left < 21:
-        return [finding('warning', 'The certificate of the web interface expires soon', f'in {int(left)} days', 'Network & certificate: Let\'s Encrypt.')]
+        return [finding('warning', 'The certificate of the web interface expires soon', f'in {int(left)} days', 'Network & certificate: Let\'s Encrypt.', kind='certificate')]
     return []
 
 
@@ -8806,16 +8869,18 @@ def selinux_domain_findings(installed, domains, fixes):
     commands of the platform (SELINUX_DOMAIN_FIX)."""
     found = []
     if not installed.get('selinux-policy-targeted-extra', True):
-        found.append(finding('warning', 'clamd/freshclam run without their own SELinux domain',
-                             'selinux-policy-targeted-extra (repository CRB) is not installed: antivirus_t is missing',
-                             fixes.get('selinux-policy-targeted-extra', '')))
+        found.append(finding('warning', _text('clamd/freshclam run without their own SELinux domain'),
+                             _text('selinux-policy-targeted-extra (repository CRB) is not installed: antivirus_t is missing'),
+                             fixes.get('selinux-policy-targeted-extra', ''), kind='selinux-package', subject='selinux-policy-targeted-extra',
+                             package='selinux-policy-targeted-extra'))
     else:
         wrong = [f"{comm} ({', '.join(types)})" for comm, types in sorted(domains.items()) if types != ['antivirus_t']]
         if wrong:
-            found.append(finding('warning', 'clamd/freshclam not in their SELinux domain antivirus_t', ', '.join(wrong), fixes.get('antivirus_t', '')))
+            found.append(finding('warning', _text('clamd/freshclam not in their SELinux domain antivirus_t'), ', '.join(wrong), fixes.get('antivirus_t', ''),
+                                 kind='selinux-domain', subject='antivirus_t', domain='antivirus_t'))
     if not installed.get('fail2ban-selinux', True):
-        found.append(finding('warning', 'fail2ban runs without its own SELinux domain', 'fail2ban-selinux is not installed: fail2ban_t is missing',
-                             fixes.get('fail2ban-selinux', '')))
+        found.append(finding('warning', _text('fail2ban runs without its own SELinux domain'), _text('fail2ban-selinux is not installed: fail2ban_t is missing'),
+                             fixes.get('fail2ban-selinux', ''), kind='selinux-package', subject='fail2ban-selinux', package='fail2ban-selinux'))
     return found
 
 
@@ -8831,7 +8896,7 @@ def security_check(_args):
     except Exception as err:
         checks.append(finding('warning', 'Security updates not checked', str(err)[:200], 'Check the access to the package repositories.'))
     excluded = []
-    checks += port_findings(listening, _security_excludes(), excluded)
+    checks += port_findings(listening, _security_excludes(), excluded, _safe(_firewall_reachable, None))
     try:
         found, _status = oval_check(listening)
         checks += found
@@ -8843,12 +8908,12 @@ def security_check(_args):
     except OSError:
         firewall_up = False
     if not firewall_up:
-        checks.append(finding('problem', 'The firewall does not run', 'firewalld is down', 'Security: Firewall guard, or start firewalld between minute 20 and 50.'))
+        checks.append(finding('problem', 'The firewall does not run', 'firewalld is down', 'Security: Firewall guard, or start firewalld between minute 20 and 50.', kind='firewall'))
     if os.path.lexists(DEV_NO_SETUP_CODE):
         checks.append(finding('warning', 'Dev mode: the setup wizard needs no setup code', DEV_NO_SETUP_CODE,
                               'Not for production: remove the file (rm ' + DEV_NO_SETUP_CODE + ').'))
     if not fw.get('guard'):
-        checks.append(finding('warning', 'The firewall guard is off', 'missing eFa-next rules are not restored', 'Security: Firewall guard.'))
+        checks.append(finding('warning', 'The firewall guard is off', 'missing eFa-next rules are not restored', 'Security: Firewall guard.', kind='firewall'))
     if firewall_up:
         try:
             checks += zone_findings(*_firewall_zones())
@@ -8859,7 +8924,8 @@ def security_check(_args):
         failed = health.get('down', [])
         if failed:
             checks.append(finding('problem', 'A mail filter or service is down', ', '.join(failed),
-                                  'Status: start the service; set milter-health-set to tempfail for a milter that must never be skipped.'))
+                                  'Status: start the service; set milter-health-set to tempfail for a milter that must never be skipped.', kind='service-down',
+                                  subject=','.join(sorted(failed))))
     except EfaError as err:
         checks.append(finding('warning', 'The health service does not answer', str(err)[:200], 'Start efa-milter-health.'))
     checks += sshd_findings(subprocess.run(['sshd', '-T'], capture_output=True, text=True).stdout)
@@ -8867,7 +8933,7 @@ def security_check(_args):
         overruled = [text for text in ssh_root_status(None)['warnings'] if text.startswith('sshd does not take')]
     except EfaError:
         overruled = []
-    checks += [finding('warning', 'An eFa-next setting of SSH does not take effect', text, 'Security: Root login through SSH.') for text in overruled]
+    checks += [finding('warning', 'An eFa-next setting of SSH does not take effect', text, 'Security: Root login through SSH.', kind='ssh', subject=text) for text in overruled]
     nginx = open('/etc/nginx/conf.d/efa.conf').read() if os.path.exists('/etc/nginx/conf.d/efa.conf') else ''
     dovecot = subprocess.run(['doveconf', '-h', 'ssl_min_protocol'], capture_output=True, text=True).stdout.strip() if shutil.which('doveconf') else ''
     checks += tls_findings(_postconf('smtpd_tls_protocols'), nginx, dovecot)
@@ -8884,8 +8950,8 @@ def security_check(_args):
                                            for package in ('selinux-policy-targeted-extra', 'fail2ban-selinux')}, clam_domains(),
                                           getattr(platform_now, 'SELINUX_DOMAIN_FIX', {}))
     if _safe(lambda: platform_now.package_installed(_ru_lib().EFA5_KEY_RPM), False):
-        checks.append(finding('ok', 'Signing key of eFa 5 still trusted', f'{_ru_lib().EFA5_KEY_RPM} is in the package database',
-                              'Once no package of eFa 5 is left: rpm -e ' + _ru_lib().EFA5_KEY_RPM))
+        checks.append(finding('ok', _text('Signing key of eFa 5 still trusted'), f'{_ru_lib().EFA5_KEY_RPM} is in the package database',
+                              'Once no package of eFa 5 is left: rpm -e ' + _ru_lib().EFA5_KEY_RPM, kind='efa5-key', subject=_ru_lib().EFA5_KEY_RPM))
     try:
         checks += certificate_findings(_certificate_end())
     except (OSError, ValueError):
@@ -8894,19 +8960,672 @@ def security_check(_args):
     if update.get('security') and _update_available(update) and update.get('first_seen') and \
             datetime.date.today() - datetime.date.fromisoformat(update['first_seen']) > datetime.timedelta(days=7):
         checks.append(finding('problem', f"eFa-next security update {update['latest']} waits for more than 7 days", f"available since {update['first_seen']}",
-                              'Maintenance & update: Install the eFa-next update now.'))
-    checks += [finding('warning', 'Break-glass admin: its files changed', text, 'efactl breakglass-heal') for text in _safe(breakglass_problems, [])]
-    level = max((LEVELS.index(item['level']) for item in checks), default=0)
-    result = {'checked': time.strftime('%Y-%m-%d %H:%M:%S'), 'level': LEVELS[level], 'findings': sorted(checks, key=lambda item: -LEVELS.index(item['level'])),
+                              'Maintenance & update: Install the eFa-next update now.', kind='efa-update', subject=str(update['latest'])))
+    checks += [finding('warning', 'Break-glass admin: its files changed', text, 'efactl breakglass-heal', subject='breakglass|' + text) for text in _safe(breakglass_problems, [])]
+    checks = _security_dedupe(checks)
+    # Ignored findings (security-ignore) are kept in the file, but count nowhere: level, banner, dashboard, admin mail.
+    shown, ignored, level = security_apply_ignores(checks, security_ignores())
+    result = {'hidden': [item['key'] for item in ignored], 'checked': time.strftime('%Y-%m-%d %H:%M:%S'), 'level': level, 'findings': sorted(checks, key=lambda item: -LEVELS.index(item['level'])),
               'excluded_not_part_of_efa_next': excluded}
     previous = _json_read(SECURITY_FILE, {})
     _json_write(SECURITY_FILE, result)
-    new = {item['title'] for item in checks if item['level'] == 'problem'} - {item['title'] for item in previous.get('findings', []) if item['level'] == 'problem'}
+    new = {item['title'] for item in shown if item['level'] == 'problem'} - {item['title'] for item in previous.get('findings', []) if item['level'] == 'problem'
+                                                                              and item.get('key') not in previous.get('hidden', [])}
     if new:
         _event('security_findings', 'warning', problems=len(new))
         _admin_notify('eFa-next: security self check found problems', '\n'.join(f"- {item['title']}: {item['detail']} -> {item['fix']}"
-                                                                          for item in checks if item['title'] in new))
+                                                                          for item in shown if item['title'] in new))
+    return security_status(None)
+
+
+# Hans 2026-12-01: every finding of the security self check can be solved by a small wizard (security-fix) or ignored for a
+# while or for good (security-ignore), and on the master of a cluster for all nodes from one place. Ignores are per host in
+# /etc/eFa/security-ignore.json (in the backup and the settings export, kept by package updates, never taken over by the full
+# sync of a node: a finding of one host need not exist on the other). "For all nodes" is a job the master sends to each node
+# itself (job envelope, mutual TLS), not an entry of the journal: each node then stores it only for its own findings.
+SECURITY_IGNORE_FILE = ETC + '/eFa/security-ignore.json'
+SECURITY_IGNORE_DAYS = ('7', '30', '90')
+SECURITY_LOCAL_EXCLUDE = SECURITY_EXCLUDE_DIR + '/local.conf'
+SECURITY_ZONE_BACKUP = '/var/lib/eFa/firewall-zone-backup'
+# What each kind can be solved with; every other kind is a setting of its own card (efa-web links there) or ignore only.
+SECURITY_FIX_ACTIONS = {'zone-accept': ('move',), 'zone-empty-rules': ('move', 'blocklist', 'remove'), 'port-open': ('allow', 'close', 'exclude'),
+                        'selinux-domain': ('relabel',), 'selinux-package': ('install',), 'efa5-key': ('remove-key',)}
+SECURITY_RECHECK = {'zone-accept': 'firewall', 'zone-empty-rules': 'firewall', 'port-open': 'firewall', 'selinux-domain': 'selinux',
+                    'selinux-package': 'selinux', 'efa5-key': 'efa5-key'}
+SECURITY_COMMENT_RE = re.compile(r'^[A-Za-z0-9 .,:;()_/+-]{0,80}$')
+ZONE_NAME_RE = re.compile(r'^[A-Za-z0-9_-]{1,32}$')
+IFACE_RE = re.compile(r'^[A-Za-z0-9_.:-]{1,15}$')
+CLUSTER_SECFIX_JOB = os.environ.get('EFA_CLUSTER_SECFIX_JOB', '/var/lib/eFa/cluster-secfix.json')
+
+
+def security_ignores(now=None):
+    """The ignores in effect: {key: entry}; a temporary one whose time is over is left out (it drops out by itself)."""
+    now = time.time() if now is None else now
+    return {key: item for key, item in _json_read(SECURITY_IGNORE_FILE, {}).items()
+            if isinstance(item, dict) and re.fullmatch(r'[0-9a-f]{16}', key) and (item.get('mode') == 'permanent' or float(item.get('until') or 0) > now)}
+
+
+def security_apply_ignores(findings, ignores):
+    """(shown, ignored, level): the findings without the ignored ones, the ignored ones with their reason and time, and the
+    level of the shown ones. An ignored finding counts nowhere: not for the level, the banner, the dashboard or the admin mail.
+    An ignore holds for the level it was given for: a warning that became a problem shows again."""
+    shown, ignored = [], []
+    for item in findings:
+        entry = ignores.get(item.get('key', ''))
+        if entry and LEVELS.index(item['level']) <= LEVELS.index(entry.get('level') if entry.get('level') in LEVELS else 'warning'):
+            ignored.append({**item, 'ignore': {name: entry.get(name, '') for name in ('mode', 'reason', 'by', 'at', 'until')}})
+        else:
+            shown.append(item)
+    level = max((LEVELS.index(item['level']) for item in shown if item.get('level') in LEVELS), default=0)
+    return shown, ignored, LEVELS[level]
+
+
+def _security_findings():
+    """The findings of the last check as it stored them, ignored ones included."""
+    return _json_read(SECURITY_FILE, {}).get('findings', [])
+
+
+def _security_finding(key):
+    if not re.fullmatch(r'[0-9a-f]{16}', key or ''):
+        raise EfaError('The key of the finding, as security-status shows it.')
+    item = next((item for item in _security_findings() if item.get('key') == key), None)
+    if item is None:
+        raise EfaError('No finding with this key in the last check: run the check again.')
+    return item
+
+
+def _nodes_arg(args):
+    nodes = (getattr(args, 'nodes', '') or '').strip() or 'this'
+    if nodes not in ('this', 'all') and not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9.-]{0,62}', nodes):
+        raise EfaError('Nodes: this, all or the name of one node.')
+    return nodes
+
+
+def security_ignore(args):
+    """Ignores one finding of the security self check for 7, 30 or 90 days (temp) or for good (permanent), with a reason; remove
+    shows it again. nodes=all on the master: also on every node that has this finding."""
+    key, mode, nodes = (args.key or '').strip(), (args.mode or '').strip(), _nodes_arg(args)
+    if mode not in ('temp', 'permanent', 'remove'):
+        raise EfaError('Mode: temp, permanent or remove.')
+    if not re.fullmatch(r'[0-9a-f]{16}', key):
+        raise EfaError('The key of the finding, as security-status shows it.')
+    values = {'key': key, 'mode': mode, 'days': (args.days or '').strip(), 'reason': ' '.join((args.reason or '').split())}
+    # For all nodes the master need not have the finding itself.
+    local = security_ignore_local(values, _dmarc_who(), missing_ok=nodes == 'all') if nodes in ('this', 'all') else None
+    if nodes == 'this':
+        return local
+    found = _secfix_cluster_now('ignore', values, nodes)
+    _audit(f"security finding {key}: {mode} for the nodes ({nodes}) by {_dmarc_who()}; reason: {values['reason']}")
+    return {'this': local, 'nodes': found}
+
+
+def security_ignore_local(values, who, missing_ok=False):
+    """The ignore on this host, checked: a reason of 5 characters and more, the days of a temporary one, a finding of the last check."""
+    key, mode = values.get('key', ''), values.get('mode', '')
+    ignores = {key_now: item for key_now, item in _json_read(SECURITY_IGNORE_FILE, {}).items() if isinstance(item, dict)}
+    if mode == 'remove':
+        item = ignores.pop(key, None)
+        if item is None:
+            if missing_ok:
+                return {'key': key, 'skipped': 'not ignored here'}
+            raise EfaError('This finding is not ignored.')
+        _json_write(SECURITY_IGNORE_FILE, ignores, mode=0o600)
+        _audit(f"security finding shown again by {who}: {item.get('title', key)[:200]}")
+        return {'key': key, 'mode': 'remove', **_security_status_short()}
+    reason = values.get('reason', '')
+    if not 5 <= len(reason) <= 200:
+        raise EfaError('A reason of 5 to 200 characters.')
+    days = values.get('days', '')
+    if mode == 'temp' and days not in SECURITY_IGNORE_DAYS:
+        raise EfaError('Days: 7, 30 or 90.')
+    try:
+        item = _security_finding(key)
+    except EfaError:
+        if missing_ok:
+            return {'key': key, 'skipped': 'no such finding here'}
+        raise
+    now = time.time()
+    ignores[key] = {'mode': mode, 'kind': item.get('kind', ''), 'title': item['title'][:200], 'level': item['level'], 'reason': reason,
+                    'by': who, 'at': time.strftime('%Y-%m-%d %H:%M', time.localtime(now)),
+                    **({'until': int(now + int(days) * 86400)} if mode == 'temp' else {})}
+    # Temporary ones whose time is over go from the file too: it stays small.
+    ignores = {name: entry for name, entry in ignores.items() if entry.get('mode') == 'permanent' or float(entry.get('until') or 0) > now}
+    _json_write(SECURITY_IGNORE_FILE, ignores, mode=0o600)
+    _audit(f"security finding ignored ({mode}{' ' + days + ' days' if mode == 'temp' else ''}) by {who}: {item['title'][:200]}; reason: {reason}")
+    return {'key': key, 'mode': mode, **_security_status_short()}
+
+
+def _security_status_short():
+    status = security_status(None)
+    return {'level': status['level'], 'findings': len(status['findings']), 'ignored': len(status.get('ignored', []))}
+
+
+def _secfix_values(args):
+    """The choices of a solve wizard, each checked here whatever sent them (the web, the API, a node job of the master)."""
+    values = {'key': (args.key or '').strip(), 'action': (args.action or '').strip(), 'zone': (getattr(args, 'zone', '') or '').strip(),
+              'interface': (getattr(args, 'interface', '') or '').strip(), 'comment': ' '.join((getattr(args, 'comment', '') or '').split()),
+              'remove': (getattr(args, 'remove', '') or '').strip()}
+    ports, sources = [], []
+    for item in (getattr(args, 'ports', '') or '').replace(',', ' ').split():
+        match = re.fullmatch(r'(\d{1,5})/(tcp|udp)', item)
+        if not match or not 1 <= int(match.group(1)) <= 65535:
+            raise EfaError(f'Port: number/tcp or number/udp, such as 8443/tcp, not {item[:40]}.')
+        ports.append(item)
+    for item in (getattr(args, 'sources', '') or '').replace(',', ' ').split():
+        try:
+            net = ipaddress.ip_network(item, strict=False)
+        except ValueError:
+            raise EfaError(f'Network: an address or network such as 192.0.2.0/24, not {item[:40]}.')
+        if net.prefixlen == 0:
+            raise EfaError('A network for the whole internet is no limit: name the networks that may connect.')
+        sources.append(str(net))
+    if values['zone'] and not ZONE_NAME_RE.fullmatch(values['zone']):
+        raise EfaError('Zone: the name of a firewall zone.')
+    if values['interface'] and not IFACE_RE.fullmatch(values['interface']):
+        raise EfaError('Interface: the name of a network interface.')
+    if not SECURITY_COMMENT_RE.fullmatch(values['comment']):
+        raise EfaError('Comment: up to 80 letters, digits and simple punctuation.')
+    if values['remove'] not in ('', 'yes', 'no'):
+        raise EfaError('Remove the rules afterwards: yes or no.')
+    values.update(ports=sorted(set(ports)), sources=sorted(set(sources)))
+    return values
+
+
+def security_fix(args):
+    """Solves one finding of the security self check the way its wizard chose. preview=yes: what would change, nothing is done.
+    Firewall changes take themselves back after 5 minutes unless confirmed (firewall-confirm). nodes=all or a node name on the
+    master: in the background, the master first, then node by node (cluster-secfix-status)."""
+    values, nodes = _secfix_values(args), _nodes_arg(args)
+    preview = (args.preview or '').strip() == 'yes'
+    if nodes != 'this' and not preview:
+        return _secfix_cluster_start(values, nodes)
+    if nodes != 'this' and not any(item.get('key') == values['key'] for item in _security_findings()):
+        return {'key': values['key'], 'action': values['action'], 'preview': True, 'warnings': [],
+                'changes': ['This host does not have the finding: each node that has it checks the choices and shows nothing changed where '
+                            'they do not fit; firewall changes of a node are kept only when the master reaches it again afterwards.']}
+    return security_fix_local(values, preview, _dmarc_who())
+
+
+def security_fix_local(values, preview, who, confirm_by=''):
+    item = _security_finding(values['key'])
+    kind, action = item.get('kind', ''), values['action']
+    if action not in SECURITY_FIX_ACTIONS.get(kind, ()):
+        raise EfaError(f"This finding is solved with: {', '.join(SECURITY_FIX_ACTIONS.get(kind, ())) or 'its own setting (see What to do)'}.")
+    plan = _secfix_plan(item, values)
+    if preview:
+        return {'key': values['key'], 'kind': kind, 'action': action, 'preview': True, 'changes': plan['changes'], 'warnings': plan.get('warnings', [])}
+    try:
+        done = plan['apply']()
+    except EfaError:
+        raise
+    except Exception as err:  # the StepError of the platform layer: the admin reads what failed
+        _audit(f"security finding not solved ({action}) by {who}: {item['title'][:200]}; {str(err)[:300]}")
+        raise EfaError(f'Not solved: {str(err)[:400]}') from err
+    _audit(f"security finding solved ({action}) by {who}: {item['title'][:200]}; " + '; '.join(plan['changes'])[:600])
+    still = _secfix_recheck(kind, values['key'])
+    result = {'key': values['key'], 'kind': kind, 'action': action, 'changes': plan['changes'], 'done': done, 'solved': not still,
+              'finding_now': still, **_security_status_short()}
+    if plan.get('confirm'):
+        result['confirm_until'] = _firewall_state()['pending']['until'] if _firewall_state()['pending'] else ''
+        result['note'] = 'Check that you still have access, then confirm the firewall change. Otherwise it is taken back after 5 minutes.'
     return result
+
+
+def security_fix_options(args):
+    """What the solve wizard of one finding may choose on this host: the zones that do not let everything in, the interfaces
+    with the default route, what listens on the network now (it is no longer reachable when an interface moves) and the
+    ports eFa-next keeps open anyway."""
+    item = _security_finding((args.key or '').strip())
+    found = {'key': item['key'], 'kind': item.get('kind', ''), 'actions': list(SECURITY_FIX_ACTIONS.get(item.get('kind', ''), ()))}
+    if item.get('kind') in ('zone-accept', 'zone-empty-rules', 'port-open'):
+        zones = _fw('--permanent', '--get-zones').stdout.split()
+        found['zones'] = [zone for zone in zones if _zone_target(zone) != 'ACCEPT']
+        found['interfaces'] = _safe(lambda: _firewall_zones()[1], [])
+        needed = _needed_ports(_firewall_state())
+        seen, listening = set(), []
+        for entry in _safe(lambda: _platform().listening(with_packages=False), []):
+            spec = f"{entry['port']}/{entry['proto']}"
+            if entry['address'].startswith('127.') or entry['address'] == '::1' or spec in seen:
+                continue
+            seen.add(spec)
+            listening.append({'port': spec, 'process': entry.get('process') or 'unknown', 'needed': spec in needed})
+        found.update(needed=needed, listening=sorted(listening, key=lambda row: (row['needed'], int(row['port'].split('/')[0]))))
+    if item.get('kind') == 'zone-empty-rules':
+        rules = _zone_rules_of(item['data']['zone'])
+        found.update(rules=len(rules), sample=rules[:5], sources=len(zone_rule_sources(rules)))
+    return found
+
+
+def _zone_rules_of(zone):
+    return [line.strip() for line in _fw('--permanent', f'--zone={zone}', '--list-rich-rules').stdout.splitlines() if line.strip()]
+
+
+def _zone_ports(zone):
+    return set(_fw('--permanent', f'--zone={zone}', '--list-ports').stdout.split())
+
+
+def _zone_target(zone):
+    return _fw('--permanent', f'--zone={zone}', '--get-target').stdout.strip()
+
+
+def _zone_of(interface):
+    return _fw(f'--get-zone-of-interface={interface}').stdout.strip()
+
+
+def _secfix_plan(item, values):
+    """{'changes': [what changes, in words], 'apply': function, 'confirm': a firewall change with the way back armed}."""
+    kind, action, data = item['kind'], values['action'], item.get('data', {})
+    if kind in ('zone-accept', 'zone-empty-rules') and action == 'move':
+        interfaces = data.get('interfaces') if kind == 'zone-accept' else [values['interface']]
+        target = values['zone'] or 'public' if kind == 'zone-accept' else data['zone']
+        if kind == 'zone-empty-rules' and not values['interface']:
+            raise EfaError('Interface: the interface to move into this zone.')
+        return _zone_move_plan(interfaces, target, values['ports'], values['sources'])
+    if kind == 'zone-empty-rules':
+        return _zone_rules_plan(data['zone'], action, values['remove'] == 'yes')
+    if kind == 'port-open':
+        return _port_plan(data, action, values)
+    if kind == 'selinux-domain':
+        return {'changes': [_text('clamd and freshclam: their files labelled again, the services restarted, so they run as antivirus_t')],
+                'apply': lambda: _platform().selinux_domain_fix(data.get('domain', 'antivirus_t'))}
+    if kind == 'selinux-package':
+        package = data.get('package', '')
+        if package not in getattr(_platform(), 'SELINUX_DOMAIN_STEPS', {}):
+            raise EfaError('This platform has no fix for this package.')
+        return {'changes': [_text('{package} installed from the repositories of the system, the programs it labels restarted', package=package)],
+                'apply': lambda: _platform().selinux_domain_fix(package)}
+    if kind == 'efa5-key':
+        key_package = _ru_lib().EFA5_KEY_RPM
+        left = _platform().packages_signed_by(key_package.rsplit('-', 1)[1])
+        if left:
+            raise EfaError(_text('Packages of eFa 5 are still installed, the key stays: {names}', names=', '.join(left[:10])))
+        return {'changes': [_text('the signing key {key} of eFa 5 is taken out of the package database (no package of eFa 5 is left)', key=key_package)],
+                'apply': lambda: (_platform().package_key_remove(key_package), [f'removed {key_package}'])[1]}
+    raise EfaError('No solve wizard for this finding.')
+
+
+def _needed_ports(state):
+    """What must stay reachable on an interface that moves: the ports of eFa-next (mail, web, SSH)."""
+    return sorted({f'{port}/tcp' for port in _firewall_ports(state)}, key=lambda item: int(item.split('/')[0]))
+
+
+def _zone_move_plan(interfaces, target, extra_ports, sources):
+    zones = _fw('--permanent', '--get-zones').stdout.split()
+    if target not in zones:
+        raise EfaError(f'No firewall zone {target}.')
+    if _zone_target(target) == 'ACCEPT':
+        raise EfaError(_text('Zone {zone} lets everything in too: choose a zone that allows only what is needed, such as public.', zone=target))
+    if not interfaces or any(not IFACE_RE.fullmatch(name or '') for name in interfaces):
+        raise EfaError('Interface: the name of a network interface.')
+    state = _firewall_state()
+    if state['pending']:
+        raise EfaError(_text('A firewall change waits for confirmation: confirm it or let it revert first.'))
+    cluster_rules = _cluster_parts()[2].get('firewall', []) if _cluster_role() != 'none' else []
+    if _cluster_role() != 'none' and not cluster_rules:
+        # Preflight: the channel of the cluster must reach the other nodes in the new zone too.
+        raise EfaError('The cluster port has no rule for the other nodes here: set the cluster partners up first (Cluster page).')
+    ports = [port for port in _needed_ports(state) if port not in _zone_ports(target)]
+    plain = [port for port in extra_ports if not sources and port not in _zone_ports(target) and port not in ports]
+    rules = [rule for rule in cluster_rules if rule not in _zone_rules_of(target)]
+    rules += [f'rule family="ipv{ipaddress.ip_network(net).version}" source address="{net}" port port="{port.split("/")[0]}" '
+              f'protocol="{port.split("/")[1]}" accept' for port in extra_ports for net in sources]
+    rules = [rule for rule in rules if rule not in _zone_rules_of(target)]
+    old = {name: _zone_of(name) or 'public' for name in interfaces}
+    changes = [_text('interface {name}: zone {old} -> {new}', name=name, old=old[name], new=target) for name in interfaces]
+    changes += [_text('zone {zone}: port {port} opened (eFa-next needs it)', zone=target, port=port) for port in ports]
+    changes += [_text('zone {zone}: port {port} opened', zone=target, port=port) for port in plain]
+    changes += [f'zone {target}: {rule}' for rule in rules]
+    changes.append(_text('Everything else that listens is no longer reachable from outside through this interface.'))
+    changes.append(_text('The change is taken back after 5 minutes unless you confirm it.'))
+    do, undo = [], []
+    for port in ports + plain:
+        do.append([f'--zone={target}', f'--add-port={port}'])
+        undo.append([f'--zone={target}', f'--remove-port={port}'])
+    for rule in rules:
+        do.append([f'--zone={target}', f'--add-rich-rule={rule}'])
+        undo.append([f'--zone={target}', f'--remove-rich-rule={rule}'])
+    for name in interfaces:
+        do.append([f'--zone={target}', f'--change-interface={name}'])
+        undo.append([f'--zone={old[name]}', f'--change-interface={name}'])
+    return {'changes': changes, 'confirm': True, 'apply': lambda: _secfix_firewall(do, undo, ', '.join(changes[:len(interfaces)]))}
+
+
+def _secfix_firewall(do, undo, what):
+    """Firewall steps at run time and permanent, never a reload, with the way back armed first: firewall-revert takes them
+    back after 5 minutes unless firewall-confirm keeps them (the same banner and button as every firewall change)."""
+    state = _firewall_state()
+    if state['pending']:
+        raise EfaError('A firewall change waits for confirmation: confirm it or let it revert first.')
+    state['pending'] = {'previous': {'allowlist': state['allowlist'], 'submission': state['submission']}, 'undo': undo[::-1], 'what': what,
+                        'until': time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(time.time() + 300))}
+    _firewall_schedule_revert()
+    _json_write(FIREWALL_FILE, state)
+    done = []
+    for step in do:
+        for permanent in (['--permanent'], []):
+            answer = _fw(*permanent, *step)
+            if answer.returncode != 0 and 'ALREADY_ENABLED' not in answer.stderr and 'ZONE_ALREADY_SET' not in answer.stderr:
+                firewall_revert(None)
+                raise EfaError(f"firewalld refused {' '.join(step)[:200]}: {answer.stderr.strip()[-200:]}. Everything was taken back.")
+        done.append(' '.join(step))
+    _firewall_log(f'security fix by {_dmarc_who()}: {what}')
+    return done
+
+
+def _zone_openings(zone, spec):
+    """What opens one port to everybody in a zone, as (option of firewall-cmd, value): the port, a service of this port alone, an
+    accept rule without a source. A range or a service with more ports would close others too: refused, with its name."""
+    found, wider = [], []
+    for item in sorted(_zone_ports(zone)):
+        if item == spec:
+            found.append(('port', item))
+        elif _port_in(spec, [item]):
+            wider.append(f'the range {item}')
+    for service in _fw('--permanent', f'--zone={zone}', '--list-services').stdout.split():
+        ports = _fw('--permanent', f'--service={service}', '--get-ports').stdout.split()
+        if ports == [spec]:
+            found.append(('service', service))
+        elif _port_in(spec, ports):
+            wider.append(f"the service {service} ({' '.join(ports)})")
+    for rule in _zone_rules_of(zone):
+        port = RULE_PORT_RE.search(rule) if _rule_for_all(rule) else None
+        if port and f'{port.group(1)}/{port.group(2)}' == spec:
+            found.append(('rich-rule', rule))
+        elif port and _port_in(spec, [f'{port.group(1)}/{port.group(2)}']):
+            wider.append(f'the rule {rule}')
+    if wider:
+        raise EfaError(_text('Zone {zone} opens port {port} with {what}, which opens more ports too: split it in the firewall first.',
+                             zone=zone, port=spec, what=', '.join(wider)[:300]))
+    return found
+
+
+def _port_plan(data, action, values):
+    port, proto = int(data.get('port', 0)), data.get('proto', 'tcp')
+    spec = f'{port}/{proto}'
+    if not 1 <= port <= 65535 or proto not in ('tcp', 'udp'):
+        raise EfaError('This finding names no port.')
+    if action == 'exclude':
+        process = data.get('process') or '*'
+        if not re.fullmatch(r'[A-Za-z0-9_.:+-]{1,40}|\*', process):
+            process = '*'
+        line = f"{spec} {process} {values['comment'] or 'not part of eFa-next'}"
+        return {'changes': [_text('{line}: named as not part of eFa-next; nothing in the firewall changes', line=f'{SECURITY_LOCAL_EXCLUDE}: {line}')],
+                'apply': lambda: _security_exclude_add(line)}
+    active = active_zone_names(_fw('--get-active-zones').stdout)
+    wide = [zone for zone in active if _zone_target(zone) == 'ACCEPT']
+    if wide:
+        raise EfaError(_text('Zone {zone} lets everything in: solve that finding first (move the interface into a zone such as public).',
+                             zone=', '.join(wide)))
+    if action == 'allow' and not values['sources']:
+        raise EfaError(_text('Networks: at least one network that may connect.'))
+    do, undo, changes = [], [], []
+    for zone in active:
+        for option, value in _zone_openings(zone, spec):
+            do.append([f'--zone={zone}', f'--remove-{option}={value}'])
+            undo.append([f'--zone={zone}', f'--add-{option}={value}'])
+            changes.append(_text('zone {zone}: closed for everybody: {what}', zone=zone, what=f'{option} {value}'))
+    if action == 'allow':
+        for zone in active:
+            for net in values['sources']:
+                rule = f'rule family="ipv{ipaddress.ip_network(net).version}" source address="{net}" port port="{port}" protocol="{proto}" accept'
+                if rule not in _zone_rules_of(zone):
+                    do.append([f'--zone={zone}', f'--add-rich-rule={rule}'])
+                    undo.append([f'--zone={zone}', f'--remove-rich-rule={rule}'])
+                    changes.append(_text('zone {zone}: port {port} only from {net}', zone=zone, port=spec, net=net))
+    if not do:
+        return {'changes': [_text('No zone opens port {port} to everybody: the firewall blocks it already. Run the check again.', port=spec)], 'apply': lambda: []}
+    changes.append(_text('The program itself is not stopped or changed (eFa-next only names a foreign service).'))
+    changes.append(_text('The change is taken back after 5 minutes unless you confirm it.'))
+    return {'changes': changes, 'confirm': True, 'apply': lambda: _secfix_firewall(do, undo, f'port {spec}: {action}')}
+
+
+def _security_exclude_add(line):
+    os.makedirs(SECURITY_EXCLUDE_DIR, exist_ok=True)
+    text = open(SECURITY_LOCAL_EXCLUDE).read() if os.path.exists(SECURITY_LOCAL_EXCLUDE) else \
+        '# Services of this site that are not part of eFa-next (written by the solve wizard of the security check).\n'
+    if line.split(None, 2)[:2] not in [existing.split(None, 2)[:2] for existing in text.splitlines()]:
+        text += ('' if not text or text.endswith('\n') else '\n') + line + '\n'
+    _write(SECURITY_LOCAL_EXCLUDE, text)
+    return [f'{SECURITY_LOCAL_EXCLUDE}: {line}']
+
+
+def zone_rule_sources(rules):
+    """The source addresses of rich rules that only drop or reject a source (no port, no service): what a blocklist of
+    eFa-next can take over."""
+    found = []
+    for rule in rules:
+        match = re.fullmatch(r'rule family="ipv[46]" source address="([0-9a-fA-F.:/]+)" (drop|reject( type="[a-z0-9-]+")?)', rule.strip())
+        if match:
+            try:
+                found.append(str(ipaddress.ip_network(match.group(1), strict=False)))
+            except ValueError:
+                continue
+    return sorted(set(found))
+
+
+def _zone_rules_plan(zone, action, remove):
+    rules = _zone_rules_of(zone)
+    if not rules:
+        raise EfaError(_text('Zone {zone} has no rules (any more).', zone=zone))
+    sample = '; '.join(rules[:3])
+    changes, warnings = [], []
+    if action == 'blocklist':
+        sources = zone_rule_sources(rules)
+        allow = _blocklist_allow()
+        kept = [net for net in sources if any(ipaddress.ip_network(net).overlaps(other) for other in allow)]
+        sources = [net for net in sources if net not in kept]
+        if not sources:
+            raise EfaError(_text('No rule of this zone only drops or rejects a source address: nothing to take over.'))
+        changes.append(_text('{count} addresses or networks of {rules} rules into the eFa-next blocklist own (all ports), which works for every interface',
+                             count=len(sources), rules=len(rules)))
+        if kept:
+            warnings.append(_text('{count} left out: relay networks, admins, cluster nodes or own addresses are never blocked ({names})',
+                                  count=len(kept), names=', '.join(kept[:5])))
+        if remove:
+            changes.append(_text('then the {rules} rules removed from zone {zone} (a copy of the zone first)', rules=len(rules), zone=zone))
+        return {'changes': changes + [_text('Rules such as: {sample}', sample=sample)], 'warnings': warnings,
+                'apply': lambda: _zone_rules_to_blocklist(zone, sources, rules if remove else [])}
+    changes.append(_text('{rules} rules removed from zone {zone} (a copy of the zone file first, in {folder})', rules=len(rules), zone=zone,
+                         folder=SECURITY_ZONE_BACKUP))
+    return {'changes': changes + [_text('Rules such as: {sample}', sample=sample)], 'apply': lambda: _zone_rules_remove(zone, rules)}
+
+
+def _zone_rules_to_blocklist(zone, sources, remove_rules):
+    state = _blocklist_state()
+    done = []
+    if 'own' not in state['lists']:
+        blocklist_set(argparse.Namespace(name='own', mode='on', kind='own', ports='all', url='', interval='', accept_terms=''))
+        done.append('blocklist own made (all ports)')
+    for start in range(0, len(sources), 500):
+        blocklist_entry(argparse.Namespace(name='own', action='add', addresses=' '.join(sources[start:start + 500]), hours=''))
+    done.append(f'{len(sources)} entries in blocklist own')
+    if remove_rules:
+        done += _zone_rules_remove(zone, remove_rules)
+    return done
+
+
+def _zone_rules_remove(zone, rules):
+    """Removes rich rules of an unused zone, permanent and at run time, many per call; never a reload. The zone file is
+    copied first."""
+    os.makedirs(SECURITY_ZONE_BACKUP, mode=0o700, exist_ok=True)
+    source = f'{ETC}/firewalld/zones/{zone}.xml'
+    copy = f"{SECURITY_ZONE_BACKUP}/{zone}-{time.strftime('%Y%m%d-%H%M%S')}.xml"
+    if os.path.exists(source):
+        shutil.copy2(source, copy)
+    for permanent in (['--permanent'], []):
+        for start in range(0, len(rules), 200):
+            _fw(*permanent, f'--zone={zone}', *[f'--remove-rich-rule={rule}' for rule in rules[start:start + 200]])
+    _firewall_log(f'security fix by {_dmarc_who()}: {len(rules)} rules removed from the unused zone {zone}, copy {copy}')
+    return [f'{len(rules)} rules removed from zone {zone}', f'copy of the zone: {copy}' if os.path.exists(copy) else 'no zone file to copy']
+
+
+def _secfix_recheck(kind, key):
+    """The check of this kind of finding again, stored with the rest of the last check; the finding now, or None."""
+    part = SECURITY_RECHECK.get(kind)
+    platform_now = _platform()
+    if part == 'firewall':
+        fresh = zone_findings(*_firewall_zones()) + port_findings(_safe(lambda: platform_now.listening(), []), _security_excludes(), None, _safe(_firewall_reachable, None))
+    elif part == 'selinux':
+        fresh = selinux_domain_findings({package: _safe(lambda package=package: platform_now.package_installed(package), True)
+                                         for package in ('selinux-policy-targeted-extra', 'fail2ban-selinux')}, clam_domains(),
+                                        getattr(platform_now, 'SELINUX_DOMAIN_FIX', {}))
+    elif part == 'efa5-key':
+        fresh = [item for item in _security_findings() if item.get('kind') == 'efa5-key'
+                 and _safe(lambda: platform_now.package_installed(_ru_lib().EFA5_KEY_RPM), False)]
+    else:
+        return next((item for item in _security_findings() if item.get('key') == key), None)
+    kinds = {name for name, value in SECURITY_RECHECK.items() if value == part}
+    stored = _json_read(SECURITY_FILE, {})
+    findings = _security_dedupe([item for item in stored.get('findings', []) if item.get('kind') not in kinds] + fresh)
+    stored['findings'] = sorted(findings, key=lambda item: -LEVELS.index(item['level']))
+    stored['level'] = security_apply_ignores(stored['findings'], security_ignores())[2]
+    _json_write(SECURITY_FILE, stored)
+    return next((item for item in findings if item.get('key') == key), None)
+
+
+def _security_dedupe(findings):
+    """One finding per key: a port listens on IPv4 and IPv6, the same finding twice."""
+    seen, found = set(), []
+    for item in findings:
+        if item.get('key') not in seen:
+            seen.add(item.get('key'))
+            found.append(item)
+    return found
+
+
+def _cluster_role():
+    return _safe(lambda: _cluster_parts()[2].get('role') or 'none', 'none')
+
+
+def cluster_security(_args):
+    """The master: the findings of the security self check of every node, the same finding (key) of several nodes as one row."""
+    rows, errors = _cluster_each('security-status', {}, 'findings', timeout=20)
+    groups = {}
+    for row in rows:
+        entry = groups.setdefault(row.get('key') or row['title'], {**{name: row.get(name) for name in ('key', 'kind', 'level', 'title', 'fix', 'data')},
+                                                                  'nodes': [], 'details': {}})
+        entry['nodes'].append(row['node'])
+        entry['details'][row['node']] = row.get('detail', '')
+        if LEVELS.index(row.get('level', 'ok')) > LEVELS.index(entry['level'] or 'ok'):
+            entry['level'] = row['level']
+    found = sorted(groups.values(), key=lambda item: (-LEVELS.index(item['level'] or 'ok'), item['title']))
+    return {'findings': found, 'unreachable': errors, 'job': cluster_secfix_status(None)}
+
+
+def _secfix_cluster_now(what, values, nodes):
+    """An ignore for the nodes too, at once (it only writes a file there): each node answers for itself."""
+    cluster, base, state = _cluster_parts()
+    if state.get('role') != 'master':
+        raise EfaError('Only the master sets this for the nodes.')
+    targets = {name: node for name, node in sorted(cluster.active_nodes(state).items()) if nodes in ('all', name)}
+    if nodes != 'all' and not targets:
+        raise EfaError(f'No active node {nodes}.')
+    found = []
+    for name, node in targets.items():
+        try:
+            answer = cluster.call(base, node['host'], node['port'], '/v1/secfix', cluster.job_envelope('secfix', what=what, values={**values, 'by': _dmarc_who()}), timeout=60)
+            found.append({'host': name, **({'error': answer['error']} if answer.get('error') else {'result': answer})})
+        except (OSError, ValueError) as err:
+            found.append({'host': name, 'error': str(err)[:200]})
+    return found
+
+
+def _secfix_cluster_start(values, nodes):
+    cluster, _base, state = _cluster_parts()
+    if state.get('role') != 'master':
+        raise EfaError('Only the master solves a finding for the nodes.')
+    if nodes != 'all' and nodes not in cluster.active_nodes(state) and nodes != state.get('name'):
+        raise EfaError(f'No active node {nodes}.')
+    if cluster_secfix_status(None)['state'] in ('queued', 'running') or _harden_job_busy():
+        raise EfaError('A job of the cluster runs already: wait for it.')
+    _json_write(CLUSTER_SECFIX_JOB, {'state': 'queued', 'values': values, 'nodes': nodes, 'by': _dmarc_who(), 'hosts': [],
+                                     'started': time.strftime('%Y-%m-%d %H:%M:%S')}, mode=0o600)
+    if not _platform().job_start('efa-cluster-secfix', ['/usr/sbin/efactl', 'cluster-secfix-run']):
+        _json_write(CLUSTER_SECFIX_JOB, {'state': 'failed', 'error': 'could not start', 'hosts': []}, mode=0o600)
+        raise EfaError('Could not start the job of the cluster: see the journal (efa-cluster-secfix).')
+    _audit(f"security fix for the cluster ({nodes}) started by {_dmarc_who()}: {values['action']} {values['key']}")
+    return {'cluster': 'started', 'nodes': nodes, 'progress': 'efactl cluster-secfix-status'}
+
+
+def cluster_secfix_run(_args, call=None):
+    """The background job: the master first (if it has the finding), then node by node. Each node solves it itself with its own
+    way back; the master confirms a firewall change of a node only after it reached the node again over the cluster channel.
+    A node that fails stops nothing else."""
+    cluster, base, state = _cluster_parts()
+    job = _json_read(CLUSTER_SECFIX_JOB, {})
+    values, nodes, who = job.get('values') or {}, job.get('nodes', 'all'), job.get('by', 'master')
+    job.update(state='running', hosts=[])
+    _json_write(CLUSTER_SECFIX_JOB, job, mode=0o600)
+    if nodes in ('all', state.get('name')):
+        try:
+            # A firewall change of the master waits for the admin's confirmation in its web interface, like any other.
+            result = security_fix_local(values, False, f'{who} (cluster)')
+            job['hosts'].append({'host': state['name'], 'result': result})
+        except Exception as err:  # noqa: BLE001 - a fault here (dnf, systemd) must not keep the nodes from their turn
+            job['hosts'].append({'host': state['name'], 'error': str(err)[:300] or type(err).__name__})
+        _json_write(CLUSTER_SECFIX_JOB, job, mode=0o600)
+    call = call or (lambda node, body, timeout=600: cluster.call(base, node['host'], node['port'], '/v1/secfix', body, timeout=timeout))
+    for name, node in sorted(cluster.active_nodes(state).items()):
+        if nodes not in ('all', name):
+            continue
+        try:
+            answer = call(node, cluster.job_envelope('secfix', what='fix', values={**values, 'by': who}))
+            row = {'host': name, **({'error': answer['error']} if answer.get('error') else {'result': answer})}
+            if not answer.get('error') and answer.get('confirm_until'):
+                # A new call over the cluster channel: it still works after the change, so the change stays.
+                confirmed = call(node, cluster.job_envelope('secfix', what='confirm', values={}), timeout=60)
+                row['confirmed'] = not confirmed.get('error')
+                if confirmed.get('error'):
+                    row['error'] = f"not confirmed, the node takes it back by itself: {confirmed['error']}"[:300]
+        except (OSError, ValueError) as err:
+            row = {'host': name, 'error': str(err)[:300]}
+        job['hosts'].append(row)
+        _json_write(CLUSTER_SECFIX_JOB, job, mode=0o600)
+    job['state'] = 'done'
+    _json_write(CLUSTER_SECFIX_JOB, job, mode=0o600)
+    _audit(f"security fix for the cluster done: {values.get('action')} {values.get('key')}, "
+           f"{sum(1 for row in job['hosts'] if not row.get('error'))} of {len(job['hosts'])} hosts")
+    return job
+
+
+def cluster_secfix_status(_args):
+    """The last job for the nodes; one whose unit is gone (a reboot, a crash) has failed and blocks no new one."""
+    job = {'state': 'idle', 'hosts': [], **_json_read(CLUSTER_SECFIX_JOB, {})}
+    if job['state'] in ('queued', 'running') and not _platform().service_is_active('efa-cluster-secfix'):
+        # The job may have ended between the two looks.
+        job = {**job, **_json_read(CLUSTER_SECFIX_JOB, {})}
+        if job['state'] in ('queued', 'running'):
+            job.update(state='failed', error='The job ended before it was done: see the journal (efa-cluster-secfix).')
+    return job
+
+
+def cluster_secfix_apply(_args):
+    """A node: a fix, an ignore or the confirmation of its master, from the cluster service (root, the job on stdin). Every
+    value is checked here as for the web interface; a node without the finding says so and changes nothing."""
+    if os.environ.get('SUDO_USER'):
+        raise EfaError('Only the cluster service applies a job of the master.')
+    body = json.loads(sys.stdin.read(64 * 1024) or '{}')
+    what, raw = body.get('what'), body.get('values') or {}
+    if not isinstance(raw, dict):
+        raise EfaError('No values.')
+    # The admin who asked on the master, for the audit log here.
+    who = (re.sub(r'[^A-Za-z0-9 ._@()-]', '', str(raw.get('by', '')))[:80].strip() + ', master of the cluster').lstrip(', ')
+    if what == 'confirm':
+        # Only a change of this wizard: one of an admin of this node waits for that admin.
+        return firewall_confirm(None) if (_firewall_state()['pending'] or {}).get('undo') else {'confirmed': False, 'note': 'nothing waited'}
+    if what == 'ignore':
+        values = {'key': str(raw.get('key', '')), 'mode': str(raw.get('mode', '')), 'days': str(raw.get('days', '')),
+                  'reason': ' '.join(str(raw.get('reason', '')).split())}
+        if not re.fullmatch(r'[0-9a-f]{16}', values['key']) or values['mode'] not in ('temp', 'permanent', 'remove'):
+            raise EfaError('Not an ignore.')
+        return security_ignore_local(values, who, missing_ok=True)
+    if what == 'fix':
+        values = _secfix_values(argparse.Namespace(**{name: ' '.join(raw.get(name)) if isinstance(raw.get(name), list) else str(raw.get(name, ''))
+                                                      for name in ('key', 'action', 'zone', 'interface', 'comment', 'remove', 'ports', 'sources')}))
+        if not any(item.get('key') == values['key'] for item in _security_findings()):
+            return {'skipped': _text('no such finding here')}
+        return security_fix_local(values, False, who)
+    raise EfaError('Not a job of the security check.')
 
 
 # Hardening report (Q5): the state of this host against the CIS benchmark for AlmaLinux 9 (system part) and BSI TR-03108
@@ -11005,6 +11724,9 @@ def ssh_profile_text(offered):
     lines = ['# Written by efactl ssh-profile-set (BSI TR-02102-4). efactl ssh-profile-set --mode system removes it.']
     for key, name in SSH_NAMES.items():
         wanted = list(dict.fromkeys(item for pattern in SSH_BSI[key] for item in offered.get(key) or [] if fnmatch.fnmatch(item, pattern)))
+        # 6.0.0.9: sntrup761x25519 only where this sshd has no ML-KEM hybrid ("only_without" in standards.json).
+        fallback = {name: entry['only_without'] for name, entry in standards_equivalents(standards_data()).items() if entry.get('only_without')}
+        wanted = [item for item in wanted if fallback.get(item) not in wanted]
         if not wanted:
             raise EfaError(f'This sshd offers none of the {name} BSI TR-02102-4 allows; the SSH profile stays as it is.')
         lines.append(f"{name} {','.join(wanted)}")
@@ -11165,9 +11887,38 @@ def kernel_hardening_set(args):
     return {'kernel_hardening': on, 'note': '' if on else 'The system defaults apply from the next boot.'}
 
 
+PQC_OPENSSL_CONF = '/usr/share/eFa/openssl-pqc.cnf'
+PQC_UNITS = {'cluster': ('efa-cluster', ETC + '/eFa/cluster/node.crt'), 'dkim-api': ('efa-dkim-api', ETC + '/eFa/dkim-api/server.crt')}
+
+
+def pqc_services(f):
+    """{service: (passed or None for not applicable, detail)}: the hybrid key exchange each service is set to offer. None where
+    the platform cannot (no ML-KEM in OpenSSL or sshd, Postfix before 3.10) or the service is not set up."""
+    version = f.get('openssl', 'OpenSSL')
+    if not f.get('pqc'):
+        missing = (None, f'not available on this platform ({version})')
+        return {'web': missing, 'mail': missing, 'ssh': missing, 'cluster': missing, 'dkim-api': missing}
+    groups = f.get('pqc_groups') or {}
+    found = {'web': ('X25519MLKEM768' in groups.get('web', ''), f"groups {groups.get('web') or 'unknown'}")}
+    postfix = f.get('postfix_version', '')
+    found['mail'] = ((True, f"groups {groups['mail']}") if 'X25519MLKEM768' in groups.get('mail', '') else
+                     (None, f'not possible with Postfix {postfix or "?"} of the operating system: it does not take the group (from Postfix 3.10); classic groups'))
+    offered = [item for item in f['sshd'].get('kexalgorithms', '').split(',') if item]
+    hybrid = [item for item in offered if item.startswith(('mlkem', 'sntrup'))]
+    known = [item for item in f.get('ssh_kex_known') or [] if item.startswith(('mlkem', 'sntrup'))]
+    found['ssh'] = ((True, ', '.join(hybrid)) if hybrid else (False, f"this sshd knows {', '.join(known)}, but does not offer it") if known
+                    else (None, 'this sshd has no post-quantum key exchange'))
+    for name, (unit, _cert) in PQC_UNITS.items():
+        set_up, configured = (f.get('pqc_units') or {}).get(name, (False, False))
+        found[name] = (None, 'not set up on this host') if not set_up else (True, f'OPENSSL_CONF {PQC_OPENSSL_CONF}') if configured else (
+            False, f'the unit {unit} does not set OPENSSL_CONF={PQC_OPENSSL_CONF}')
+    return found
+
+
 def hardening_checks(f):
     """The checks from the gathered facts: (reference, title, passed or None for not applicable, detail, fix)."""
     ssh = f['sshd']
+    pq = pqc_services(f)
     checks = [
         ('CIS AlmaLinux 9: mandatory access control', 'SELinux enforces', f['selinux'] == 'Enforcing', f['selinux'], 'setenforce 1, SELINUX=enforcing'),
         ('CIS AlmaLinux 9: host firewall', 'The firewall runs', f['firewall'], '', 'Security: Firewall guard.'),
@@ -11239,9 +11990,13 @@ def hardening_checks(f):
         ('CIS AlmaLinux 9: network configuration', 'No interface with a profile the network service made by itself (DHCP from any network)',
          None if f.get('auto_profiles') is None else not f['auto_profiles'], ', '.join(f.get('auto_profiles') or []),
          'Give the interface a role (Network, More interfaces) or remove the profile: nmcli connection delete "<name>"'),
-        ('BSI TR-02102-2: post-quantum', 'Hybrid key exchange X25519MLKEM768 offered', True if f.get('pqc') else None,
-         f"available ({f.get('openssl', '')})" if f.get('pqc') else f"not available on this platform ({f.get('openssl', 'OpenSSL')}), planned for EL10/FreeBSD",
-         ''),
+        # 6.0.0.9 (P3): post-quantum per service, from what each one is set to offer ("store now, decrypt later").
+        ('Post-quantum: web', 'Web interface (443): hybrid key exchange X25519MLKEM768 offered', *pq['web'], 'efactl tls-profile-set (writes the groups again)'),
+        ('Post-quantum: mail', 'Mail (25, 587/465, outgoing): hybrid key exchange X25519MLKEM768 offered', *pq['mail'], ''),
+        ('Post-quantum: SSH', 'SSH: post-quantum hybrid key exchange offered', *pq['ssh'], 'efactl ssh-profile-set --mode bsi'),
+        ('Post-quantum: cluster', 'Cluster (8460): hybrid key exchange X25519MLKEM768 offered', *pq['cluster'], 'Update eFa-next (unit efa-cluster).'),
+        ('Post-quantum: provisioning API', 'Provisioning API (8463): hybrid key exchange X25519MLKEM768 offered', *pq['dkim-api'],
+         'Update eFa-next (unit efa-dkim-api).'),
         ('BSI TR-03108: authentication', 'Port 587 does not take system accounts', not f['pam_587'], '', 'efactl submission-pam-set --mode off'),
         ('BSI TR-03108: DNSSEC', 'The own resolver validates DNSSEC', f['dnssec'], '', 'Unbound with a trust anchor (eFa-next default).'),
         ('BSI TR-03108: DANE', 'Outgoing mail uses DANE', f['dane'], '', 'efactl dane-set --mode on'),
@@ -11335,6 +12090,11 @@ def _hardening_facts():
             'cert_keys': {name: cert_key(path) if path and os.path.exists(path) else None for name, path in _certificates_in_use().items()},
             'dkim_rsa_bits': rsa_dkim,
             'ssh_rsa_bits': int(host_rsa[0]) if host_rsa and host_rsa[0].isdigit() else None, 'pqc': pqc, 'openssl': openssl_version, 'auto_profiles': auto,
+            'pqc_groups': {'web': (re.findall(r'^\s*ssl_ecdh_curve\s+([^;]+);', (_read_text(NGINX_HARDENING) or '') + nginx, re.M) or [''])[0], 'mail': _postconf('tls_eecdh_auto_curves')},
+            'postfix_version': _postconf('mail_version'),
+            'ssh_kex_known': subprocess.run(['ssh', '-Q', 'kex'], capture_output=True, text=True).stdout.split(),
+            'pqc_units': {name: (os.path.exists(cert), PQC_OPENSSL_CONF in _safe(lambda unit=unit: _platform().service_environment(unit + '.service'), ''))
+                          for name, (unit, cert) in PQC_UNITS.items()},
             'nginx_tls12': not any('nginx' in item['title'] for item in tls_findings('>=TLSv1.2', nginx, ''))}
 
 
@@ -11643,6 +12403,10 @@ def security_status(_args):
     """The last result of the security self check."""
     status = {**_json_read(SECURITY_FILE, {'checked': None, 'level': 'not checked yet', 'findings': []}),
               'daily': _json_read(SECURITY_SETTINGS, {}).get('daily', False)}
+    if status['checked']:
+        status['findings'], status['ignored'], status['level'] = security_apply_ignores(status.get('findings', []), security_ignores())
+    status['fixable'] = {kind: list(actions) for kind, actions in SECURITY_FIX_ACTIONS.items()}
+    status['cluster_role'] = _cluster_role()
     bg = _safe(lambda: breakglass_status(None), {})
     if bg.get('user'):
         # A documented exception to MFA, not a finding: one-time codes only, every use raises the alarm.
@@ -11731,7 +12495,7 @@ def oval_findings(definitions, package_tests, installed, older, exposed=()):
         found.append(finding('problem' if serious and name in exposed else 'warning',
                              f'OVAL: {name} has known vulnerabilities' + (' (listens on the network)' if name in exposed else ''),
                              f"{', '.join(sorted(item for item in entry['severity'] if item))}: {', '.join(cves[:8])}" + (' ...' if len(cves) > 8 else ''),
-                             'Maintenance & update: Update system.'))
+                             'Maintenance & update: Update system.', kind='update', subject=f"oval|{name}|{','.join(cves)}"))
     return found
 
 
@@ -13782,7 +14546,7 @@ def _harvest_settings():
 
 def harvest_ignore(settings_now):
     """The addresses Fail2Ban never bans for this: localhost, relay networks, the firewall allowlist, cluster nodes, own list."""
-    found = ['127.0.0.1/8', '::1']
+    found = ['127.0.0.0/8', '::1']  # the network form: Postfix skips 127.0.0.1/8 in the postscreen map with a warning
     found += _json_read(OUTBOUND_FILE, {}).get('networks', [])
     found += _json_read(ETC + '/eFa/firewall.json', {}).get('allowlist', [])
     if os.path.exists(os.path.join(ETC, 'eFa', 'cluster')):
@@ -16373,11 +17137,21 @@ def firewall_revert(_args):
     state = _firewall_state()
     if not state['pending']:
         return {'reverted': False}
+    # Taken back before its time (a failed step, by hand): the timer goes too, or the next change could not arm its own.
+    _safe(lambda: _platform().unschedule(FIREWALL_REVERT_UNIT), None)
+    # The steps of a solve wizard of the security check (security-fix), backwards: run time and permanent, never a reload.
+    for step in state['pending'].get('undo', []):
+        for permanent in (['--permanent'], []):
+            _safe(lambda step=step, permanent=permanent: _fw(*permanent, *step), None)
+    undone = bool(state['pending'].get('undo'))
     state.update(state['pending']['previous'])
     state['pending'] = None
     _firewall_load(state)
     _json_write(FIREWALL_FILE, state)
     _firewall_log('not confirmed, reverted')
+    if undone:
+        # The wizard had found it solved: the last check must not say so any longer.
+        _safe(lambda: _secfix_recheck('port-open', ''), None)
     _admin_notify('eFa-next: firewall change reverted', 'A firewall change was not confirmed within 5 minutes and was taken back.')
     return {'reverted': True}
 
@@ -17655,6 +18429,8 @@ SUPER_COMMANDS |= {'cluster-init', 'cluster-token', 'cluster-join', 'cluster-mod
 SUPER_COMMANDS |= {'cluster-join-check', 'cluster-join-preview', 'cluster-join-status', 'cluster-activate', 'cluster-activate-run', 'cluster-user-exists'}
 SUPER_COMMANDS |= {'breakglass-status', 'breakglass-issue', 'breakglass-remove', 'breakglass-alarm', 'breakglass-heal'}
 SUPER_COMMANDS |= {'cluster-harden', 'cluster-harden-run', 'cluster-harden-status', 'cluster-harden-apply'}
+# Firewall, packages and labels of the system: like firewall-set a system setting.
+SUPER_COMMANDS |= {'security-fix', 'cluster-secfix-run', 'cluster-secfix-apply'}
 
 
 def _ru_lib():
@@ -21617,11 +22393,23 @@ def spool_status(_args):
 
 def spool_set(args):
     """How long mail may wait in the queue (default 5 days), bounces too, and with how many connections a server starts again."""
+    outage = continuity_state()
     for key, pattern in (('maximal_queue_lifetime', r'\d{1,3}[hd]'), ('bounce_queue_lifetime', r'\d{1,3}[hd]'), ('initial_destination_concurrency', r'[1-9]|1\d|20')):
         value = (getattr(args, key, '') or '').strip()
         if value:
             if not re.fullmatch(pattern, value):
                 raise EfaError(f'{key}: ' + ('like 5d or 12h.' if 'lifetime' in key else '1 to 20.'))
+            if key == 'maximal_queue_lifetime' and outage['mode'] != 'off':
+                # 6.0.0.9: in the outage mode mail waits 30 days; the new lifetime counts once the mode is over (the form sent
+                # back as it is shows the 30 days of the mode: those are not the lifetime of before).
+                if value != CONTINUITY_LIFETIME:
+                    with _continuity_locked():
+                        outage = continuity_state()
+                        outage['old_lifetime'] = value
+                        _continuity_write(outage)
+                    if (postfix_hours(value) or 0) > CONTINUITY_HOURS:
+                        _postconf_set(key, value)
+                continue
             _postconf_set(key, value)
     subprocess.run(['postfix', 'reload'], check=False, capture_output=True)
     return spool_status(None)
@@ -21636,6 +22424,7 @@ def _queue_job(lines):
         _admin_notify(f'eFa-next: {host} {"is back" if wanted == "up" else "is down"}', text)
         _event('destination_up' if wanted == 'up' else 'destination_down', 'notice' if wanted == 'up' else 'warning', host=host)
     _json_write(DEST_FILE, state)
+    _safe(lambda: continuity_volume_store(lines, now), None)
     settings_now = {**QUEUE_DEFAULTS, **_json_read(QUEUE_FILE, {})}
     alarm = queue_alarm(_queue_rows(), settings_now, now, settings_now.get('last_alarm', 0))
     if alarm:
@@ -21643,6 +22432,416 @@ def _queue_job(lines):
         _event('queue_alarm', 'warning', text=alarm)
         settings_now['last_alarm'] = now
         _json_write(QUEUE_FILE, settings_now)
+
+
+# 6.0.0.9: mail continuity, the outage mode (Hans 2026-11-23, A1 to A8). While the mail servers behind this one are down, mail
+# waits 30 days in the queue instead of the lifetime set (maximal_queue_lifetime), and Postfix refuses new mail for a while
+# (452 4.3.1, the sender keeps it and tries again) before the disk of the queue is full (queue_minfree). efa-continuity-watch.timer
+# greets each receiving server of the transport map over SMTP every minute; after 30 minutes down the mode goes on by itself
+# (when the admin has that on), and a server that answers again gets its waiting mail at once (postqueue -s per domain; Postfix
+# starts with initial_destination_concurrency connections). Off goes back only once no mail waits longer than the lifetime of
+# before: Postfix compares the age of a mail with the value of now at each try, so an early switch back would bounce old mail.
+# Alarms go to the admin address and to an address and a webhook outside, never only through the server that is down. The
+# recipient check stays on (no backscatter), no delay notice goes to senders. A cluster: each node has its own queue (never one
+# on shared storage); the free space of all is the buffer, and a node short of space refuses new mail, so senders take the
+# next MX.
+CONTINUITY_FILE = ETC + '/eFa/continuity.json'
+# What the jobs write each minute or hour (the servers up or down, the mail of the last hours, when an alarm went) is state, not
+# settings: in /var/lib, so the configuration and its history change only with the mode and the settings.
+CONTINUITY_RUN = '/var/lib/eFa/continuity-run.json'
+CONTINUITY_RUN_KEYS = ('hosts', 'volume', 'alarms', 'webhook_error')
+# Review 6.0.0.9: the watch, the settings, the hourly sample and spool-set read and write the two files under this lock.
+CONTINUITY_LOCK = '/var/lib/eFa/continuity.lock'
+CONTINUITY_TIMER = 'efa-continuity-watch.timer'
+CONTINUITY_LIFETIME, CONTINUITY_HOURS = '30d', 30 * 24
+CONTINUITY_AUTO_MINUTES = 30
+CONTINUITY_SPOOL = '/var/spool/postfix'
+CONTINUITY_RESERVE_MIN = 1 << 30
+CONTINUITY_ALARM_SECONDS = 6 * 3600
+CONTINUITY_PROBE_SECONDS = 10
+CONTINUITY_ASKING = []
+CONTINUITY_ESTIMATE = 'An estimate from the mail of the last day, no promise: an outage with more mail fills the disk sooner.'
+
+
+@contextlib.contextmanager
+def _continuity_locked():
+    os.makedirs(os.path.dirname(CONTINUITY_LOCK), exist_ok=True)
+    with open(CONTINUITY_LOCK, 'a') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        yield
+
+
+def continuity_state():
+    settings = {key: value for key, value in _json_read(CONTINUITY_FILE, {}).items() if key not in CONTINUITY_RUN_KEYS}
+    run = {key: value for key, value in _json_read(CONTINUITY_RUN, {}).items() if key in CONTINUITY_RUN_KEYS}
+    return {'mode': 'off', 'auto': False, 'by': '', 'since': 0, 'old_lifetime': '', 'old_minfree': '', 'alarm_email': '', 'webhook': '',
+            'hosts': {}, 'volume': [], 'alarms': {}, **settings, **run}
+
+
+def _continuity_write(state):
+    """The settings to /etc (only when they changed; the webhook address holds a token: root only), the state to /var/lib."""
+    settings = {key: value for key, value in state.items() if key not in CONTINUITY_RUN_KEYS}
+    if not os.path.exists(CONTINUITY_FILE) or settings != {key: value for key, value in _json_read(CONTINUITY_FILE, {}).items()
+                                                           if key not in CONTINUITY_RUN_KEYS}:
+        _json_write(CONTINUITY_FILE, settings, mode=0o600)
+    _json_write(CONTINUITY_RUN, {key: state[key] for key in CONTINUITY_RUN_KEYS if key in state}, mode=0o600)
+
+
+def postfix_hours(value):
+    """A time of Postfix (5d, 12h, 30m, 2w, a bare number counts in days) in hours; None when it is no such time."""
+    match = re.fullmatch(r'\s*(\d{1,6})\s*([smhdw]?)\s*', value or '')
+    if not match:
+        return None
+    return int(match.group(1)) * {'s': 1 / 3600, 'm': 1 / 60, 'h': 1, 'd': 24, 'w': 168, '': 24}[match.group(2)]
+
+
+def continuity_space(usage=None, size_limit=None):
+    """The space of the queue: free, the point where Postfix refuses new mail in the outage mode (twice the reserve) and the level:
+    ok (three times the reserve or more), low (warned) or full (new mail refused for a while). The reserve: 5 % of the disk, at
+    least 1 GB and twice the largest mail."""
+    usage = usage or shutil.disk_usage(CONTINUITY_SPOOL)
+    limit = size_limit if size_limit is not None else int(_safe(lambda: _postconf('message_size_limit'), '0') or 0)
+    reserve = max(CONTINUITY_RESERVE_MIN, usage.total // 20, 2 * limit)
+    level = 'ok' if usage.free >= 3 * reserve else ('low' if usage.free >= 2 * reserve else 'full')
+    return {'free': usage.free, 'total': usage.total, 'reserve': reserve, 'refuse_below': 2 * reserve, 'level': level}
+
+
+def continuity_per_day(volume, now):
+    """Bytes of mail a day, from the hourly samples [time, bytes] of the last 24 hours; 0 without any."""
+    recent = [item for item in volume if now - item[0] <= 86400]
+    if not recent:
+        return 0
+    hours = max(1.0, (now - min(item[0] for item in recent)) / 3600 + 1)
+    return int(sum(item[1] for item in recent) * 24 / min(24.0, hours))
+
+
+def continuity_days_left(free, refuse_below, per_day):
+    """Days until new mail is refused, at that much mail a day: an estimate, no promise. None without a day of mail to go by."""
+    if per_day <= 0:
+        return None
+    # More than a year says nothing more (a host with hardly any mail yet).
+    return min(366.0, max(0.0, round((free - refuse_below) / per_day, 1)))
+
+
+def continuity_volume_store(lines, now):
+    """Hourly (mail report): the bytes of the mail that arrived in this hour (qmgr from= size=), the last 24 hours kept."""
+    total = 0
+    for line in lines:
+        found = REPORT_LINE.match(line)
+        if found and found.group(4) == 'qmgr':
+            first = REPORT_FROM.match(found.group(5))
+            if first:
+                total += int(first.group(3))
+    with _continuity_locked():
+        run = {key: value for key, value in _json_read(CONTINUITY_RUN, {}).items() if key in CONTINUITY_RUN_KEYS}
+        run['volume'] = [item for item in run.get('volume', []) if now - item[0] <= 86400][-23:] + [[int(now), total]]
+        _json_write(CONTINUITY_RUN, run, mode=0o600)
+
+
+def continuity_targets():
+    """{host[:port]: [domains]}: the receiving servers of the transport map and the domains that go to each."""
+    found = {}
+    for domain, target in sorted(_read_transports().items()):
+        found.setdefault(target.lower(), []).append(domain)
+    return found
+
+
+def smtp_greets(target, timeout=CONTINUITY_PROBE_SECONDS):
+    """True when the server answers with the 220 greeting of SMTP (then QUIT): it takes mail."""
+    host, _sep, port = target.rpartition(':') if re.search(r':\d+$', target) else (target, '', '25')
+    try:
+        with socket.create_connection((host.strip('[]'), int(port)), timeout=timeout) as sock:
+            sock.settimeout(timeout)
+            greeting = sock.recv(512)
+            _safe(lambda: sock.sendall(b'QUIT\r\n'), None)
+            return greeting.startswith(b'220')
+    except (OSError, ValueError):
+        return False
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *_args, **_kwargs):
+        return None  # the address the admin set, nowhere else
+
+
+def webhook_address_problem(host, resolve=None):
+    """'' or why the webhook may not go to this host: an address of this host itself (loopback), link-local (cloud metadata),
+    unspecified or multicast. A private network stays allowed (a gateway of your own)."""
+    try:
+        addresses = {item[4][0] for item in (resolve or socket.getaddrinfo)(host, 443, proto=socket.IPPROTO_TCP)}
+    except (OSError, UnicodeError):
+        return f'{host} cannot be resolved'
+    for address in sorted(addresses):
+        ip = ipaddress.ip_address(address.split('%')[0])
+        if ip.is_loopback or ip.is_link_local or ip.is_unspecified or ip.is_multicast:
+            return f'{host} points to {ip}, an address of this host, link-local or not usable'
+    return ''
+
+
+def continuity_webhook(url, subject, text, opener=None):
+    """POST of JSON {title, text, host} to the https address (a chat, a push service, an SMS gateway); certificate checked, no
+    redirect followed, 10 seconds, never to this host or a link-local address."""
+    problem = webhook_address_problem(urllib.parse.urlsplit(url).hostname or '') if opener is None else ''
+    if problem:
+        raise ValueError(problem)
+    body = json.dumps({'title': subject, 'text': text, 'host': own_hostname()}).encode()
+    request = urllib.request.Request(url, data=body, method='POST', headers={'Content-Type': 'application/json', 'User-Agent': 'eFa-next'})
+    with (opener or urllib.request.build_opener(_NoRedirect)).open(request, timeout=10) as answer:
+        return answer.status
+
+
+def _continuity_alarm(state, subject, text, now, key=''):
+    """To the admin address, the address outside and the webhook; a key (a warning that repeats) at most every 6 hours."""
+    if key and key in state['alarms'] and now - state['alarms'][key] < CONTINUITY_ALARM_SECONDS:
+        return
+    if key:
+        state['alarms'][key] = now
+    _safe(lambda: _admin_notify(subject, text), None)
+    if state['alarm_email']:
+        _safe(lambda: _send_text(state['alarm_email'], subject, text), None)
+    if state['webhook']:
+        try:
+            continuity_webhook(state['webhook'], subject, text)
+            state['webhook_error'] = ''
+        except Exception as err:  # noqa: BLE001 - any failure of the webhook: kept for the status, the other ways went
+            state['webhook_error'] = f"{time.strftime('%Y-%m-%d %H:%M', time.localtime(now))}: {str(err)[:200]}"
+    _event('continuity', 'warning', text=subject)
+
+
+def _continuity_enter(state, by, now, space=None):
+    """The outage mode on: 30 days in the queue, new mail refused before the disk is full. '' or why not (too little space; a node
+    of a cluster goes on all the same and refuses new mail while it is short, so its queue stays and senders take the next MX)."""
+    info = space or continuity_space()
+    if info['level'] != 'ok' and cluster_role() == 'none':
+        return (f"too little free space for the outage mode: {info['free'] // 1048576} MB free in {CONTINUITY_SPOOL}, "
+                f"{3 * info['reserve'] // 1048576} MB needed")
+    if state['mode'] == 'off':
+        state['old_lifetime'], state['old_minfree'] = _postconf('maximal_queue_lifetime'), _postconf('queue_minfree')
+    # Review 6.0.0.9: the values of before are saved first; a stop in between can never make 30 days "the lifetime of before".
+    state.update(mode='on', by=by, since=int(now))
+    _continuity_write(state)
+    if (postfix_hours(state['old_lifetime']) or 0) < CONTINUITY_HOURS:
+        _postconf_set('maximal_queue_lifetime', CONTINUITY_LIFETIME)
+    if int(state['old_minfree'] or 0) < info['refuse_below']:
+        _postconf_set('queue_minfree', str(info['refuse_below']))
+    _audit(f'outage mode on ({by}): mail waits {CONTINUITY_LIFETIME}, new mail refused below {info["refuse_below"] // 1048576} MB free, by {_dmarc_who()}')
+    _continuity_alarm(state, f'eFa-next {own_hostname()}: outage mode on',
+                      f'The outage mode is on ({by}): mail for the servers that are down waits up to 30 days in the queue of {own_hostname()}. '
+                      f"Free: {info['free'] // 1048576} MB; below {info['refuse_below'] // 1048576} MB new mail is refused for a while (4xx).", now)
+    return ''
+
+
+def continuity_may_return(rows, old_hours, margin=1):
+    """True when no mail of the queue (waiting, active or incoming) is older than the lifetime of before less an hour: then the
+    lifetime can go back without bouncing any of it. Held mail (quarantine) gets a new arrival time when it is released."""
+    return all(row['age_hours'] < old_hours - margin for row in rows if row['queue'] in ('deferred', 'active', 'incoming'))
+
+
+def _continuity_finish(state, now):
+    _postconf_set('maximal_queue_lifetime', state['old_lifetime'] or SPOOL_DEFAULTS['maximal_queue_lifetime'])
+    _postconf_set('queue_minfree', state['old_minfree'] or '0')
+    _audit(f"outage mode off: the queue lifetime is {state['old_lifetime'] or SPOOL_DEFAULTS['maximal_queue_lifetime']} again")
+    _continuity_alarm(state, f'eFa-next {own_hostname()}: outage mode off', 'The outage mode is off: no mail waits longer than the lifetime of before, '
+                      f"which is back ({state['old_lifetime'] or SPOOL_DEFAULTS['maximal_queue_lifetime']}).", now)
+    state.update(mode='off', by='', since=int(now), old_lifetime='', old_minfree='')
+
+
+def _continuity_leave(state, now, why):
+    """On to the way back: the lifetime of 30 days stays until no mail is older than the one of before; all waiting mail is tried."""
+    state.update(mode='returning', since=int(now), left_at=int(now))
+    _safe(lambda: subprocess.run(['postqueue', '-f'], capture_output=True, timeout=60), None)
+    _audit(f'outage mode ends ({why}): the lifetime goes back once no mail is older than {state["old_lifetime"] or "the one of before"}')
+    _continuity_alarm(state, f'eFa-next {own_hostname()}: outage mode ends', f'{why}. The waiting mail is delivered now; the queue lifetime goes back '
+                      f'to {state["old_lifetime"] or "the one of before"} once no mail is older than that.', now)
+
+
+def _continuity_flush(domains):
+    """The waiting mail of these domains at once; postqueue -f when a domain is not in fast_flush_domains."""
+    for domain in domains:
+        if _safe(lambda domain=domain: subprocess.run(['postqueue', '-s', domain], capture_output=True, timeout=60).returncode, 1) != 0:
+            _safe(lambda: subprocess.run(['postqueue', '-f'], capture_output=True, timeout=60), None)
+            return
+
+
+def continuity_watch_run(_args, probe=None, now=None, space=None, rows=None):
+    """Every minute (efa-continuity-watch.timer): each receiving server greeted; the outage mode on after 30 minutes down (when
+    automatic is on), the waiting mail of a server that is back tried at once, the way back once it is safe."""
+    state, now = continuity_state(), now or time.time()
+    if state['mode'] == 'off' and not state['auto']:
+        # Nothing to watch (a timer left on): it stops itself.
+        _safe(lambda: _platform().service_disable(CONTINUITY_TIMER, stop=True), None)
+        return {'mode': 'off', 'auto': False}
+    targets = continuity_targets()
+    # The probes (up to 10 seconds each) outside the lock; a change of the settings meanwhile is read again below.
+    answers = {target: (probe or smtp_greets)(target) for target in targets}
+    with _continuity_locked():
+        return _continuity_round(continuity_state(), targets, answers, now, space, rows)
+
+
+def _continuity_round(state, targets, answers, now, space, rows):
+    hosts = state['hosts']
+    for target in [target for target in hosts if target not in targets]:
+        hosts.pop(target)
+    for target, domains in targets.items():
+        up = answers[target]
+        item = hosts.setdefault(target, {'state': 'up', 'since': int(now)})
+        if (item['state'] == 'up') != up:
+            item.update(state='up' if up else 'down', since=int(now))
+            if up and state['mode'] != 'off':
+                _continuity_flush(domains)
+    down = sorted(target for target, item in hosts.items() if item['state'] == 'down')
+    # On the way back a server down for 30 minutes since the mode went off turns it on again (the lifetime of before is kept).
+    if state['mode'] != 'on' and state['auto'] and any(now - max(hosts[target]['since'], state.get('left_at', 0)) >= CONTINUITY_AUTO_MINUTES * 60
+                                                       for target in down):
+        problem = _continuity_enter(state, 'automatic', now, space)
+        if problem:
+            _continuity_alarm(state, f'eFa-next {own_hostname()}: outage mode NOT on', f'{", ".join(down)} down for {CONTINUITY_AUTO_MINUTES} minutes, '
+                              f'but the outage mode did not go on: {problem}. Mail waits only {_postconf("maximal_queue_lifetime")}.', now, 'enter')
+    elif state['mode'] == 'on' and state['by'] == 'automatic' and not down:
+        _continuity_leave(state, now, 'Every receiving server answers again')
+    if state['mode'] != 'off':
+        info = space or continuity_space()
+        if info['level'] != 'ok':
+            _continuity_alarm(state, f'eFa-next {own_hostname()}: little space for the queue',
+                              f"{info['free'] // 1048576} MB free in {CONTINUITY_SPOOL}: " + ('new mail is refused for a while (4xx) until there is more.'
+                              if info['level'] == 'full' else f"below {info['refuse_below'] // 1048576} MB new mail is refused for a while (4xx)."),
+                              now, 'space-' + info['level'])
+    if state['mode'] == 'returning' and continuity_may_return(rows if rows is not None else _queue_rows(),
+                                                             postfix_hours(state['old_lifetime']) or postfix_hours(SPOOL_DEFAULTS['maximal_queue_lifetime'])):
+        _continuity_finish(state, now)
+    if state['mode'] == 'off' and not state['auto']:
+        _safe(lambda: _platform().service_disable(CONTINUITY_TIMER, stop=True), None)
+    _continuity_write(state)
+    return {key: state[key] for key in ('mode', 'auto', 'by', 'since')} | {'down': down}
+
+
+def continuity_banner(_args):
+    """6.0.0.9: whether the outage mode is on, for the banner of every page (the admin interface and the user portal); nothing else."""
+    state = continuity_state()
+    return {'continuity_banner': {'mode': state['mode'], 'since': time.strftime('%Y-%m-%d %H:%M', time.localtime(state['since'])) if state['since'] else ''}
+            if state['mode'] != 'off' else None}
+
+
+def _continuity_node(state, info):
+    return {'mode': state['mode'], 'free_mb': info['free'] // 1048576, 'refuse_below_mb': info['refuse_below'] // 1048576, 'space': info['level']}
+
+
+def continuity_status(_args):
+    """6.0.0.9: the outage mode: on, off or on the way back, the receiving servers, the free space and how long it lasts."""
+    state, now = continuity_state(), time.time()
+    info = _safe(continuity_space, None)
+    per_day = continuity_per_day(state['volume'], now)
+    days = continuity_days_left(info['free'], info['refuse_below'], per_day) if info else None
+    verify = 'reject_unverified_recipient' in _safe(lambda: _postconf('smtpd_recipient_restrictions'), '')
+    # mode is the switch (on also on the way back); stage says which: on, returning or off.
+    found = {'mode': 'off' if state['mode'] == 'off' else 'on', 'stage': state['mode'], 'auto': 'on' if state['auto'] else 'off',
+             'by': state['by'], 'since': time.strftime('%Y-%m-%d %H:%M', time.localtime(state['since'])) if state['since'] else '',
+             'lifetime': _safe(lambda: _postconf('maximal_queue_lifetime'), ''), 'lifetime_before': state['old_lifetime'],
+             'alarm_email': state['alarm_email'], 'webhook': 'set' if state['webhook'] else '', 'webhook_error': state.get('webhook_error', ''),
+             'servers': [{'server': target, 'state': state['hosts'].get(target, {}).get('state', 'not asked yet'), 'domains': ', '.join(domains[:5]),
+                          'since': time.strftime('%Y-%m-%d %H:%M', time.localtime(state['hosts'][target]['since'])) if target in state['hosts'] else ''}
+                         for target, domains in _safe(continuity_targets, {}).items()],
+             'mail_per_day_mb': per_day // 1048576, 'days_left': 'more than a year' if days is not None and days >= 366 else days,
+             'estimate': CONTINUITY_ESTIMATE,
+             'recipient_check': 'on: unknown addresses without a cached answer get 450, the sender tries again' if verify else 'off',
+             'nodes': [_continuity_node(state, info)] if info else []}
+    if state['mode'] == 'returning':
+        found['oldest_hours'] = max((row['age_hours'] for row in _safe(_queue_rows, []) if row['queue'] == 'deferred'), default=0)
+    if cluster_role() == 'master' and not CONTINUITY_ASKING:
+        # The buffer of the cluster: each node answers this command with its own row (it runs here too: no second round).
+        CONTINUITY_ASKING.append(True)
+        try:
+            rows, errors = _safe(lambda: _cluster_each('continuity-status', {}, 'nodes', timeout=5), ([], []))
+        finally:
+            CONTINUITY_ASKING.clear()
+        found.update(nodes=rows, unreachable=errors, cluster_free_mb=sum(max(0, row['free_mb'] - row['refuse_below_mb']) for row in rows))
+    return found
+
+
+def continuity_set(args):
+    """6.0.0.9: the outage mode on or off (off goes back once it is safe), on by itself after 30 minutes of outage, and the alarms
+    outside: an address (never one of the own domains, whose server may be the one down) and a webhook."""
+    webhook = (_secrets(1, 'Webhook address (https), - removes it')[0] or '').strip()
+    with _continuity_locked():
+        return _continuity_set(args, webhook)
+
+
+def _continuity_set(args, webhook):
+    state, now = continuity_state(), time.time()
+    auto = (getattr(args, 'auto', '') or '').strip()
+    if auto:
+        state['auto'] = _on_off(auto)
+    address = (getattr(args, 'alarm_email', '') or '').strip().lower()
+    if address == '-':
+        state['alarm_email'] = ''
+    elif address:
+        if not SENDER_RE.match(address):
+            raise EfaError('Alarm address: one mail address.')
+        if address.rpartition('@')[2] in set(_local_domains()):
+            raise EfaError('Alarm address: an address outside your own domains; mail to them waits for the server that is down.')
+        state['alarm_email'] = address
+    note = ''
+    if webhook == '-':
+        state['webhook'] = state['webhook_error'] = ''
+    elif webhook:
+        parts = urllib.parse.urlsplit(webhook)
+        if parts.scheme != 'https' or not parts.hostname or parts.username or re.search(r'[\s\x00-\x1f<>"\'\\]', webhook) or len(webhook) > 1000:
+            raise EfaError('Webhook: a full https:// address, nothing else.')
+        problem = webhook_address_problem(parts.hostname)
+        if problem:
+            raise EfaError(f'Webhook: {problem}.')
+        eu_transfer_check('all', [parts.hostname.lower()], getattr(args, 'confirm_eu', ''), 'Alarms of the outage mode')
+        state['webhook'] = webhook
+        # A test alarm now, so a wrong address shows before an outage (it is kept all the same).
+        try:
+            continuity_webhook(webhook, f'eFa-next {own_hostname()}: test of the outage alarm', 'This webhook gets the alarms of the outage mode.')
+            state['webhook_error'] = ''
+        except Exception as err:  # noqa: BLE001 - kept and shown, the setting stays
+            state['webhook_error'] = f"{time.strftime('%Y-%m-%d %H:%M', time.localtime(now))}: {str(err)[:200]}"
+            note = _text('The test alarm did not reach the webhook: {error}. It is kept; check the address.', error=str(err)[:200])
+    mode = (getattr(args, 'mode', '') or '').strip()
+    if mode:
+        on = _on_off(mode)
+        if on and state['mode'] != 'on':
+            info = continuity_space()
+            problem = _continuity_enter(state, 'by hand', now, info)
+            if problem:
+                raise EfaError(f'Not on: {problem}. Make room first (quarantine and logs) or add disk space.')
+            days = continuity_days_left(info['free'], info['refuse_below'], continuity_per_day(state['volume'], now))
+            note = (_text('The space lasts about {days} days at the mail of the last day. {estimate}', days=days, estimate=CONTINUITY_ESTIMATE)
+                    if days is not None else _text('No mail of the last day to estimate from yet. {estimate}', estimate=CONTINUITY_ESTIMATE))
+        elif not on and state['mode'] == 'on':
+            _continuity_leave(state, now, 'Switched off by hand')
+    _continuity_write(state)
+    if state['auto'] or state['mode'] != 'off':
+        _safe(lambda: _platform().service_enable(CONTINUITY_TIMER, start=True), None)
+    else:
+        _safe(lambda: _platform().service_disable(CONTINUITY_TIMER, stop=True), None)
+    _audit(f"outage mode settings: mode {state['mode']}, automatic {'on' if state['auto'] else 'off'}, alarm address "
+           f"{state['alarm_email'] or 'none'}, webhook {'set' if state['webhook'] else 'none'}, by {_dmarc_who()}")
+    return {**continuity_status(None), **({'note': note} if note else {})}
+
+
+def continuity_notices():
+    """The dashboard: the mode while it is on, too little space, no alarm way outside; automatic off where it would help."""
+    state = continuity_state()
+    found = []
+    if state['mode'] == 'on':
+        found.append(_text('Outage mode on since {since} ({by}): mail for the servers that are down waits up to 30 days in the queue.',
+                           since=time.strftime('%Y-%m-%d %H:%M', time.localtime(state['since'])), by=state['by']))
+    elif state['mode'] == 'returning':
+        found.append(_text('The outage mode ends: the queue lifetime goes back to {lifetime} once no mail waits longer.', lifetime=state['old_lifetime'] or '5d'))
+    if state['mode'] != 'off':
+        info = _safe(continuity_space, None)
+        if info and info['level'] != 'ok':
+            found.append(_text('Little space for the queue: {free} MB free; below {refuse} MB new mail is refused for a while (4xx).',
+                               free=info['free'] // 1048576, refuse=info['refuse_below'] // 1048576))
+    if (state['auto'] or state['mode'] != 'off') and not (state['alarm_email'] or state['webhook']):
+        found.append(_text('The outage mode has no alarm way outside: an alarm to the admin address may wait for the server that is down. '
+                           'Set an alarm address outside your domains or a webhook.'))
+    elif not state['auto'] and state['mode'] == 'off' and _safe(continuity_targets, {}):
+        found.append(_text('The outage mode does not go on by itself: on is recommended (after 30 minutes of outage mail waits 30 days instead of being bounced).'))
+    return found
 
 
 def quarantine_list(_args):
@@ -26701,7 +27900,7 @@ CLUSTER_LOCAL = {
     'dkim-hsm-set', 'dkim-hsm-test', 'dkim-hsm-fallback',
     'environment-set', 'network-set', 'interface-set', 'interface-confirm', 'interface-revert', 'firewall-set', 'firewall-confirm', 'firewall-revert',
     'firewall-guard-set', 'firewall-probe-set', 'firewall-test', 'letsencrypt-set', 'letsencrypt-takeover', 'letsencrypt-heal', 'ssh-root-set', 'admin-password', 'reboot', 'halt',
-    'password-change', 'account-email-set', 'totp-recovery-new',
+    'password-change', 'account-email-set', 'totp-recovery-new', 'emergency-login-set',
     'breakglass-issue', 'breakglass-remove', 'breakglass-status', 'breakglass-alarm', 'breakglass-login', 'breakglass-heal',
     'console-2fa-enroll', 'console-2fa-set', 'admin-2fa-heal',
     'update-system', 'update-system-run', 'update-now', 'update-install', 'update-run', 'update-rollback', 'update-post-boot',
@@ -26798,9 +27997,11 @@ def _cluster_forward(args):
 # Whole families stay on their host, whatever the list above forgets: a firewall job run on another node with its own files would
 # take away rules there (it did, in the test of 9b: the guard of the master ran again on a node and removed the allowlist table).
 CLUSTER_LOCAL_PREFIXES = ('firewall-', 'interface-', 'network-', 'update-', 'backup-', 'cluster-', 'wazuh-', 'session-', 'token-', 'audit-')
+# 2026-12-01: ignores and fixes of the security check are of each host; the master hands them on by a job of its own.
+CLUSTER_LOCAL |= {'security-ignore', 'security-fix', 'cluster-secfix-run', 'cluster-secfix-apply'}
 # 6.0.0.6.6: jobs of the timers that are of this host alone (its security floor, its packages, its queue, its rspamd built from
 # the synced settings, its systemd hardening): never refused on a client (efa-floor-guard failed there: "Managed by ...").
-CLUSTER_LOCAL |= {'fim-set', 'fim-accept', 'monitor-cron-heal', 'floor-check', 'cve-watch-run', 'outbound-hold-run', 'rbl-apply', 'service-harden', 'mta-sts-unserve', 'tls-profile-upgrade'}
+CLUSTER_LOCAL |= {'continuity-watch-run', 'fim-set', 'fim-accept', 'monitor-cron-heal', 'floor-check', 'cve-watch-run', 'outbound-hold-run', 'rbl-apply', 'service-harden', 'mta-sts-unserve', 'tls-profile-upgrade'}
 # Jobs of a timer on every node that change shared settings: the master runs them, a client skips them (no failure).
 CLUSTER_MASTER_JOBS = {'rotation-run'}
 
@@ -26867,7 +28068,7 @@ def _cluster_journal(command, args):
 
 
 # 9c, full sync: a new node takes the settings of the master once, then follows the journal from that point.
-SNAP_SKIP_EFA = {'audit-strict.json', 'audit-strict.key', 'autoupdate.json', 'backup-targets.json', 'firewall.json', 'interfaces.json',
+SNAP_SKIP_EFA = {'continuity.json', 'security-ignore.json', 'audit-strict.json', 'audit-strict.key', 'autoupdate.json', 'backup-targets.json', 'firewall.json', 'interfaces.json',
                  'security-check.json', 'update-system.json', 'MySQL-Config', 'eFa-Config', 'rspamd-sso', 'wazuh.json',
                  # Keys of this host alone (S29 makes them new on a clone): with them a node could sign backups and offline update
                  # bundles that the master trusts, or audit anchors in its name. They never leave the master.
@@ -27352,7 +28553,7 @@ def cluster_alarm(args):
     return {'alarm': node}
 
 
-def _cluster_each(command, args, key):
+def _cluster_each(command, args, key, timeout=60):
     """One command on the master and on every node; the rows of key from all, each with its node."""
     cluster, base, state = _cluster_parts()
     if state.get('role') != 'master':
@@ -27362,7 +28563,7 @@ def _cluster_each(command, args, key):
     rows += [{**row, 'node': state['name']} for row in local.get(key, [])]
     for name, node in sorted(cluster.active_nodes(state).items()):
         try:
-            answer = cluster.call(base, node['host'], node['port'], '/v1/run', {'command': command, 'args': {k: v for k, v in args.items() if v}}, timeout=60)
+            answer = cluster.call(base, node['host'], node['port'], '/v1/run', {'command': command, 'args': {k: v for k, v in args.items() if v}}, timeout=timeout)
         except (OSError, ValueError) as err:
             errors.append(f'{name}: {err}'[:200])
             continue
@@ -27902,8 +29103,8 @@ def cluster_harden(args):
                 rows.append({'host': name, 'error': str(err)[:200]})
         return {'preview': rows}
     _confirm(args)
-    if _harden_job_busy():
-        raise EfaError('A hardening or a join of the cluster runs already.')
+    if _harden_job_busy() or cluster_secfix_status(None)['state'] in ('queued', 'running'):
+        raise EfaError('A hardening, a join or a security fix of the cluster runs already.')
     state['harden'] = {**values, 'ssh_hosts': ssh_hosts, 'by': _dmarc_who(), 'at': int(time.time())}
     cluster.write_state(state, ETC)
     _json_write(CLUSTER_HARDEN_JOB, {'state': 'queued', 'hosts': [], 'started': time.strftime('%Y-%m-%d %H:%M:%S')})
@@ -33186,6 +34387,11 @@ def emergency_list(args):
             if address_now.rpartition('@')[2] in local and _emergency_allowed(address_now, kind, who) and (not address or address_now == address):
                 rows.append({'id': 'q:' + item['queue_id'], 'ts': time.strftime('%Y-%m-%d %H:%M', time.localtime(item.get('arrival_time', 0))),
                              'rcpt': address_now, 'sender': item.get('sender', ''), 'subject': '', 'source': 'queue', 'size': item.get('message_size', 0)})
+    # 6.0.0.9 (B1): the subjects of the newest 200 mails of the queue from their headers.
+    newest = sorted((row for row in rows if row['source'] == 'queue'), key=lambda row: row['ts'], reverse=True)
+    subjects = _queue_subjects([row['id'][2:] for row in newest]) if newest else {}
+    for row in newest:
+        row['subject'] = subjects.get(row['id'][2:], '')
     copies = _safe(lambda: _admin_query('SELECT id, CAST(ts AS CHAR) AS ts, rcpt, sender, subject_sealed, size FROM emergency_mail WHERE until > NOW() '
                                         + ('AND rcpt = %s ' if address or kind == 'user' else '') + 'ORDER BY id DESC LIMIT 500',
                                         ((address or who),) if address or kind == 'user' else ()), [])
@@ -33260,6 +34466,107 @@ def emergency_file(args):
             raise EfaError(f'{name} is a kind of file that can run code. Type yes to save it anyway; open it only if you trust it.')
     _audit(f'emergency download of {args.id} ({name}) by {_dmarc_who()}' + (f': {who}' if kind == 'admin' else ''))
     return {'name': name, 'file': base64.b64encode(data).decode()}
+
+
+def header_subject(raw):
+    """The decoded subject of the headers of a mail (bytes), on one line; '' without one."""
+    message = email.parser.BytesParser(policy=email.policy.default).parsebytes(raw, headersonly=True)
+    return ' '.join(str(_safe(lambda: message.get('Subject', ''), '') or '').split())[:500]
+
+
+QUEUE_SUBJECTS = '/run/efa-queue-subjects.json'
+
+
+def _queue_subjects(queue_ids):
+    """6.0.0.9 (B1): the subjects of mails in the queue, at most 200 (postcat reads the headers only, 8 at a time); a mail delivered
+    meanwhile has ''."""
+    def one(queue_id):
+        done = subprocess.run(['postcat', '-hq', queue_id], capture_output=True, timeout=30)
+        return header_subject(done.stdout) if done.returncode == 0 else None
+    wanted = list(dict.fromkeys(queue_ids))[:200]
+    known = _json_read(QUEUE_SUBJECTS, {})
+    missing = [queue_id for queue_id in wanted if queue_id not in known]
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+        found = dict(zip(missing, pool.map(lambda queue_id: _safe(lambda: one(queue_id), None), missing)))
+    kept = {queue_id: known.get(queue_id, found.get(queue_id)) for queue_id in wanted if known.get(queue_id, found.get(queue_id)) is not None}
+    if missing:
+        # Only the mail of this list: a delivered one drops out at the next read; in /run, for root only.
+        _safe(lambda: _json_write(QUEUE_SUBJECTS, kept, mode=0o600), None)
+    return {queue_id: kept.get(queue_id, '') for queue_id in wanted}
+
+
+# 6.0.0.9 (B2): the emergency login of the user portal, for when the login provider fails with the mail (single sign-on through
+# Entra ID in an outage of Microsoft 365, say). The user sets it up beforehand: a password for emergencies only, with the 2FA
+# app (TOTP) as second factor. It counts only while the outage mode is on, and such a login reaches nothing but the emergency
+# access to the own mail (the portal helper holds it to that). Every login and change is in the audit log.
+# A hash of a random password nobody knows (600000 rounds like the stored ones): an unknown name costs one PBKDF2 like a known one.
+EMERGENCY_DUMMY_HASH = 'pbkdf2_sha256$600000$cwkhSwT2ICEGvhFKI2ZIlA==$BHXBfqUo8RW62NYQU8iLSyVHfsYBXvp6ePeARKQKgY4='
+EMERGENCY_LOGIN_FAILED = 'Wrong address, password or 2FA code, or the emergency login is not open: it works only while the outage mode is on.'
+
+
+def _emergency_login_row(username):
+    rows = _admin_query('SELECT emergency_password, role, disabled FROM users WHERE username = %s', (username,))
+    return rows[0] if rows else None
+
+
+def emergency_login_status(_args):
+    """6.0.0.9: the own emergency login: set up or not, the 2FA app it needs, and whether it counts now (outage mode)."""
+    username = _totp_self()
+    row = _safe(lambda: _emergency_login_row(username), None)
+    return {'emergency_login': 'set' if row and row['emergency_password'] else 'not set',
+            'two_factor': 'on' if (_safe(lambda: _totp_row(username), None) or {}).get('active') else 'off',
+            'open_now': 'yes' if continuity_state()['mode'] != 'off' else 'no, only while the outage mode is on'}
+
+
+def emergency_login_set(args):
+    """6.0.0.9: the own emergency login of the portal on (the code of the 2FA app, then the emergency password twice) or off."""
+    username = _totp_self()
+    if (identity_now or {}).get('role') != 'user':
+        raise EfaError('The emergency login belongs to the user portal; admins have the break-glass admin.')
+    on = _on_off(args.mode)
+    code = _secrets(1, 'Code of your 2FA app')[0].strip()[:20]
+    if not on:
+        _admin_query("UPDATE users SET emergency_password = '' WHERE username = %s", (username,))
+        _audit(f'emergency login of {username} removed by {_dmarc_who()}')
+        _2fa_mail(username, 'die Notfall-Anmeldung wurde entfernt.', 'the emergency login was removed.')
+        return emergency_login_status(None)
+    if not (_totp_row(username) or {}).get('active'):
+        raise EfaError('Set up a 2FA app first (Two-factor login): the emergency login needs its code.')
+    if not code:
+        raise EfaError(TOTP_NEEDED)
+    totp_check(username, code)
+    password = password_twice('Emergency password')
+    problem = password_problem(password, username)
+    if problem:
+        raise EfaError(problem)
+    row = _emergency_login_row(username)
+    if row is None:
+        raise EfaError('Unknown user.')
+    current = _admin_query('SELECT password FROM users WHERE username = %s', (username,))[0]['password']
+    if current and web_password_ok(current, password):
+        raise EfaError('Choose a password of its own for emergencies, not the one of your normal login.')
+    _admin_query('UPDATE users SET emergency_password = %s WHERE username = %s', (web_password_hash(password), username))
+    _audit(f'emergency login of {username} set up by {_dmarc_who()}')
+    _2fa_mail(username, 'eine Notfall-Anmeldung wurde eingerichtet (nur im Ausfallmodus gültig).', 'an emergency login was set up (valid only in the outage mode).')
+    return {**emergency_login_status(None), 'note': 'Keep the password apart from your normal one. It works only while the outage mode is on, '
+                                                    'together with the code of your 2FA app, and opens only the emergency access to your mail.'}
+
+
+def emergency_login_verify(args):
+    """6.0.0.9: the emergency login of the portal: address, emergency password and 2FA code, only while the outage mode is on.
+    The same work and the same answer for every failure, so it tells nothing about names or the mode."""
+    username = (args.username or '').strip().lower()[:100]
+    password, code = _secrets(2, 'Emergency password, then the 2FA code')
+    row = _safe(lambda: _emergency_login_row(username), None) if USER_RE.match(username or '-') else None
+    stored = row['emergency_password'] if row and row['emergency_password'] else EMERGENCY_DUMMY_HASH
+    ok = web_password_ok(stored, password) and bool(row and row['emergency_password'])
+    if not ok or continuity_state()['mode'] == 'off' or row['role'] != 'user' or row['disabled'] \
+            or not (_totp_row(username) or {}).get('active') or not _safe(lambda: totp_check(username, code.strip()[:20] or None), False):
+        _audit(f'emergency login of {username or "?"} refused')
+        raise EfaError(EMERGENCY_LOGIN_FAILED)
+    _audit(f'emergency login of {username} (outage mode)')
+    _event('emergency_login', 'notice', user=username)
+    return {'username': username, 'role': 'user', 'emergency': True}
 
 
 # G7-20 (P7-4): a whole mailbox of the emergency access as ZIP (one .eml per mail) or mbox (mboxrd). emergency-export asks for it
@@ -33730,10 +35037,13 @@ FOUR_EYES_COMMANDS = {
     # the configuration, or end the four eyes: without them in this list one admin alone got past the second one.
     'standards-set', 'standards-rollback', 'os-harden-set', 'history-undo', 'audit-rules-set', 'retention-set', 'four-eyes-set',
     'admin-idle-set',
+    # The solve wizards open and close ports and move interfaces, as firewall-set does.
+    'security-fix',
     # G7-20 (P7-4): a whole mailbox leaves the server.
     'emergency-export'}
 # A call of these waits only when it really changes something: a preview of the standards, four eyes switched on, a longer idle timeout.
-FOUR_EYES_ONLY_IF = {'standards-set': lambda args: (getattr(args, 'apply', '') or '').strip() == 'yes',
+FOUR_EYES_ONLY_IF = {'security-fix': lambda args: (getattr(args, 'preview', '') or '').strip() != 'yes',
+                     'standards-set': lambda args: (getattr(args, 'apply', '') or '').strip() == 'yes',
                      'four-eyes-set': lambda args: (getattr(args, 'mode', '') or '').strip().lower() == 'off',
                      'admin-idle-set': lambda args: (getattr(args, 'minutes', '') or '').strip().isdigit() and int(args.minutes) > admin_idle_minutes()}
 # The re-auth is asked when the change runs and never waits in the file: these secrets do not keep a command out of four eyes.
@@ -34584,8 +35894,14 @@ def geoip_install(source, kind, month=''):
             'installed': time.strftime('%Y-%m-%d %H:%M')}
 
 
-def _geoip_fetch(connection, kind, month, target):
-    """The file of a month, unpacked to target; False when DB-IP has none for that month (yet)."""
+GEOIP_SECONDS = 600
+
+
+def _geoip_fetch(connection, kind, month, target, clock=time.monotonic):
+    """The file of a month, unpacked to target; False when DB-IP has none for that month (yet). At most 10 minutes for a file:
+    the socket timeout ends only a silent connection, and a server that sends a few bytes now and then kept the job (and the
+    CI step) waiting for good (seen 2026-11-30)."""
+    started = clock()
     connection.request('GET', f'/free/{GEOIP_KINDS[kind]}-{month}.mmdb.gz', headers={'User-Agent': 'eFa-next'})
     reply = connection.getresponse()
     if reply.status == 404:
@@ -34594,16 +35910,36 @@ def _geoip_fetch(connection, kind, month, target):
     if reply.status != 200:
         reply.read()
         raise OSError(f'HTTP {reply.status}')
-    total = 0
-    with gzip.GzipFile(fileobj=reply) as packed, open(target, 'wb') as out:
-        while True:
-            block = packed.read(1024 * 1024)
-            if not block:
-                break
-            total += len(block)
-            if total > GEOIP_MAX:
-                raise OSError('larger than expected')
-            out.write(block)
+    # The packed file first, read as it comes (read1: one receive each), so the deadline is checked between receives.
+    packed_path, total = target + '.gz', 0
+    try:
+        with open(packed_path, 'wb') as raw:
+            while True:
+                if clock() - started > GEOIP_SECONDS:
+                    raise OSError(f'slower than {GEOIP_SECONDS} seconds for the file')
+                block = reply.read1(65536)
+                if not block:
+                    break
+                total += len(block)
+                if total > GEOIP_MAX:
+                    raise OSError('larger than expected')
+                raw.write(block)
+        # The end of the reply read as well: only then the connection takes the request of the next file (else
+        # CannotSendRequest, "Request-sent", for the second file).
+        reply.read()
+        total = 0
+        with gzip.open(packed_path, 'rb') as packed, open(target, 'wb') as out:
+            while True:
+                block = packed.read(1024 * 1024)
+                if not block:
+                    break
+                total += len(block)
+                if total > GEOIP_MAX:
+                    raise OSError('larger than expected')
+                out.write(block)
+    finally:
+        if os.path.exists(packed_path):
+            os.remove(packed_path)
     return True
 
 
@@ -34822,6 +36158,9 @@ def settings_parts():
                     'files': [CONTENT_FILE_RULES, CONTENT_RULES_CONF, CONTENT_RULES_LUA], 'lua': ['efa-content-rules']},
         # P7-20: the switch of the YARA rules of the community (the rules themselves come signed from the repository).
         'yara': {'title': 'YARA rules of the community: the switch', 'files': [YARA_COMMUNITY_FILE]},
+        # 2026-12-01: the ignored findings of the security self check and the services named as not part of eFa-next.
+        'security': {'title': 'Security self check: ignored findings and services not part of eFa-next',
+                     'files': [SECURITY_IGNORE_FILE, SECURITY_LOCAL_EXCLUDE]},
     }
 
 
@@ -36555,9 +37894,12 @@ def _uq_read(mail_id, limit=None):
 
 
 def uq_key_map(tenant_domains, publics):
-    """What efa-maillog reads: the tenant of each domain and the public key of each tenant; 'global' for the rest."""
+    """What efa-maillog reads: the tenant of each domain and the public key of each tenant; 'global' for the rest. 6.0.0.9: "keys"
+    holds the X25519 part only, so a version of before (update-rollback) still seals; "hybrid" the X25519 and ML-KEM-768 key."""
+    raw = {tenant: base64.b64decode(public) for tenant, public in publics.items()}
     return {'domains': {domain: str(tid) for tid, domains in tenant_domains.items() for domain in domains if str(tid) in publics},
-            'keys': dict(sorted(publics.items()))}
+            'keys': {tenant: base64.b64encode(raw[tenant][:32]).decode() for tenant in sorted(raw)},
+            'hybrid': {tenant: publics[tenant] for tenant in sorted(raw) if len(raw[tenant]) > 32}}
 
 
 def _uq_keys_refresh(force=False):
@@ -36567,21 +37909,27 @@ def _uq_keys_refresh(force=False):
         return False
     os.makedirs(UQ_KEY_DIR, mode=0o700, exist_ok=True)
     tenants = _tenant_domains_or_none()
-    publics = dict(_json_read(UQ_PUBLIC, {}).get('keys', {}))
+    published = _json_read(UQ_PUBLIC, {})
+    publics = {**published.get('keys', {}), **published.get('hybrid', {})}
     crypt = _lib('efa_qcrypt')
     for name in ['global'] + [str(tid) for tid in tenants]:
         path = f'{UQ_KEY_DIR}/{name}.pem'
-        if not os.path.exists(path) or name not in publics:
-            if os.path.exists(path):
-                from cryptography.hazmat.primitives import serialization
-                with open(path, 'rb') as f:
-                    key = serialization.load_pem_private_key(f.read(), None)
-                publics[name] = base64.b64encode(key.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)).decode()
-            else:
-                private, publics[name] = crypt.new_key_pair()
-                fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        if os.path.exists(path):
+            with open(path, 'rb') as f:
+                private = f.read()
+            # 6.0.0.9: a key of before gets its ML-KEM-768 part (hybrid); its X25519 part stays, so older mails stay readable.
+            hybrid = crypt.add_kem(private)
+            if hybrid != private:
+                fd = os.open(path + '.new', os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
                 with os.fdopen(fd, 'wb') as f:
-                    f.write(private)
+                    f.write(hybrid)
+                os.replace(path + '.new', path)
+            publics[name] = crypt.public_of(hybrid)
+        else:
+            private, publics[name] = crypt.new_key_pair()
+            fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            with os.fdopen(fd, 'wb') as f:
+                f.write(private)
     wanted = uq_key_map(tenants, publics)
     if _json_read(UQ_PUBLIC, {}) != wanted:
         _json_write(UQ_PUBLIC, wanted, mode=0o640)
@@ -36602,7 +37950,8 @@ def _uq_seal_old():
         tenants = {keys['domains'].get(rcpt.rpartition('@')[2], 'global') for rcpt in rcpts} or {'global'}
         fd = os.open(path + '.seal', os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
         with os.fdopen(fd, 'wb') as f:
-            f.write(crypt.encrypt(blob, {tenant: keys['keys'][tenant] for tenant in tenants if tenant in keys['keys']}))
+            pool = {**keys['keys'], **keys.get('hybrid', {})}
+            f.write(crypt.encrypt(blob, {tenant: pool[tenant] for tenant in tenants if tenant in pool}))
         shutil.chown(path + '.seal', *_owner_of(path))
         os.replace(path + '.seal', path)
         sealed += 1
@@ -38205,6 +39554,29 @@ COMMANDS = {
     'switches-status': {'func': switches_status, 'title': 'Switches: what is set now', 'args': [], 'writes': False},
     'form-check': {'func': form_check, 'title': 'Forms: current values (check)', 'args': [], 'writes': False},
     'security-status': {'func': security_status, 'title': 'Security self check', 'args': [], 'writes': False},
+    'security-ignore': {'func': security_ignore, 'title': 'Security self check: ignore a finding, or show it again', 'writes': True,
+                        'args': [{'name': 'key', 'label': 'Key of the finding (security-status)', 'required': True},
+                                 {'name': 'mode', 'label': 'temp, permanent or remove', 'required': True},
+                                 {'name': 'days', 'label': 'Days for temp: 7, 30 or 90', 'required': False},
+                                 {'name': 'reason', 'label': 'Reason, at least 5 characters', 'required': False},
+                                 {'name': 'nodes', 'label': 'this, all (the master: every node) or one node', 'required': False}]},
+    'security-fix': {'func': security_fix, 'title': 'Security self check: solve a finding (its wizard)', 'writes': True,
+                     'args': [{'name': 'key', 'label': 'Key of the finding (security-status)', 'required': True},
+                              {'name': 'action', 'label': 'move, blocklist, remove, allow, close, exclude, relabel, install or remove-key', 'required': True},
+                              {'name': 'zone', 'label': 'Zone the interface moves into', 'required': False},
+                              {'name': 'interface', 'label': 'Interface', 'required': False},
+                              {'name': 'ports', 'label': 'Extra ports that stay open, such as 8443/tcp', 'required': False},
+                              {'name': 'sources', 'label': 'Only from these networks', 'required': False},
+                              {'name': 'comment', 'label': 'Comment (not part of eFa-next)', 'required': False},
+                              {'name': 'remove', 'label': 'Remove the rules afterwards: yes or no', 'required': False},
+                              {'name': 'preview', 'label': 'yes: only show what would change', 'required': False},
+                              {'name': 'nodes', 'label': 'this, all (the master: every node) or one node', 'required': False}]},
+    'security-fix-options': {'func': security_fix_options, 'title': 'Security self check: the choices of a solve wizard', 'writes': False,
+                             'args': [{'name': 'key', 'label': 'Key of the finding (security-status)', 'required': True}]},
+    'cluster-security': {'func': cluster_security, 'title': 'Security self check of all nodes', 'args': [], 'writes': False},
+    'cluster-secfix-run': {'func': cluster_secfix_run, 'title': 'Cluster: solve a finding, background job', 'args': [], 'writes': True},
+    'cluster-secfix-status': {'func': cluster_secfix_status, 'title': 'Cluster: solving a finding on the nodes', 'args': [], 'writes': False},
+    'cluster-secfix-apply': {'func': cluster_secfix_apply, 'title': 'Cluster: a job of the master for the security check (cluster service)', 'args': [], 'writes': True},
     'cluster-status': {'func': cluster_status, 'title': 'Cluster', 'args': [], 'writes': False},
     'cluster-init': {'func': cluster_init, 'title': 'Cluster: make this node the master', 'writes': True,
                      'args': [{'name': 'name', 'label': 'Name of this node, such as mx-1', 'required': True},
@@ -38664,6 +40036,15 @@ COMMANDS = {
                   'args': [{'name': 'maximal_queue_lifetime', 'label': 'Mail waits up to, like 5d', 'required': False},
                            {'name': 'bounce_queue_lifetime', 'label': 'Bounces wait up to, like 5d', 'required': False},
                            {'name': 'initial_destination_concurrency', 'label': 'Connections when a server is back, 1 to 20', 'required': False}]},
+    'continuity-status': {'func': continuity_status, 'title': 'Outage mode', 'args': [], 'writes': False},
+    'continuity-set': {'func': continuity_set, 'title': 'Outage mode: switch and alarms', 'writes': True,
+                       'args': [{'name': 'mode', 'label': 'Outage mode now (off goes back once it is safe): on or off', 'required': False},
+                                {'name': 'auto', 'label': 'On by itself after 30 minutes of outage: on or off', 'required': False},
+                                {'name': 'alarm_email', 'label': 'Alarm address outside your domains, - for none', 'required': False},
+                                {'name': 'webhook', 'label': 'Alarm webhook (https), empty keeps it, - for none', 'secret': True, 'required': False},
+                                {'name': 'confirm_eu', 'label': 'A webhook outside the EU: type the confirmation', 'required': False}]},
+    'continuity-watch-run': {'func': continuity_watch_run, 'title': 'Outage mode: the watch (every minute)', 'args': [], 'writes': False},
+    'continuity-banner': {'func': continuity_banner, 'title': 'Outage mode: the banner of the pages', 'args': [], 'writes': False},
     'backup-target-list': {'func': backup_target_list, 'title': 'External backup targets', 'args': [], 'writes': False},
     'backup-target-set': {'func': backup_target_set, 'title': 'External backup targets: add or remove', 'writes': True,
                           'args': [{'name': 'name', 'label': 'Name of the target', 'required': True}, {'name': 'action', 'label': 'add or remove', 'required': True},
@@ -39224,6 +40605,16 @@ COMMANDS = {
                                   {'name': 'notify', 'label': 'Tell this address, such as the data protection contact', 'required': False}]},
     'emergency-export-fetch': {'func': emergency_export_fetch, 'title': 'Emergency access: download the export', 'writes': True,
                                'args': [{'name': 'export', 'label': 'Export number', 'required': True}]},
+    'emergency-login-status': {'func': emergency_login_status, 'title': 'My emergency login', 'args': [], 'writes': False},
+    'emergency-login-set': {'func': emergency_login_set, 'title': 'My emergency login: set up or remove', 'writes': True,
+                            'args': [{'name': 'mode', 'label': 'Emergency login: on or off', 'required': True},
+                                     {'name': 'code', 'label': 'Code of your 2FA app', 'secret': True, 'required': False},
+                                     {'name': 'password', 'label': 'Emergency password', 'secret': True, 'required': False},
+                                     {'name': 'password2', 'label': 'Emergency password again', 'secret': True, 'required': False}]},
+    'emergency-login-verify': {'func': emergency_login_verify, 'title': 'Check an emergency login of the portal', 'writes': False,
+                               'args': [{'name': 'username', 'label': 'Mail address', 'required': True},
+                                        {'name': 'password', 'label': 'Emergency password', 'secret': True, 'required': True},
+                                        {'name': 'code', 'label': '2FA code', 'secret': True, 'required': True}]},
     'emergency-file': {'func': emergency_file, 'title': 'Emergency access: save an attachment or the mail', 'writes': False,
                        'args': [{'name': 'id', 'label': 'Mail', 'required': True},
                                 {'name': 'index', 'label': 'Attachment number, or eml for the whole mail', 'required': True},
@@ -41680,7 +43071,7 @@ def self_test():
         # G7-9: selected settings from another host: only the chosen parts, signed and encrypted; a preview per value first, the
         # same version of eFa-next, the fingerprint of a foreign host typed; shared files only in their own keys and lines.
         real_parts = settings_parts()
-        assert sorted(real_parts) == ['attachments', 'content', 'disclaimer', 'lists', 'reports', 'spam', 'yara']
+        assert sorted(real_parts) == ['attachments', 'content', 'disclaimer', 'lists', 'reports', 'security', 'spam', 'yara']
         # (Every path a file of a part; earlier tests point the sender lists at a temp folder, so no check of the folder here.)
         assert all(os.path.isabs(path) for part in real_parts.values() for path in part.get('files', []) + list(part.get('json', {})) + part.get('dirs', []))
         assert not [path for part in real_parts.values() for path in part.get('files', []) if HISTORY_SECRET.search(os.path.basename(path))], 'no secrets'
@@ -43272,7 +44663,11 @@ def self_test():
         rejected(lambda item: gdpr_delete(ns(**item)), {'address': 'anna@example.com', 'reason': 'x', 'confirm': 'yes'},
                  {'address': 'anna@example.com', 'reason': 'request 12', 'confirm': ''})
         # D3: the map of the public keys for efa-maillog, and a sealed held mail read back with the private keys only.
-        assert uq_key_map({3: ['t.example'], 4: ['u.example']}, {'global': 'G', '3': 'K'}) == {'domains': {'t.example': '3'}, 'keys': {'3': 'K', 'global': 'G'}}
+        classic_g, classic_k = base64.b64encode(b'g' * 32).decode(), base64.b64encode(b'k' * 32).decode()
+        hybrid_k = base64.b64encode(b'k' * 32 + b'm' * 1184).decode()
+        assert uq_key_map({3: ['t.example'], 4: ['u.example']}, {'global': classic_g, '3': classic_k}) == {
+            'domains': {'t.example': '3'}, 'keys': {'3': classic_k, 'global': classic_g}, 'hybrid': {}}
+        assert uq_key_map({}, {'3': hybrid_k}) == {'domains': {}, 'keys': {'3': classic_k}, 'hybrid': {'3': hybrid_k}}
         crypt = _lib('efa_qcrypt')
         private, public = crypt.new_key_pair()
         folder = tempfile.mkdtemp()
@@ -45314,7 +46709,10 @@ def self_test():
                               'smtp_tls_protocols': '>=TLSv1.2', 'smtpd_tls_auth_only': 'yes'},
                  'cipher_problems': [], 'pam_587': False, 'dnssec': True, 'dane': True, 'domains': 2, 'mta_sts': True, 'mta_sts_count': 2,
                  'tls_rpt': True, 'certificate_ok': True, 'certificate_detail': '', 'nginx_tls12': True, 'audit_anchor': (True, ''),
-                 'cert_key': ('ec', 256), 'dkim_rsa_bits': [3072], 'ssh_rsa_bits': 3072, 'pqc': True, 'openssl': 'OpenSSL 3.5.0', 'auto_profiles': []}
+                 'cert_key': ('ec', 256), 'dkim_rsa_bits': [3072], 'ssh_rsa_bits': 3072, 'pqc': True, 'openssl': 'OpenSSL 3.5.0', 'auto_profiles': [],
+                 'pqc_groups': {'web': 'X25519MLKEM768:X25519:prime256v1', 'mail': 'X25519MLKEM768 X25519'}, 'postfix_version': '3.10.1',
+                 'ssh_kex_known': ['mlkem768x25519-sha256'], 'pqc_units': {'cluster': (True, True), 'dkim-api': (True, True)}}
+        facts['sshd']['kexalgorithms'] = 'mlkem768x25519-sha256,ecdh-sha2-nistp256'
         assert ssh_crypto_problems({'kexalgorithms': 'curve25519-sha256,diffie-hellman-group14-sha1', 'ciphers': 'aes128-cbc,aes256-gcm@openssh.com',
                                     'macs': 'hmac-sha1', 'hostkeyalgorithms': 'ssh-ed25519,ssh-rsa'}) == [
             'kexalgorithms: curve25519-sha256, diffie-hellman-group14-sha1', 'ciphers: aes128-cbc', 'macs: hmac-sha1', 'hostkeyalgorithms: ssh-ed25519, ssh-rsa']
@@ -45327,6 +46725,12 @@ def self_test():
         assert 'KexAlgorithms ecdh-sha2-nistp256,ecdh-sha2-nistp384\n' in text and 'curve25519' not in text and 'chacha20' not in text, text
         assert 'KexAlgorithms mlkem768x25519-sha256,ecdh-sha2-nistp256\n' in ssh_profile_text(
             {**ssh_known, 'kexalgorithms': ['mlkem768x25519-sha256', 'curve25519-sha256', 'ecdh-sha2-nistp256']})
+        # 6.0.0.9 (P7): sntrup761x25519 where sshd has no ML-KEM (OpenSSH 8.7), never beside mlkem768x25519-sha256.
+        assert 'KexAlgorithms sntrup761x25519-sha512@openssh.com,ecdh-sha2-nistp256\n' in ssh_profile_text(
+            {**ssh_known, 'kexalgorithms': ['curve25519-sha256', 'sntrup761x25519-sha512@openssh.com', 'ecdh-sha2-nistp256']})
+        assert 'KexAlgorithms mlkem768x25519-sha256,ecdh-sha2-nistp256\n' in ssh_profile_text(
+            {**ssh_known, 'kexalgorithms': ['sntrup761x25519-sha512', 'sntrup761x25519-sha512@openssh.com', 'mlkem768x25519-sha256', 'ecdh-sha2-nistp256']})
+        assert not ssh_crypto_problems({'kexalgorithms': 'sntrup761x25519-sha512@openssh.com,ecdh-sha2-nistp256'})
         assert 'HostKeyAlgorithms ecdsa-sha2-nistp384,ecdsa-sha2-nistp256\n' in text and 'ed25519' not in text and 'rsa-sha2' not in text, text
         assert 'MACs hmac-sha2-512-etm@openssh.com,hmac-sha2-256\n' in text, text
         assert not ssh_crypto_problems({'kexalgorithms': 'ecdh-sha2-nistp256', 'hostkeyalgorithms': 'ecdsa-sha2-nistp256-cert-v01@openssh.com'})
@@ -45354,7 +46758,15 @@ def self_test():
         stamp = time.mktime((2027, 1, 4, 12, 0, 0, 0, 0, -1))
         assert certificate_end_detail(stamp, stamp - 55 * 86400 - 60) == 'until 2027-01-04, 55 days' and certificate_end_detail(None) == 'no certificate'
         assert short['DKIM RSA keys from 3000 bits (Ed25519 next to them)']['detail'] == '1 of 2 RSA keys below 3000 bits'
-        assert short['Hybrid key exchange X25519MLKEM768 offered']['result'] == 'n/a' and 'OpenSSL 3.2.2' in short['Hybrid key exchange X25519MLKEM768 offered']['detail']
+        web_pq = 'Web interface (443): hybrid key exchange X25519MLKEM768 offered'
+        assert short[web_pq]['result'] == 'n/a' and 'OpenSSL 3.2.2' in short[web_pq]['detail']
+        # P3: per service; mail of a Postfix before 3.10 is a note (not possible), a service that could but does not is a failure.
+        pq = pqc_services({**facts, 'pqc_groups': {'web': 'X25519:prime256v1', 'mail': 'X25519 prime256v1'}, 'postfix_version': '3.8.5',
+                           'sshd': {'kexalgorithms': 'ecdh-sha2-nistp256'}, 'ssh_kex_known': ['sntrup761x25519-sha512@openssh.com'],
+                           'pqc_units': {'cluster': (False, False), 'dkim-api': (True, False)}})
+        assert pq['web'][0] is False and pq['mail'][0] is None and 'Postfix 3.8.5' in pq['mail'][1] and pq['ssh'][0] is False
+        assert pq['cluster'][0] is None and pq['dkim-api'][0] is False and 'OPENSSL_CONF' in pq['dkim-api'][1]
+        assert pqc_services({**facts, 'sshd': {'kexalgorithms': 'sntrup761x25519-sha512@openssh.com'}})['ssh'] == (True, 'sntrup761x25519-sha512@openssh.com')
         assert '| FAIL | CIS AlmaLinux 9: mandatory access control |' in hardening_markdown(weak, '6.0.0.4') and not _tls12('!SSLv2, !SSLv3')
         # Q5b: the PDF for audits, the failed checks first, with the producer eFa-next.
         report = b''.join(_lib('efa_pdf').page_streams(hardening_pdf(weak, '6.0.0.4', 'mx.example', '2026-11-07 00:10:00')))
@@ -45569,7 +46981,7 @@ def self_test():
         jail = harvest_jail({'tries': 10, 'minutes': 10, 'hours': 2, 'allow': ['192.0.2.0/24']})
         assert harvest_warnings('permit_mynetworks', '', 'example.org') and not harvest_warnings('reject_unverified_recipient', '', 'example.org')
         assert not harvest_warnings('', 'lmdb:/etc/postfix/relay_recipients', 'example.org') and not harvest_warnings('', '', '')
-        assert 'maxretry = 10' in jail and 'findtime = 600' in jail and 'bantime = 7200' in jail and '192.0.2.0/24' in jail and '127.0.0.1/8' in jail
+        assert 'maxretry = 10' in jail and 'findtime = 600' in jail and 'bantime = 7200' in jail and '192.0.2.0/24' in jail and '127.0.0.0/8' in jail
         assert _host_port('mx-1.example.org', 8460) == ('mx-1.example.org', 8460) and _host_port('192.0.2.1:9000', 8460) == ('192.0.2.1', 9000)
         assert retention('audit') == 400 and retention('reports') == 400 and set(RETENTION_LIMITS) == set(RETENTION_DEFAULTS)
         assert {'retention-set', 'content-reason-set'} <= set(COMMANDS) and ('retention-set', 'data') in ARG_CHOICES

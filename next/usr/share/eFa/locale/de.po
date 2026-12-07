@@ -64,6 +64,9 @@ msgstr "Meine Mail zurückholen"
 msgid "Emergency access to my mail"
 msgstr "Notfallzugriff auf meine Mail"
 
+msgid "Emergency login"
+msgstr "Notfall-Anmeldung"
+
 msgid "Off by default: mail is then rejected as before. A virus only gets out through a super-admin. A released mail does not pass the filters again."
 msgstr "Standardmäßig aus: Mail wird dann wie bisher abgewiesen. Ein Virus kommt nur über einen Super-Admin heraus. Eine freigegebene Mail läuft nicht noch einmal durch die Filter."
 
@@ -75,6 +78,9 @@ msgstr "Mail, die Postfix hält: in Zustellung, wartend, zurückgehalten. Jede A
 
 msgid "Queue"
 msgstr "Warteschlange"
+
+msgid "Outage mode"
+msgstr "Ausfallmodus"
 
 msgid "Spooling and receiving servers"
 msgstr "Zwischenspeicher und empfangende Server"
@@ -988,6 +994,9 @@ msgstr "Inhaltsregeln: Thread, Werbung, Sprache, Verschleierung"
 msgid "YARA rules of the community: the switch"
 msgstr "YARA-Regeln der Community: der Schalter"
 
+msgid "Security self check: ignored findings and services not part of eFa-next"
+msgstr "Sicherheits-Selbstprüfung: ignorierte Befunde und Dienste, die nicht zu eFa-next gehören"
+
 msgid "Sanesecurity signatures"
 msgstr "Sanesecurity-Signaturen"
 
@@ -1182,6 +1191,66 @@ msgstr "Formulare: aktuelle Werte (Prüfung)"
 
 msgid "Security self check"
 msgstr "Sicherheits-Selbstprüfung"
+
+msgid "Security self check: ignore a finding, or show it again"
+msgstr "Sicherheits-Selbstprüfung: einen Befund ignorieren oder wieder anzeigen"
+
+msgid "Key of the finding (security-status)"
+msgstr "Schlüssel des Befunds (security-status)"
+
+msgid "temp, permanent or remove"
+msgstr "temp, permanent oder remove"
+
+msgid "Days for temp: 7, 30 or 90"
+msgstr "Tage für temp: 7, 30 oder 90"
+
+msgid "Reason, at least 5 characters"
+msgstr "Begründung, mindestens 5 Zeichen"
+
+msgid "this, all (the master: every node) or one node"
+msgstr "this, all (der Master: jeder Knoten) oder ein Knoten"
+
+msgid "Security self check: solve a finding (its wizard)"
+msgstr "Sicherheits-Selbstprüfung: einen Befund beheben (sein Assistent)"
+
+msgid "move, blocklist, remove, allow, close, exclude, relabel, install or remove-key"
+msgstr "move, blocklist, remove, allow, close, exclude, relabel, install oder remove-key"
+
+msgid "Zone the interface moves into"
+msgstr "Zone, in die das Interface wechselt"
+
+msgid "Interface"
+msgstr "Schnittstelle"
+
+msgid "Extra ports that stay open, such as 8443/tcp"
+msgstr "Weitere Ports, die offen bleiben, etwa 8443/tcp"
+
+msgid "Only from these networks"
+msgstr "Nur aus diesen Netzen"
+
+msgid "Comment (not part of eFa-next)"
+msgstr "Kommentar (nicht Teil von eFa-next)"
+
+msgid "Remove the rules afterwards: yes or no"
+msgstr "Die Regeln danach entfernen: yes oder no"
+
+msgid "yes: only show what would change"
+msgstr "yes: nur zeigen, was sich ändern würde"
+
+msgid "Security self check: the choices of a solve wizard"
+msgstr "Sicherheits-Selbstprüfung: die Auswahl eines Behebungs-Assistenten"
+
+msgid "Security self check of all nodes"
+msgstr "Sicherheits-Selbstprüfung aller Knoten"
+
+msgid "Cluster: solve a finding, background job"
+msgstr "Cluster: einen Befund beheben, Hintergrundauftrag"
+
+msgid "Cluster: solving a finding on the nodes"
+msgstr "Cluster: Beheben eines Befunds auf den Knoten"
+
+msgid "Cluster: a job of the master for the security check (cluster service)"
+msgstr "Cluster: ein Auftrag des Masters für die Sicherheitsprüfung (Cluster-Dienst)"
 
 msgid "Cluster: make this node the master"
 msgstr "Cluster: diesen Knoten zum Master machen"
@@ -2271,6 +2340,30 @@ msgstr "Unzustellbarkeitsmeldungen warten bis zu, etwa 5d"
 
 msgid "Connections when a server is back, 1 to 20"
 msgstr "Verbindungen, wenn ein Server zurück ist, 1 bis 20"
+
+msgid "Outage mode: switch and alarms"
+msgstr "Ausfallmodus: Schalter und Alarme"
+
+msgid "Outage mode now (off goes back once it is safe): on or off"
+msgstr "Ausfallmodus jetzt (aus geht zurück, sobald es sicher ist): an oder aus"
+
+msgid "On by itself after 30 minutes of outage: on or off"
+msgstr "Von selbst an nach 30 Minuten Ausfall: an oder aus"
+
+msgid "Alarm address outside your domains, - for none"
+msgstr "Alarmadresse außerhalb Ihrer Domains, - für keine"
+
+msgid "Alarm webhook (https), empty keeps it, - for none"
+msgstr "Alarm-Webhook (https), leer behält ihn, - für keinen"
+
+msgid "A webhook outside the EU: type the confirmation"
+msgstr "Ein Webhook außerhalb der EU: die Bestätigung tippen"
+
+msgid "Outage mode: the watch (every minute)"
+msgstr "Ausfallmodus: die Überwachung (jede Minute)"
+
+msgid "Outage mode: the banner of the pages"
+msgstr "Ausfallmodus: der Hinweis der Seiten"
 
 msgid "External backup targets: add or remove"
 msgstr "Externe Sicherungsziele: hinzufügen oder entfernen"
@@ -3654,6 +3747,27 @@ msgstr "Notfallzugriff: den Export herunterladen"
 
 msgid "Export number"
 msgstr "Export-Nummer"
+
+msgid "My emergency login"
+msgstr "Meine Notfall-Anmeldung"
+
+msgid "My emergency login: set up or remove"
+msgstr "Meine Notfall-Anmeldung: einrichten oder entfernen"
+
+msgid "Emergency login: on or off"
+msgstr "Notfall-Anmeldung: an oder aus"
+
+msgid "Code of your 2FA app"
+msgstr "Code Ihrer 2FA-App"
+
+msgid "Emergency password"
+msgstr "Notfall-Passwort"
+
+msgid "Emergency password again"
+msgstr "Notfall-Passwort noch einmal"
+
+msgid "Check an emergency login of the portal"
+msgstr "Eine Notfall-Anmeldung des Portals prüfen"
 
 msgid "Emergency access: save an attachment or the mail"
 msgstr "Notfallzugriff: einen Anhang oder die Mail speichern"
@@ -5380,6 +5494,141 @@ msgstr "Der Hauptadmin der Weboberfläche (Login admin) hat keine aktive 2FA (di
 msgid "The console admin {user} (the SSH login of the setup, not the web interface) has no 2FA of its own (the guided setup asks for it). On the console: sudo efactl console-2fa-enroll."
 msgstr "Der Konsolen-Admin {user} (die SSH-Anmeldung der Einrichtung, nicht die Weboberfläche) hat keine eigene 2FA (die geführte Einrichtung verlangt sie). Auf der Konsole: sudo efactl console-2fa-enroll."
 
+msgid "Interface {names} in zone {zone}, which lets everything in"
+msgstr "Interface {names} in Zone {zone}, die alles hereinlässt"
+
+msgid "Every port that listens is open to every network the host can be reached from; rules of other zones do not apply."
+msgstr "Jeder lauschende Port ist aus jedem Netz offen, aus dem der Host erreichbar ist; Regeln anderer Zonen gelten nicht."
+
+msgid "Move the interface into a zone such as public that allows only what is needed, with a way back armed."
+msgstr "Das Interface in eine Zone wie public verschieben, die nur das Nötige erlaubt, mit vorbereitetem Rückweg."
+
+msgid "Security update for {package} (listens on the network)"
+msgstr "Sicherheitsupdate für {package} (lauscht im Netz)"
+
+msgid "Security update for {package}"
+msgstr "Sicherheitsupdate für {package}"
+
+msgid "Maintenance & update: Update system."
+msgstr "Wartung & Update: System aktualisieren."
+
+msgid "no such finding here"
+msgstr "hier gibt es diesen Befund nicht"
+
+msgid "queued"
+msgstr "wartet"
+
+msgid "{count} firewall rules in zone {zone} do nothing"
+msgstr "{count} Firewall-Regeln in Zone {zone} bewirken nichts"
+
+msgid "The zone has no interface and no source, so no packet reaches its rules."
+msgstr "Die Zone hat kein Interface und keine Quelle, also erreicht kein Paket ihre Regeln."
+
+msgid "Move the interface into this zone, or keep blocklists in eFa-next (Blocklists, Firewall blocklists), which work for every interface."
+msgstr "Das Interface in diese Zone verschieben oder Sperrlisten in eFa-next führen (Sperrlisten, Firewall-Sperrlisten), die für jedes Interface wirken."
+
+msgid "Port {port} is open to the network"
+msgstr "Port {port} ist im Netz offen"
+
+msgid "Stop the service or bind it to 127.0.0.1, if it is not needed from outside."
+msgstr "Den Dienst stoppen oder an 127.0.0.1 binden, wenn er von außen nicht gebraucht wird."
+
+msgid "clamd/freshclam run without their own SELinux domain"
+msgstr "clamd/freshclam laufen ohne eigene SELinux-Domäne"
+
+msgid "selinux-policy-targeted-extra (repository CRB) is not installed: antivirus_t is missing"
+msgstr "selinux-policy-targeted-extra (Repository CRB) ist nicht installiert: antivirus_t fehlt"
+
+msgid "clamd/freshclam not in their SELinux domain antivirus_t"
+msgstr "clamd/freshclam nicht in ihrer SELinux-Domäne antivirus_t"
+
+msgid "fail2ban runs without its own SELinux domain"
+msgstr "fail2ban läuft ohne eigene SELinux-Domäne"
+
+msgid "fail2ban-selinux is not installed: fail2ban_t is missing"
+msgstr "fail2ban-selinux ist nicht installiert: fail2ban_t fehlt"
+
+msgid "Signing key of eFa 5 still trusted"
+msgstr "Signaturschlüssel von eFa 5 gilt noch als vertrauenswürdig"
+
+msgid "clamd and freshclam: their files labelled again, the services restarted, so they run as antivirus_t"
+msgstr "clamd und freshclam: Dateien neu gekennzeichnet, Dienste neu gestartet, damit sie als antivirus_t laufen"
+
+msgid "{package} installed from the repositories of the system, the programs it labels restarted"
+msgstr "{package} wird aus den Repositories des Systems installiert, die davon gekennzeichneten Programme starten neu"
+
+msgid "Packages of eFa 5 are still installed, the key stays: {names}"
+msgstr "Pakete von eFa 5 sind noch installiert, der Schlüssel bleibt: {names}"
+
+msgid "the signing key {key} of eFa 5 is taken out of the package database (no package of eFa 5 is left)"
+msgstr "Der Signaturschlüssel {key} von eFa 5 wird aus der Paketdatenbank entfernt (kein Paket von eFa 5 ist mehr da)"
+
+msgid "Zone {zone} lets everything in too: choose a zone that allows only what is needed, such as public."
+msgstr "Auch Zone {zone} lässt alles herein: eine Zone wählen, die nur das Nötige erlaubt, etwa public."
+
+msgid "A firewall change waits for confirmation: confirm it or let it revert first."
+msgstr "Eine Firewall-Änderung wartet auf Bestätigung: zuerst bestätigen oder zurücknehmen lassen."
+
+msgid "interface {name}: zone {old} -> {new}"
+msgstr "Interface {name}: Zone {old} -> {new}"
+
+msgid "zone {zone}: port {port} opened (eFa-next needs it)"
+msgstr "Zone {zone}: Port {port} geöffnet (eFa-next braucht ihn)"
+
+msgid "zone {zone}: port {port} opened"
+msgstr "Zone {zone}: Port {port} geöffnet"
+
+msgid "Everything else that listens is no longer reachable from outside through this interface."
+msgstr "Alles andere, was lauscht, ist über dieses Interface von außen nicht mehr erreichbar."
+
+msgid "The change is taken back after 5 minutes unless you confirm it."
+msgstr "Die Änderung wird nach 5 Minuten zurückgenommen, wenn Sie sie nicht bestätigen."
+
+msgid "Zone {zone} opens port {port} with {what}, which opens more ports too: split it in the firewall first."
+msgstr "Zone {zone} öffnet Port {port} mit {what}, was auch weitere Ports öffnet: zuerst in der Firewall aufteilen."
+
+msgid "{line}: named as not part of eFa-next; nothing in the firewall changes"
+msgstr "{line}: als nicht zu eFa-next gehörend benannt; an der Firewall ändert sich nichts"
+
+msgid "Zone {zone} lets everything in: solve that finding first (move the interface into a zone such as public)."
+msgstr "Zone {zone} lässt alles herein: zuerst diesen Befund beheben (das Interface in eine Zone wie public verschieben)."
+
+msgid "Networks: at least one network that may connect."
+msgstr "Netze: mindestens ein Netz, das sich verbinden darf."
+
+msgid "zone {zone}: closed for everybody: {what}"
+msgstr "Zone {zone}: für alle geschlossen: {what}"
+
+msgid "zone {zone}: port {port} only from {net}"
+msgstr "Zone {zone}: Port {port} nur aus {net}"
+
+msgid "No zone opens port {port} to everybody: the firewall blocks it already. Run the check again."
+msgstr "Keine Zone öffnet Port {port} für alle: Die Firewall sperrt ihn bereits. Die Prüfung erneut ausführen."
+
+msgid "The program itself is not stopped or changed (eFa-next only names a foreign service)."
+msgstr "Das Programm selbst wird weder gestoppt noch geändert (eFa-next benennt einen fremden Dienst nur)."
+
+msgid "Zone {zone} has no rules (any more)."
+msgstr "Zone {zone} hat keine Regeln (mehr)."
+
+msgid "No rule of this zone only drops or rejects a source address: nothing to take over."
+msgstr "Keine Regel dieser Zone verwirft oder verweigert nur eine Quelladresse: nichts zu übernehmen."
+
+msgid "{count} addresses or networks of {rules} rules into the eFa-next blocklist own (all ports), which works for every interface"
+msgstr "{count} Adressen oder Netze aus {rules} Regeln in die eFa-next-Sperrliste own (alle Ports), die für jedes Interface wirkt"
+
+msgid "{count} left out: relay networks, admins, cluster nodes or own addresses are never blocked ({names})"
+msgstr "{count} ausgelassen: Relay-Netze, Admins, Cluster-Knoten oder eigene Adressen werden nie gesperrt ({names})"
+
+msgid "then the {rules} rules removed from zone {zone} (a copy of the zone first)"
+msgstr "danach die {rules} Regeln aus Zone {zone} entfernt (vorher eine Kopie der Zone)"
+
+msgid "Rules such as: {sample}"
+msgstr "Regeln wie: {sample}"
+
+msgid "{rules} rules removed from zone {zone} (a copy of the zone file first, in {folder})"
+msgstr "{rules} Regeln aus Zone {zone} entfernt (vorher eine Kopie der Zonendatei in {folder})"
+
 msgid "Chosen security standards not fulfilled: {names} (Security standards, check of {when})."
 msgstr "Gewählte Sicherheitsstandards nicht erfüllt: {names} (Sicherheitsstandards, Prüfung vom {when})."
 
@@ -5481,6 +5730,30 @@ msgstr "unbekannt"
 
 msgid "all nodes"
 msgstr "alle Knoten"
+
+msgid "The test alarm did not reach the webhook: {error}. It is kept; check the address."
+msgstr "Der Testalarm hat den Webhook nicht erreicht: {error}. Er bleibt gespeichert; prüfen Sie die Adresse."
+
+msgid "The space lasts about {days} days at the mail of the last day. {estimate}"
+msgstr "Der Platz reicht bei der Mail des letzten Tages etwa {days} Tage. {estimate}"
+
+msgid "No mail of the last day to estimate from yet. {estimate}"
+msgstr "Noch keine Mail des letzten Tages für eine Schätzung. {estimate}"
+
+msgid "Outage mode on since {since} ({by}): mail for the servers that are down waits up to 30 days in the queue."
+msgstr "Ausfallmodus an seit {since} ({by}): Mail für die ausgefallenen Server wartet bis zu 30 Tage in der Warteschlange."
+
+msgid "The outage mode ends: the queue lifetime goes back to {lifetime} once no mail waits longer."
+msgstr "Der Ausfallmodus endet: Die Lebensdauer der Warteschlange geht auf {lifetime} zurück, sobald keine Mail länger wartet."
+
+msgid "Little space for the queue: {free} MB free; below {refuse} MB new mail is refused for a while (4xx)."
+msgstr "Wenig Platz für die Warteschlange: {free} MB frei; unter {refuse} MB wird neue Mail vorübergehend abgelehnt (4xx)."
+
+msgid "The outage mode has no alarm way outside: an alarm to the admin address may wait for the server that is down. Set an alarm address outside your domains or a webhook."
+msgstr "Der Ausfallmodus hat keinen Alarmweg nach außen: Ein Alarm an die Admin-Adresse wartet womöglich auf den ausgefallenen Server. Setzen Sie eine Alarmadresse außerhalb Ihrer Domains oder einen Webhook."
+
+msgid "The outage mode does not go on by itself: on is recommended (after 30 minutes of outage mail waits 30 days instead of being bounced)."
+msgstr "Der Ausfallmodus geht nicht von selbst an: an wird empfohlen (nach 30 Minuten Ausfall wartet Mail 30 Tage, statt zurückgeschickt zu werden)."
 
 msgid "Let's Encrypt is paused until {until} after a failed request ({reason}). The certificate stays as it was."
 msgstr "Let's Encrypt ist nach einer gescheiterten Anfrage bis {until} pausiert ({reason}). Das Zertifikat bleibt, wie es war."
@@ -5712,6 +5985,9 @@ msgstr "Code per Mail senden"
 
 msgid "The passkey did not work. Log in with password and code."
 msgstr "Der Passkey hat nicht funktioniert. Mit Passwort und Code anmelden."
+
+msgid "Only while your mail server is down and the outage mode is on: your mail address, the emergency password you set up beforehand and the code of your 2FA app. It opens only the emergency access to your mail."
+msgstr "Nur solange Ihr Mailserver ausgefallen und der Ausfallmodus an ist: Ihre Mail-Adresse, das vorher eingerichtete Notfall-Passwort und der Code Ihrer 2FA-App. Sie öffnet nur den Notfallzugriff auf Ihre Mail."
 
 msgid "Quarantine of your own mailbox:"
 msgstr "Quarantäne des eigenen Postfachs:"
@@ -6196,6 +6472,12 @@ msgstr "Mehr auf dieser Seite in der Expertenansicht:"
 msgid "Show"
 msgstr "Anzeigen"
 
+msgid "yes"
+msgstr "ja"
+
+msgid "no"
+msgstr "nein"
+
 msgid "stored"
 msgstr "gespeichert"
 
@@ -6423,6 +6705,15 @@ msgstr "Funktion wünschen oder verbessern"
 
 msgid "Log out"
 msgstr "Abmelden"
+
+msgid "Your mail server cannot be reached right now. New mail for you waits here, in the emergency access to your mail."
+msgstr "Ihr Mailserver ist gerade nicht erreichbar. Neue Mail für Sie wartet hier, im Notfallzugriff auf Ihre Mail."
+
+msgid "The outage mode ends: the queue lifetime goes back once no mail waits longer."
+msgstr "Der Ausfallmodus endet: Die Lebensdauer der Warteschlange geht zurück, sobald keine Mail länger wartet."
+
+msgid "Outage mode on since {}: mail for the servers that are down waits up to 30 days in the queue."
+msgstr "Ausfallmodus an seit {}: Mail für die ausgefallenen Server wartet bis zu 30 Tage in der Warteschlange."
 
 msgid "Break-glass admin {}"
 msgstr "Notfall-Admin {}"
@@ -6883,12 +7174,6 @@ msgstr "{} Updates"
 msgid "Restart needed"
 msgstr "Neustart nötig"
 
-msgid "yes"
-msgstr "ja"
-
-msgid "no"
-msgstr "nein"
-
 msgid "Restart"
 msgstr "Neu starten"
 
@@ -7323,6 +7608,9 @@ msgstr "Größe"
 
 msgid "The quarantine is empty."
 msgstr "Die Quarantäne ist leer."
+
+msgid "Every day"
+msgstr "Täglich"
 
 msgid "No group yet."
 msgstr "Noch keine Gruppe."
@@ -7960,6 +8248,42 @@ msgstr "Prüft SPF, DKIM, DMARC, MTA-STS und TLS-RPT jeder Domain alle 6 Stunden
 msgid "Details of a domain"
 msgstr "Details einer Domain"
 
+msgid "Finding"
+msgstr "Befund"
+
+msgid "Detail"
+msgstr "Detail"
+
+msgid "What to do"
+msgstr "Was zu tun ist"
+
+msgid "Solve or ignore"
+msgstr "Beheben oder ignorieren"
+
+msgid "No findings."
+msgstr "Keine Befunde."
+
+msgid "Ignored"
+msgstr "Ignoriert"
+
+msgid "Until"
+msgstr "Bis"
+
+msgid "for good"
+msgstr "dauerhaft"
+
+msgid "The finding is shown again."
+msgstr "Der Befund wird wieder angezeigt."
+
+msgid "Findings of all nodes"
+msgstr "Befunde aller Knoten"
+
+msgid "Loading ..."
+msgstr "Wird geladen ..."
+
+msgid "This node shows its own findings. The master shows those of every node and can solve a finding for all nodes."
+msgstr "Dieser Knoten zeigt seine eigenen Befunde. Der Master zeigt die aller Knoten und kann einen Befund für alle Knoten beheben."
+
 msgid "Self check"
 msgstr "Selbstprüfung"
 
@@ -8008,6 +8332,9 @@ msgstr "Aktives Profil"
 msgid "Web interface"
 msgstr "Weboberfläche"
 
+msgid "Findings of the self check"
+msgstr "Befunde der Selbstprüfung"
+
 msgid "On: the service monitor does not restart stopped services. Switch it off when you are done."
 msgstr "An: Die Dienstüberwachung startet gestoppte Dienste nicht neu. Ausschalten, wenn Sie fertig sind."
 
@@ -8046,6 +8373,42 @@ msgstr "Als ZIP exportieren"
 
 msgid "Download ZIP"
 msgstr "ZIP herunterladen"
+
+msgid "set"
+msgstr "eingerichtet"
+
+msgid "by hand"
+msgstr "von Hand"
+
+msgid "automatic"
+msgstr "automatisch"
+
+msgid "returning"
+msgstr "auf dem Weg zurück"
+
+msgid "up"
+msgstr "erreichbar"
+
+msgid "down"
+msgstr "nicht erreichbar"
+
+msgid "not asked yet"
+msgstr "noch nicht gefragt"
+
+msgid "low"
+msgstr "wenig"
+
+msgid "full"
+msgstr "voll"
+
+msgid "more than a year"
+msgstr "mehr als ein Jahr"
+
+msgid "no, only while the outage mode is on"
+msgstr "nein, nur solange der Ausfallmodus an ist"
+
+msgid "on: unknown addresses without a cached answer get 450, the sender tries again"
+msgstr "an: unbekannte Adressen ohne gespeicherte Antwort bekommen 450, der Absender versucht es später wieder"
 
 msgid "CPU"
 msgstr "CPU"
@@ -8308,6 +8671,12 @@ msgstr "Wartungsmodus ist an"
 msgid "Some values of the dashboard could not be read; the details are in the log of efa-web."
 msgstr "Einige Werte des Dashboards konnten nicht gelesen werden; Details stehen im Protokoll von efa-web."
 
+msgid "{} ignored, {} of them problems"
+msgstr "{} ignoriert, davon {} Probleme"
+
+msgid "{} ignored"
+msgstr "{} ignoriert"
+
 msgid "Unknown"
 msgstr "Unbekannt"
 
@@ -8500,6 +8869,204 @@ msgstr "Neuer Disclaimer"
 msgid "New archive target"
 msgstr "Neues Archivziel"
 
+msgid "Move the interface into a zone that allows only what is needed"
+msgstr "Das Interface in eine Zone verschieben, die nur das Nötige erlaubt"
+
+msgid "eFa-next keeps mail, web, SSH and the cluster port open; you choose what else stays reachable. Taken back after 5 minutes unless you confirm."
+msgstr "eFa-next hält Mail, Web, SSH und den Cluster-Port offen; Sie wählen, was sonst erreichbar bleibt. Ohne Bestätigung nach 5 Minuten zurückgenommen."
+
+msgid "Move an interface into this zone"
+msgstr "Ein Interface in diese Zone verschieben"
+
+msgid "Its rules then apply to that interface; eFa-next keeps mail, web, SSH and the cluster port open."
+msgstr "Ihre Regeln gelten dann für dieses Interface; eFa-next hält Mail, Web, SSH und den Cluster-Port offen."
+
+msgid "Take the blocked addresses into the eFa-next blocklist"
+msgstr "Die gesperrten Adressen in die Sperrliste von eFa-next übernehmen"
+
+msgid "The source addresses of the drop and reject rules go into the blocklist own, which works for every interface."
+msgstr "Die Quelladressen der drop- und reject-Regeln kommen in die Sperrliste own, die für jedes Interface wirkt."
+
+msgid "Remove the rules"
+msgstr "Die Regeln entfernen"
+
+msgid "A copy of the zone is kept first; the zone is not used, nothing changes for traffic."
+msgstr "Zuerst wird eine Kopie der Zone abgelegt; die Zone wird nicht benutzt, für den Verkehr ändert sich nichts."
+
+msgid "Allow the port only from chosen networks"
+msgstr "Den Port nur aus gewählten Netzen erlauben"
+
+msgid "A firewall rule with the source networks; the program itself is not changed."
+msgstr "Eine Firewall-Regel mit den Quellnetzen; das Programm selbst wird nicht geändert."
+
+msgid "Close the port in the firewall"
+msgstr "Den Port in der Firewall schließen"
+
+msgid "The program keeps running, it is no longer reachable from outside."
+msgstr "Das Programm läuft weiter, ist aber von außen nicht mehr erreichbar."
+
+msgid "Name the service as not part of eFa-next"
+msgstr "Den Dienst als nicht zu eFa-next gehörend benennen"
+
+msgid "It is listed under the services not part of eFa-next and no longer counted as a finding."
+msgstr "Er steht dann bei den Diensten, die nicht zu eFa-next gehören, und zählt nicht mehr als Befund."
+
+msgid "Label the files again and restart clamd"
+msgstr "Die Dateien neu kennzeichnen und clamd neu starten"
+
+msgid "The files of clamd and freshclam get their labels again, then a restart; the check runs again."
+msgstr "Die Dateien von clamd und freshclam bekommen ihre Labels zurück, dann ein Neustart; die Prüfung läuft erneut."
+
+msgid "Install the policy package"
+msgstr "Das Richtlinienpaket installieren"
+
+msgid "From the repositories of the system; the programs it labels restart."
+msgstr "Aus den Repositorys des Systems; die Programme, die es kennzeichnet, starten neu."
+
+msgid "Remove the signing key of eFa 5"
+msgstr "Den Signaturschlüssel von eFa 5 entfernen"
+
+msgid "Only when no package of eFa 5 is left."
+msgstr "Nur, wenn kein Paket von eFa 5 mehr installiert ist."
+
+msgid "What do you want to do?"
+msgstr "Was möchten Sie tun?"
+
+msgid "Open the setting"
+msgstr "Einstellung öffnen"
+
+msgid "Where"
+msgstr "Wo"
+
+msgid "How should it be solved?"
+msgstr "Wie soll er behoben werden?"
+
+msgid "Listens on the network now"
+msgstr "Lauscht jetzt im Netz"
+
+msgid "What stays reachable from outside"
+msgstr "Was von außen erreichbar bleibt"
+
+msgid "Always: {}, and the cluster port for the other nodes."
+msgstr "Immer: {} und der Cluster-Port für die anderen Knoten."
+
+msgid "Nothing else listens on the network."
+msgstr "Sonst lauscht nichts im Netz."
+
+msgid "Only from these networks (for the ticked ports, empty: from everywhere)"
+msgstr "Nur aus diesen Netzen (für die angehakten Ports, leer: von überall)"
+
+msgid "Networks that may connect"
+msgstr "Netze, die sich verbinden dürfen"
+
+msgid "Comment, such as what the service is"
+msgstr "Kommentar, etwa was der Dienst ist"
+
+msgid "{} rules, {} of them only block a source address."
+msgstr "{} Regeln, davon sperren {} nur eine Quelladresse."
+
+msgid "Then remove the rules from the zone"
+msgstr "Danach die Regeln aus der Zone entfernen"
+
+msgid "No, keep them"
+msgstr "Nein, behalten"
+
+msgid "Yes, a copy of the zone is kept first"
+msgstr "Ja, zuerst wird eine Kopie der Zone abgelegt"
+
+msgid "Ignore for"
+msgstr "Ignorieren für"
+
+msgid "{} days"
+msgstr "{} Tage"
+
+msgid "Reason (at least 5 characters, in the audit log)"
+msgstr "Begründung (mindestens 5 Zeichen, im Audit-Log)"
+
+msgid "What will change"
+msgstr "Was sich ändert"
+
+msgid "Started: the master first, then node by node. The progress shows under Findings of all nodes."
+msgstr "Gestartet: zuerst der Master, dann Knoten für Knoten. Der Fortschritt steht unter Befunde aller Knoten."
+
+msgid "Done on this host."
+msgstr "Auf diesem Host erledigt."
+
+msgid "Solved: the check of this finding is clean now."
+msgstr "Behoben: die Prüfung dieses Befunds ist jetzt sauber."
+
+msgid "Done, but the check still finds it:"
+msgstr "Erledigt, aber die Prüfung findet ihn noch:"
+
+msgid "Check that you still have access, then keep the change. Otherwise it is taken back at {}."
+msgstr "Prüfen Sie, ob Sie noch Zugriff haben, dann behalten Sie die Änderung. Sonst wird sie um {} zurückgenommen."
+
+msgid "The firewall change is kept."
+msgstr "Die Firewall-Änderung bleibt."
+
+msgid "Keep the change"
+msgstr "Änderung behalten"
+
+msgid "Last job"
+msgstr "Letzter Auftrag"
+
+msgid "solved"
+msgstr "behoben"
+
+msgid "done, the finding is still there"
+msgstr "erledigt, der Befund ist noch da"
+
+msgid "Not reached"
+msgstr "Nicht erreicht"
+
+msgid "No findings on any node."
+msgstr "Auf keinem Knoten Befunde."
+
+msgid "No such finding (any more): run the check again."
+msgstr "Diesen Befund gibt es (nicht mehr): Prüfung erneut ausführen."
+
+msgid "Solve it"
+msgstr "Beheben"
+
+msgid "A wizard asks how, shows what changes, then applies it."
+msgstr "Ein Assistent fragt nach dem Weg, zeigt die Änderungen und wendet sie dann an."
+
+msgid "Ignore for a while"
+msgstr "Eine Zeit lang ignorieren"
+
+msgid "7, 30 or 90 days, then it counts again."
+msgstr "7, 30 oder 90 Tage, danach zählt er wieder."
+
+msgid "Ignore for good"
+msgstr "Dauerhaft ignorieren"
+
+msgid "Until you show it again."
+msgstr "Bis Sie ihn wieder anzeigen."
+
+msgid "This node only"
+msgstr "Nur dieser Knoten"
+
+msgid "All nodes with this finding"
+msgstr "Alle Knoten mit diesem Befund"
+
+msgid "Node {}"
+msgstr "Knoten {}"
+
+msgid "Choose a value from the list."
+msgstr "Wählen Sie einen Wert aus der Liste."
+
+msgid "A reason of at least 5 characters."
+msgstr "Eine Begründung mit mindestens 5 Zeichen."
+
+msgid "Ignored for {} days, then it counts again."
+msgstr "Für {} Tage ignoriert, danach zählt er wieder."
+
+msgid "Ignored until you show it again."
+msgstr "Ignoriert, bis Sie ihn wieder anzeigen."
+
+msgid "It no longer counts for the level, the dashboard, the banner and the admin mail; it stays visible under Ignored."
+msgstr "Er zählt nicht mehr für die Stufe, das Dashboard, das Banner und die Admin-Mail; er bleibt unter Ignoriert sichtbar."
+
 msgid "Mail system"
 msgstr "Mailsystem"
 
@@ -8688,9 +9255,6 @@ msgstr "Netzwerkschnittstelle"
 
 msgid "The network interface this server receives mail on."
 msgstr "Die Netzwerkschnittstelle, über die dieser Server Mail empfängt."
-
-msgid "Interface"
-msgstr "Schnittstelle"
 
 msgid "Choose one of the interfaces."
 msgstr "Wählen Sie eine der Schnittstellen."
@@ -9238,6 +9802,9 @@ msgstr "Standard: was täglich gebraucht wird"
 msgid "Expert: all settings and values"
 msgstr "Experte: alle Einstellungen und Werte"
 
+msgid "Only show what would change"
+msgstr "Nur zeigen, was sich ändern würde"
+
 msgid "Yes, do it: every node takes all settings anew"
 msgstr "Ja, ausführen: jeder Knoten übernimmt alle Einstellungen neu"
 
@@ -9348,9 +9915,6 @@ msgstr "Markdown für die Release-Dokumente"
 
 msgid "PDF file to write"
 msgstr "Zu schreibende PDF-Datei"
-
-msgid "Every day"
-msgstr "Täglich"
 
 msgid "Unused"
 msgstr "Unbenutzt"
@@ -9687,6 +10251,18 @@ msgstr "Alarm ab so vielen Mails"
 
 msgid "Alarm when a mail waits this many hours"
 msgstr "Alarm, wenn eine Mail so viele Stunden wartet"
+
+msgid "Outage mode now (off goes back once it is safe)"
+msgstr "Ausfallmodus jetzt (aus geht zurück, sobald es sicher ist)"
+
+msgid "On by itself after 30 minutes of outage"
+msgstr "Von selbst an nach 30 Minuten Ausfall"
+
+msgid "Alarm address outside your domains"
+msgstr "Alarmadresse außerhalb Ihrer Domains"
+
+msgid "Alarm webhook (https)"
+msgstr "Alarm-Webhook (https)"
 
 msgid "S3 or compatible"
 msgstr "S3 oder kompatibel"
@@ -11224,6 +11800,27 @@ msgstr "Ausgehende Mail schaltet auf einen Ersatz-Uplink um, wenn der Haupt-Upli
 msgid "One round of the failover watch (it runs every minute by itself)."
 msgstr "Eine Runde der Überwachung (läuft jede Minute von selbst)."
 
+msgid "The outage mode: on, off or on its way back, each receiving server up or down, the free space of the queue and how long it lasts (an estimate)."
+msgstr "Der Ausfallmodus: an, aus oder auf dem Weg zurück, jeder empfangende Server erreichbar oder nicht, der freie Platz der Warteschlange und wie lange er reicht (eine Schätzung)."
+
+msgid "While the mail servers behind this one are down, mail waits 30 days instead of being bounced; new mail is refused for a while before the disk is full."
+msgstr "Solange die Mailserver hinter diesem ausgefallen sind, wartet Mail 30 Tage, statt zurückgeschickt zu werden; neue Mail wird vorübergehend abgelehnt, bevor die Platte voll ist."
+
+msgid "One round of the outage mode watch (it runs every minute by itself)."
+msgstr "Eine Runde der Überwachung des Ausfallmodus (sie läuft jede Minute von selbst)."
+
+msgid "Whether the outage mode is on, for the banner of every page."
+msgstr "Ob der Ausfallmodus an ist, für den Hinweis auf jeder Seite."
+
+msgid "Whether your emergency login is set up; it works only while the outage mode is on."
+msgstr "Ob Ihre Notfall-Anmeldung eingerichtet ist; sie gilt nur, solange der Ausfallmodus an ist."
+
+msgid "A password for emergencies with the code of your 2FA app: you read your new mail when the normal login fails with the mail server."
+msgstr "Ein Passwort für Notfälle mit dem Code Ihrer 2FA-App: Sie lesen Ihre neue Mail, wenn die normale Anmeldung mit dem Mailserver ausfällt."
+
+msgid "Checks an emergency login of the portal (only while the outage mode is on)."
+msgstr "Prüft eine Notfall-Anmeldung des Portals (nur solange der Ausfallmodus an ist)."
+
 msgid "A whole mailbox of the emergency access as ZIP or mbox: you get a number, the download works once within 15 minutes."
 msgstr "Ein ganzes Postfach des Notfallzugriffs als ZIP oder mbox: Sie bekommen eine Nummer, der Download geht einmal innerhalb von 15 Minuten."
 
@@ -12202,8 +12799,23 @@ msgstr "Führt die Sicherheits-Selbstprüfung täglich aus und warnt bei neuen B
 msgid "Also checks the installed packages against the open OVAL data of the distribution, which lists known CVEs. The data is loaded once a day."
 msgstr "Prüft die installierten Pakete zusätzlich gegen die offenen OVAL-Daten der Distribution, die bekannte CVEs auflisten. Die Daten werden einmal täglich geladen."
 
-msgid "Shows the last result of the security self check."
-msgstr "Zeigt das letzte Ergebnis der Sicherheits-Selbstprüfung."
+msgid "Shows the last result of the security self check. Each finding has the button Solve or ignore: a small wizard solves it after a preview, or ignores it for a while or for good with a reason."
+msgstr "Zeigt das letzte Ergebnis der Sicherheits-Selbstprüfung. Jeder Befund hat den Knopf Beheben oder ignorieren: ein kleiner Assistent behebt ihn nach einer Vorschau oder ignoriert ihn mit Begründung eine Zeit lang oder dauerhaft."
+
+msgid "Ignores one finding of the security self check for 7, 30 or 90 days or for good, with a reason for the audit log; it then counts nowhere until shown again."
+msgstr "Ignoriert einen Befund der Sicherheits-Selbstprüfung für 7, 30 oder 90 Tage oder dauerhaft, mit Begründung für das Audit-Log; bis er wieder angezeigt wird, zählt er nirgends."
+
+msgid "Solves one finding of the security self check the way its wizard chose. Firewall changes are taken back after 5 minutes unless confirmed."
+msgstr "Behebt einen Befund der Sicherheits-Selbstprüfung so, wie sein Assistent es gewählt hat. Firewall-Änderungen werden ohne Bestätigung nach 5 Minuten zurückgenommen."
+
+msgid "What the solve wizard of one finding may choose on this host: zones, interfaces and what listens on the network."
+msgstr "Was der Behebungs-Assistent eines Befunds auf diesem Host wählen kann: Zonen, Interfaces und was im Netz lauscht."
+
+msgid "The findings of the security self check of every node; the same finding of several nodes in one row."
+msgstr "Die Befunde der Sicherheits-Selbstprüfung jedes Knotens; derselbe Befund mehrerer Knoten in einer Zeile."
+
+msgid "The progress of a finding solved on the nodes: the master first, then node by node."
+msgstr "Der Fortschritt eines auf den Knoten behobenen Befunds: zuerst der Master, dann Knoten für Knoten."
 
 msgid "A security.txt file (RFC 9116) for a domain, valid for a year, to put on its web server under /.well-known/."
 msgstr "Eine security.txt-Datei (RFC 9116) für eine Domain, ein Jahr gültig, für ihren Webserver unter /.well-known/."
@@ -12955,6 +13567,33 @@ msgstr "Eine Domain, deren Schlüssel in einem Modul liegt."
 msgid "On: the software key signs; off: the module again."
 msgstr "An: Der Software-Schlüssel signiert; aus: wieder das Modul."
 
+msgid "On now: mail waits 30 days, new mail is refused for a while (4xx) before the disk is full; the page says how long the space lasts (an estimate, no promise). Off: back to the lifetime of before once no mail waits longer, so none bounces."
+msgstr "An jetzt: Mail wartet 30 Tage, neue Mail wird vorübergehend abgelehnt (4xx), bevor die Platte voll ist; die Seite sagt, wie lange der Platz reicht (eine Schätzung, keine Garantie). Aus: zurück zur früheren Lebensdauer, sobald keine Mail länger wartet, so kommt keine zurück."
+
+msgid "On: the watch greets each receiving server every minute and switches the outage mode on after 30 minutes down, and off again when all answer."
+msgstr "An: Die Überwachung begrüßt jede Minute jeden empfangenden Server und schaltet den Ausfallmodus nach 30 Minuten Ausfall an und wieder aus, wenn alle antworten."
+
+msgid "An address outside your own domains (their mail would wait for the server that is down), such as the mobile mail of the admin. - removes it."
+msgstr "Eine Adresse außerhalb Ihrer eigenen Domains (deren Mail würde auf den ausgefallenen Server warten), etwa die mobile Mail des Admins. - entfernt sie."
+
+msgid "An https address that gets a POST with JSON (title, text, host) on every change: a chat, a push service or an SMS gateway. Empty keeps it, - removes it."
+msgstr "Eine https-Adresse, die bei jeder Änderung einen POST mit JSON (title, text, host) bekommt: ein Chat, ein Push-Dienst oder ein SMS-Gateway. Leer behält sie, - entfernt sie."
+
+msgid "Only for a webhook not shown to be in the EU: the confirmation, kept in the audit log. With the EU link of the setup only services in the EU."
+msgstr "Nur für einen Webhook, der nicht als EU-Dienst erkannt ist: die Bestätigung, im Audit-Log festgehalten. Mit dem EU-Bezug der Einrichtung nur Dienste in der EU."
+
+msgid "On sets up the emergency login; off removes it."
+msgstr "An richtet die Notfall-Anmeldung ein; aus entfernt sie."
+
+msgid "The current code of your 2FA app: the emergency login needs it at every login too."
+msgstr "Der aktuelle Code Ihrer 2FA-App: Die Notfall-Anmeldung braucht ihn auch bei jeder Anmeldung."
+
+msgid "A password of its own, not the one of your normal login; at least 12 characters."
+msgstr "Ein eigenes Passwort, nicht das Ihrer normalen Anmeldung; mindestens 12 Zeichen."
+
+msgid "The same password again."
+msgstr "Dasselbe Passwort noch einmal."
+
 msgid "On: the watch asks every minute and switches after 3 misses; off: back to the main uplink."
 msgstr "An: Die Überwachung fragt jede Minute und schaltet nach 3 Fehlschlägen um; aus: zurück auf den Haupt-Uplink."
 
@@ -13164,6 +13803,45 @@ msgstr "Die Adresse oder @domain des Schlüssels."
 
 msgid "Own or partner key, S/MIME or PGP."
 msgstr "Eigener oder Partner-Schlüssel, S/MIME oder PGP."
+
+msgid "The key of the finding, as security-status shows it."
+msgstr "Der Schlüssel des Befunds, wie security-status ihn zeigt."
+
+msgid "temp: for some days; permanent: until shown again; remove: shows it again."
+msgstr "temp: für einige Tage; permanent: bis er wieder angezeigt wird; remove: zeigt ihn wieder an."
+
+msgid "For temp: 7, 30 or 90 days, then the finding counts again."
+msgstr "Für temp: 7, 30 oder 90 Tage, danach zählt der Befund wieder."
+
+msgid "Why the finding does not matter here; it goes to the audit log."
+msgstr "Warum der Befund hier keine Rolle spielt; das kommt ins Audit-Log."
+
+msgid "On the master: this host, all nodes that have the finding, or one node."
+msgstr "Auf dem Master: dieser Host, alle Knoten mit dem Befund oder ein Knoten."
+
+msgid "How the finding is solved; each kind of finding has its own choices."
+msgstr "Wie der Befund behoben wird; jede Art von Befund hat ihre eigene Auswahl."
+
+msgid "The firewall zone the interface moves into; never one that lets everything in."
+msgstr "Die Firewall-Zone, in die das Interface wechselt; nie eine, die alles hereinlässt."
+
+msgid "The interface that moves into the zone."
+msgstr "Das Interface, das in die Zone wechselt."
+
+msgid "Ports besides those of eFa-next that stay reachable from outside."
+msgstr "Ports neben denen von eFa-next, die von außen erreichbar bleiben."
+
+msgid "Only these networks may reach the port or the extra ports."
+msgstr "Nur diese Netze dürfen den Port oder die weiteren Ports erreichen."
+
+msgid "What the foreign service is, for the list of services not part of eFa-next."
+msgstr "Was der fremde Dienst ist, für die Liste der Dienste, die nicht zu eFa-next gehören."
+
+msgid "yes: the rules of the unused zone are removed after their addresses went into the blocklist."
+msgstr "yes: die Regeln der unbenutzten Zone werden entfernt, nachdem ihre Adressen in die Sperrliste gekommen sind."
+
+msgid "yes: only shows what would change."
+msgstr "yes: zeigt nur, was sich ändern würde."
 
 msgid "The key of the warning, as shown under the last result."
 msgstr "Der Schlüssel der Warnung, wie im letzten Ergebnis angezeigt."
@@ -14359,9 +15037,6 @@ msgstr "spam, attachments, lists, disclaimer oder reports; mehrere mit Kommas."
 msgid "At least 12 characters; the other host needs it to read the file."
 msgstr "Mindestens 12 Zeichen; der andere Host braucht es, um die Datei zu lesen."
 
-msgid "The same password again."
-msgstr "Dasselbe Passwort noch einmal."
-
 msgid "yes takes the values over; empty only shows them."
 msgstr "yes übernimmt die Werte; leer zeigt sie nur."
 
@@ -15096,9 +15771,6 @@ msgstr "on härtet den Punkt, off stellt den Stand her, der vor der Änderung du
 
 msgid "The change was not applied:"
 msgstr "Die Änderung wurde nicht angewendet:"
-
-msgid "Choose a value from the list."
-msgstr "Wählen Sie einen Wert aus der Liste."
 
 msgid "This field is required."
 msgstr "Dieses Feld ist nötig."

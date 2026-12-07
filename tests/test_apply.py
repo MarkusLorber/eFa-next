@@ -294,6 +294,8 @@ class FirstBootTests(RootTestCase):
         self.assertIn(["freshclam"], self.runner.calls)
         self.assertIn(["efactl", "cdr-set", "--mode", "on"], self.runner.calls)
         self.assertIn(["efactl", "bec-set", "--mode", "on", "--score_pattern", "2"], self.runner.calls)
+        # 6.0.0.9: a new install has the outage mode on by itself after 30 minutes of outage (an upgrade keeps it off).
+        self.assertIn(["efactl", "continuity-set", "--auto", "on"], self.runner.calls)
         self.assertIn("no internet access", self.all_logs())
 
     def test_first_boot_starts_the_web_interface_after_the_wizard(self):

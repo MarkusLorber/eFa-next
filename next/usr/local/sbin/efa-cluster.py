@@ -51,7 +51,8 @@ CONNECTION_SECONDS = 120
 # What the master may run on a node, for the view over all nodes (9c): mail log, quarantine, queue, and their actions.
 MASTER_RUNS = {'maillog-search', 'quarantine-list', 'quarantine-show', 'quarantine-release', 'quarantine-delete',
                'queue-list', 'queue-show', 'queue-action', 'status', 'cve-watch-status', 'update-install', 'update-staged-set', 'update-staged-run',
-               'ssh-profile-status'}  # read only: whether a node confirmed its SSH profile after the hardening of the cluster
+               'ssh-profile-status',  # read only: whether a node confirmed its SSH profile after the hardening of the cluster
+               'security-status'}  # read only: the findings of the security self check for the view of the master
 ARG_CHARS = set('abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@._-:+ ')
 JOURNAL_PAGE = 200
 # 6.0.0.7: the quarantine of the users over all nodes. Any member may ask about held mail; the login comes along, and efactl
@@ -1039,6 +1040,27 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(body.get('values'), dict):
                 return self.answer(400, {'error': 'no values'})
             done = subprocess.run([EFACTL, 'cluster-harden-apply'], input=json.dumps({key: body.get(key) for key in ('values', 'preview', 'ssh')}),
+                                  capture_output=True, text=True, timeout=600, env={**os.environ, 'EFA_ETC': ETC})
+            try:
+                return self.answer(200, json.loads(done.stdout))
+            except ValueError:
+                return self.answer(200, {'error': (done.stderr or done.stdout)[-300:]})
+        if self.path == '/v1/secfix':
+            # 2026-12-01: a finding of the security check solved or ignored for all nodes. Like /v1/harden: the current master
+            # only, a job never seen before; efactl cluster-secfix-apply checks every value as for its own web interface.
+            state = efa_cluster.read_state(ETC)
+            if self.peer() != 'master' or state.get('role') != 'client' or state.get('pending') or state.get('mode', 'master-client') not in ('ha', 'master-client'):
+                return self.answer(403, {'error': 'only the master of this node, which takes part'})
+            problem = take_job(body, 'secfix')
+            if problem:
+                if not self.throttle.allow('job ' + self.client_address[0]):
+                    return self.answer(429, {'error': 'too many tries'})
+                syslog.syslog(syslog.LOG_WARNING, f'efa-cluster /v1/secfix refused: {problem}')
+                audit_refusal(self.client_address[0], f'/v1/secfix: {problem}')
+                return self.answer(409, {'error': problem})
+            if body.get('what') not in ('fix', 'ignore', 'confirm') or not isinstance(body.get('values'), dict):
+                return self.answer(400, {'error': 'not a job of the security check'})
+            done = subprocess.run([EFACTL, 'cluster-secfix-apply'], input=json.dumps({key: body.get(key) for key in ('what', 'values')}),
                                   capture_output=True, text=True, timeout=600, env={**os.environ, 'EFA_ETC': ETC})
             try:
                 return self.answer(200, json.loads(done.stdout))

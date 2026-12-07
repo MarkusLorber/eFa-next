@@ -44,14 +44,13 @@ platform or through MITRE. The advisory names the CVE, the affected and the fixe
   repositories through the system updates of eFa-next.
 - An update never changes your settings; new functions are off after an upgrade.
 
-## Signed releases, SBOM and compliance file
+## Signed releases and compliance file
 
 These help operators check what they install and support the duties of the Cyber Resilience Act; they are no certification.
 
 - Every release is signed with the eFa-next key `1823 D6D3 BB7D 5AEA 286E 836D CFE7 E079 16CC 8046`: the packages, the
   repository index of https://repo.efa-next.eu, the release checksums (`SHA256SUMS`, signed as `SHA256SUMS.asc`) and the release
   tag. The installer, `efa-migrate` and the update check take only releases with a valid signature.
-- Every release ships a software bill of materials (SBOM, CycloneDX JSON) for EL9 and EL10, listed in the signed `SHA256SUMS`.
 - From 6.0.0.6.7 on, every release ships its compliance file (`eFa-next-<version>.compliance.json`, `.md`, `.de.md` and the
   OSCAL export `.compliance.oscal.json`), listed in the signed `SHA256SUMS`. It says which controls of a standard a release
   covers, covers in part or does not cover, each with its evidence. It is no legally binding statement and no certification.
@@ -95,6 +94,6 @@ responsible for the operation and the updates of their installation.
 
 Schwachstellen bitte nie in einem öffentlichen Issue melden, sondern per Mail an
 **security-cra-report.efa-next.eu@it-status.org** (auch Kontakt nach Art. 13 des Cyber Resilience Act, siehe
-`/.well-known/security.txt` von efa-next.eu). Jedes Release ist mit dem eFa-next-Schlüssel signiert und enthält eine SBOM, ab
-6.0.0.6.7 auch die Compliance-Datei. Die Zeiten oben sind Richtwerte eines privaten Open-Source-Projekts, keine verbindlichen
+`/.well-known/security.txt` von efa-next.eu). Jedes Release ist mit dem eFa-next-Schlüssel signiert und enthält ab
+6.0.0.6.7 die Compliance-Datei. Die Zeiten oben sind Richtwerte eines privaten Open-Source-Projekts, keine verbindlichen
 Zusagen; eFa-next wird ohne Gewährleistung bereitgestellt ([DISCLAIMER.md](DISCLAIMER.md)).

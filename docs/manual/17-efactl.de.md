@@ -83,6 +83,8 @@ Befehle mit *ändert* ändern das System, die anderen lesen nur. Titel ohne deut
 | `emergency-list` | Notfallzugriff: empfangene Mail |
 | `emergency-show` | Notfallzugriff: eine Mail lesen |
 | `emergency-file` | Notfallzugriff: einen Anhang oder die Mail speichern |
+| `emergency-login-status` | Meine Notfall-Anmeldung |
+| `emergency-login-set` | Meine Notfall-Anmeldung: einrichten oder entfernen *(ändert)* |
 | `emergency-export` | Notfallzugriff: ein Postfach exportieren *(ändert)* |
 | `emergency-export-fetch` | Notfallzugriff: den Export herunterladen *(ändert)* |
 
@@ -110,6 +112,8 @@ Befehle mit *ändert* ändern das System, die anderen lesen nur. Titel ohne deut
 | `queue-flush` | Mail-Warteschlange: alle jetzt versuchen *(ändert)* |
 | `spool-status` | Zwischenspeicher und empfangende Server |
 | `spool-set` | Zwischenspeicher: wie lange Mail wartet *(ändert)* |
+| `continuity-status` | Ausfallmodus |
+| `continuity-set` | Ausfallmodus: Schalter und Alarme *(ändert)* |
 | `queue-alarm-set` | Mail-Warteschlange: Alarm *(ändert)* |
 
 ### Mail-Log
@@ -506,6 +510,11 @@ Befehle mit *ändert* ändern das System, die anderen lesen nur. Titel ohne deut
 | `security-status` | Sicherheits-Selbstprüfung |
 | `security-check` | Sicherheits-Selbstprüfung: jetzt starten |
 | `security-check-set` | Sicherheits-Selbstprüfung: täglich *(ändert)* |
+| `security-ignore` | Sicherheits-Selbstprüfung: einen Befund für 7, 30 oder 90 Tage oder dauerhaft mit Begründung ignorieren oder wieder anzeigen *(ändert)* |
+| `security-fix` | Sicherheits-Selbstprüfung: einen Befund beheben (sein Assistent; zuerst `--preview yes`) *(ändert)* |
+| `security-fix-options` | Sicherheits-Selbstprüfung: die Auswahl eines Behebungs-Assistenten |
+| `cluster-security` | Sicherheits-Selbstprüfung aller Knoten (Master) |
+| `cluster-secfix-status` | Cluster: Beheben eines Befunds auf den Knoten |
 | `security-oval-set` | Sicherheits-Check: CVEs aus OVAL-Daten *(ändert)* |
 | `pwned-check-set` | Neue Passwörter: gegen bekannte Datenlecks prüfen *(ändert)* |
 | `cve-watch-status` | CVE-Wache: letztes Ergebnis |

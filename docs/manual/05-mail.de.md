@@ -51,8 +51,8 @@ einmal zuzustellen, zu löschen oder ihre Absender zu sperren; jede Sammelaktion
 <img src="../images/manual/phone-quar-dark.png" alt="Quarantäne auf dem Telefon, dunkles Farbschema" width="300">
 
 *Einstellungen* legt fest, was in die Quarantäne geht und wie viele Tage es bleibt (`quarantine-set`, `quarantine-days-set`);
-*Notfallzugriff* lässt Benutzer und Admins eingehende Mail lesen, während Ihr Mailserver nicht läuft: jede Mail wird
-gezeigt, ihre Anhänge werden einzeln gespeichert; ein ganzes Postfach geht als ZIP oder mbox hinaus (*Postfach exportieren*, einmal
+*Notfallzugriff* lässt Benutzer und Admins eingehende Mail lesen, während Ihr Mailserver nicht läuft (mit dem Betreff, auch
+von Mail, die in der Warteschlange wartet): jede Mail wird gezeigt, ihre Anhänge werden einzeln gespeichert; ein ganzes Postfach geht als ZIP oder mbox hinaus (*Postfach exportieren*, einmal
 innerhalb von 15 Minuten abzuholen). Die Kopien und ihre Betreffzeilen sind versiegelt; Absender, Empfänger, Größe und Zeit
 stehen im Klartext in der Datenbank.
 
@@ -64,6 +64,59 @@ legt fest, wie lange Mail auf einen ausgefallenen Server wartet (etwa `5d`), *Al
 der Admin benachrichtigt wird (`queue-alarm-set`).
 
 ![Mail-Warteschlange](../images/manual/queue.png)
+
+## Ausfallmodus
+
+Fallen die Mailserver hinter eFa-next aus (etwa Exchange oder Microsoft 365), hält *Täglich › Mail-Warteschlange ›
+Ausfallmodus* ihre Mail 30 Tage in der Warteschlange, statt sie nach der Lebensdauer der Warteschlange (Standard 5 Tage) als
+unzustellbar zurückzuschicken (`efactl continuity-set --mode on`). Er kann auch von selbst angehen (`--auto on`; bei einer Neuinstallation an, nach einem Upgrade aus, bis Sie ihn einschalten): Jede Minute
+begrüßt eFa-next jeden empfangenden Server aus *Mail-Routing* per SMTP; nach 30 Minuten ohne den Gruß 220 geht der Modus an,
+und wenn alle Server wieder antworten, geht er aus. Ein Server, der wieder antwortet, bekommt seine wartende Mail sofort; Postfix
+beginnt mit wenigen Verbindungen (*Zwischenspeicher*, `initial_destination_concurrency`), damit er nicht überrannt wird.
+
+![Ausfallmodus: Status und Schalter](../images/manual/outage-mode.de.png)
+
+![Der Hinweis auf jeder Seite, solange der Modus an ist](../images/manual/outage-banner.de.png)
+
+<img src="../images/manual/phone-outage-mode-dark.de.png" alt="Ausfallmodus auf dem Handy, dunkles Schema" width="300">
+
+- **Zurück ohne Rückläufer.** Aus kürzt die Lebensdauer nicht sofort: Postfix vergleicht das Alter jeder Mail bei jedem Versuch
+  mit der aktuellen Lebensdauer, Mail älter als 5 Tage käme sonst zurück. Die Lebensdauer geht erst zurück, wenn keine Mail in der
+  Warteschlange älter als die frühere ist; bis dahin zeigt die Karte "auf dem Weg zurück". Eine neue Lebensdauer, die im Ausfall
+  unter *Zwischenspeicher* gesetzt wird, gilt ab dann.
+- **Platz.** Der Modus geht nur mit genug freiem Platz in `/var/spool/postfix` an (dreimal eine Reserve von 5 % der Platte,
+  mindestens 1 GB). Solange er an ist, lehnt Postfix neue Mail vorübergehend ab (`452 4.3.1`, der Absender behält sie und versucht
+  es später), bevor der freie Platz unter die doppelte Reserve fällt (`queue_minfree`), und der Admin wird gewarnt. Beim
+  Einschalten von Hand zeigt die Karte, wie viele Tage der Platz bei der Mail des letzten Tages reicht: eine Schätzung, keine
+  Garantie.
+- **Alarm nach außen.** Jede Änderung geht an die Admin-Adresse, zusätzlich an eine *Alarmadresse* außerhalb der eigenen Domains
+  (deren Mail würde auf den ausgefallenen Server warten) und an einen *Webhook*: eine https-Adresse, die einen POST mit JSON
+  (`title`, `text`, `host`) bekommt, für einen Chat, einen Push-Dienst oder ein SMS-Gateway. Keine Weiterleitung wird befolgt, das
+  Zertifikat wird geprüft; nie an diesen Host oder eine link-lokale Adresse. Beim Speichern geht ein Testalarm hinaus; ein Webhook,
+  der scheitert, steht auf der Karte. Mit dem EU-Bezug der Einrichtung nur Dienste in der EU; sonst braucht ein Dienst, der nicht als EU-Dienst
+  erkannt ist, die getippte Bestätigung (Audit-Log).
+- **Keine Rückläufer an Fremde, kein Hinweis an Absender.** Die Empfängerprüfung bleibt an: Eine Adresse ohne gespeicherte Antwort
+  des Servers bekommt `450`, der Absender versucht es später wieder. Absender bekommen keine Verzögerungsmeldung.
+- **Cluster.** Jeder Knoten hat seine eigene Warteschlange (nie auf geteiltem Speicher). Die Karte des Masters zeigt jeden Knoten
+  und den freien Platz aller als Puffer; ein Knoten mit zu wenig Platz lehnt neue Mail vorübergehend ab, so nehmen Absender den
+  nächsten MX. Dafür braucht jeder Knoten seinen eigenen MX-Eintrag. Der Schalter geht an alle Knoten; die Überwachung jedes
+  Knotens schaltet selbst. Die Notfall-Anmeldung eines Benutzers liegt auf dem Knoten, auf dem sie eingerichtet wurde (wie eine
+  Passwortänderung): Benutzer melden sich im Portal dieses Knotens an.
+
+Benutzer lesen ihre wartende Mail derweil im Benutzerportal (*Notfallzugriff auf meine Mail*), und das Portal zeigt einen Hinweis.
+Fällt ihre normale Anmeldung mit der Mail aus (Single Sign-on über den Anbieter der Mail), hilft die **Notfall-Anmeldung**: vorher
+im Portal unter *Notfall-Anmeldung* eingerichtet (ein eigenes Passwort und der Code der 2FA-App), gilt sie nur, solange der
+Ausfallmodus an ist, und öffnet nur den Notfallzugriff auf die eigene Mail. Jede Anmeldung steht im Audit-Log.
+
+![Der Hinweis im Benutzerportal](../images/manual/portal-banner.de.png)
+
+![Notfall-Anmeldung: im Portal einrichten](../images/manual/emergency-login.de.png)
+
+![Notfall-Anmeldung auf der Anmeldeseite des Portals](../images/manual/emergency-login-form.de.png)
+
+![Notfallzugriff: ein Postfach exportieren](../images/manual/emergency-export.de.png)
+
+<img src="../images/manual/phone-portal-outage-dark.de.png" alt="Benutzerportal auf dem Handy während eines Ausfalls, dunkles Schema" width="300">
 
 ## Mail-Log
 

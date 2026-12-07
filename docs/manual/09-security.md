@@ -10,7 +10,7 @@ The pages *Security & privacy › Security standards*, *Security & privacy › S
 |---|---|
 | BSI TR-02102-2 (TLS) | TLS profile `bsi` |
 | BSI TR-02102-1 (key lengths) | nothing: existing keys are reported, not replaced |
-| BSI TR-02102-4 (SSH) | SSH profile `bsi` (ECDSA host keys only: clients see a new host key; mlkem768x25519 as a deliberate deviation), with the automatic way back after 10 minutes |
+| BSI TR-02102-4 (SSH) | SSH profile `bsi` (ECDSA host keys only: clients see a new host key; mlkem768x25519 as a deliberate deviation, sntrup761x25519 where sshd has no ML-KEM), with the automatic way back after 10 minutes |
 | BSI TR-03116-4 (TLS in federal agencies) | TLS profile `bsi` |
 | BSI TR-03108 (secure mail transport) | TLS profile `bsi`, DANE for outgoing mail |
 | RFC 9325 (BCP 195) | TLS profile `rfc9325` (or `bsi` if set now) |
@@ -42,6 +42,8 @@ sudo efactl standards-rollback
 Port 25 stays opportunistic (TLS when the sender offers it) unless *Require TLS on port 25* is chosen on purpose. eFa-next keeps
 X25519 and the quantum-safe hybrid X25519MLKEM768 and reports them as a deviation where a standard does not list them yet.
 Details and the table of deviations: [tls-profiles.md](../tls-profiles.md#security-standards-choose-apply-check).
+The hardening report shows per service whether it offers the hybrid (web, mail, SSH, cluster, provisioning API); mail cannot yet
+with the Postfix of EL9 and EL10 ([tls-profiles.md](../tls-profiles.md#post-quantum-hybrid-key-exchange)).
 
 ### The hardening wizard
 
@@ -114,6 +116,52 @@ without it (`efactl firewall-confirm`, `firewall-revert`). The **firewall guard*
 set; the **firewall test** checks the ports and SMTP, optionally through an outside probe address of your own.
 
 ![Security](../images/manual/sec.png)
+
+## Findings of the security self check: solve or ignore
+
+Each finding of the self check (*Security › State of this server*, in Expert also on the card *Security self check*) has the
+button **Solve or ignore**. It opens a small wizard over the page:
+
+- **Solve it** (where eFa-next has a wizard for that kind of finding): it asks how, shows exactly what will change, and applies it
+  with one call after your password and 2FA code. The check of that finding runs again at once and says whether it is clean.
+  - *Interface in a zone that lets everything in* (`trusted`): the interface moves into a zone such as `public`. eFa-next keeps
+    its own ports (mail, web, SSH) and the cluster port for the other nodes open; you tick what else that listens now stays
+    reachable, optionally only from chosen networks. Like every firewall change it is taken back after 5 minutes unless you
+    keep it (*Keep the change* in the wizard, or *Confirm* in the firewall banner).
+  - *Port open to the network* (it listens, and the firewall lets it in from everywhere): allow it only from chosen networks,
+    close it in the firewall, or name the service as not part of eFa-next with a comment
+    (`/etc/eFa/security-check.d/local.conf`). A foreign service is never stopped or removed. If a range or a firewall service
+    opens more ports than this one, the wizard names it and changes nothing: split it in the firewall first.
+  - *Rules in a zone that no traffic reaches*: move an interface into that zone, take the addresses of its drop and reject
+    rules into the eFa-next blocklist `own` (which works for every interface), or remove the rules; the zone file is copied to
+    `/var/lib/eFa/firewall-zone-backup` first. There is never a firewall reload.
+  - *clamd/freshclam not in antivirus_t* and *missing SELinux policy package* (EL10): install the package if it is
+    missing, label the programs and the virus database again, then restart what runs in that domain. If a service does not come
+    up, the wizard says so.
+  - *Signing key of eFa 5*: removed only when no package of eFa 5 is left.
+  - Other findings (TLS, SSH, updates, certificate, relay): *Open the setting* leads to the card that changes it.
+- **Ignore for a while** (7, 30 or 90 days) or **Ignore for good**, each with a reason (at least 5 characters). An ignored finding
+  counts nowhere (level, dashboard, banner, admin mail) and is listed under *Ignored* with reason, time and who, with *Show
+  again*. The tile *Security check* of the dashboard says how many findings are ignored and how many of them are problems. An
+  ignore never hides what is new or worse: a warning that became a problem, a new advisory for the same package or another
+  service that is down shows again, and when a temporary ignore ends, a problem is mailed again. Ignoring a *problem* for good,
+  or anything for good on other nodes, asks your password and 2FA code; an API token cannot do it. Ignores are stored per host in
+  `/etc/eFa/security-ignore.json` (in the backup and in the settings export, part `security`; kept by updates).
+
+![The wizard of a finding: solve or ignore](../images/manual/secfix-start.png)
+
+![What will change, before anything is applied](../images/manual/secfix-preview.png)
+
+Every change goes into the audit log (`efactl security-ignore`, `security-fix`; super admins solve, `settings.edit` may ignore).
+With four eyes on, solving a finding waits for a second admin. A firewall change that is taken back brings its finding back.
+
+**Cluster**: on the master, *Findings of all nodes* lists the findings of every node, loaded after the page; the same finding on
+several nodes is one row with its nodes, unreachable nodes are named. The wizard there applies *on this node*, *on node X* or *on
+all nodes with this finding*: the master first, then node by node in the background, each node with its own way back. The
+master keeps a firewall change of a node only after it reached that node again over the cluster channel; a node that fails
+stops nothing else. Ignores for all nodes are stored on each node that has the finding. Nodes take these jobs only from their
+master (mutual TLS, a job that is used once) and name the admin of the master in their audit log. A node shows its own findings
+only.
 
 ## More on the Security page
 

@@ -23,14 +23,39 @@ LINES_PER_PAGE = 64
 # letters become '?', as before.
 FONT_FILES = {b'U1': ('/usr/share/fonts/dejavu-sans-fonts/DejaVuSans.ttf', '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'),
               b'U2': ('/usr/share/fonts/dejavu-sans-fonts/DejaVuSans-Bold.ttf', '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'),
-              # G7-24: Chinese, Japanese and Korean from Droid Sans Fallback (package google-droid-sans-fonts, TrueType, EL9 and EL10).
+              # G7-24: Chinese and Japanese from Droid Sans Fallback (package google-droid-sans-fonts, TrueType, EL9 and EL10). It has
+              # only a few Hangul syllables: Korean becomes '?' (no TrueType Korean font in the EL9 or EL10 repositories).
+              # Noto Sans CJK (EL9 and EL10) is not used: it ships only as OpenType collections with CFF outlines, and the
+              # embedder here writes TrueType (glyf) fonts only.
               b'U3': ('/usr/share/fonts/google-droid-sans-fonts/DroidSansFallbackFull.ttf', '/usr/share/fonts/google-droid-sans-fonts/DroidSansFallback.ttf',
-                      '/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf')}
+                      '/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf'),
+              # 6.0.0.9: Arabic and Hebrew from Noto Sans (packages google-noto-sans-arabic-fonts, google-noto-sans-hebrew-fonts,
+              # OFL-1.1, static TrueType on EL9 and EL10; not the -vf packages, variable fonts). Both map the Arabic
+              # presentation forms, so shape() below needs no GSUB.
+              b'U4': ('/usr/share/fonts/google-noto/NotoSansArabic-Regular.ttf', '/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf'),
+              b'U5': ('/usr/share/fonts/google-noto/NotoSansArabic-Bold.ttf', '/usr/share/fonts/truetype/noto/NotoSansArabic-Bold.ttf'),
+              b'U6': ('/usr/share/fonts/google-noto/NotoSansHebrew-Regular.ttf', '/usr/share/fonts/truetype/noto/NotoSansHebrew-Regular.ttf'),
+              b'U7': ('/usr/share/fonts/google-noto/NotoSansHebrew-Bold.ttf', '/usr/share/fonts/truetype/noto/NotoSansHebrew-Bold.ttf')}
 UNICODE_OF = {b'F1': b'U1', b'F2': b'U2'}
-# A letter the DejaVu font lacks (Chinese, Japanese, Korean) is set in this one, regular for bold too.
+# A letter the DejaVu font lacks (Chinese, Japanese) is set in this one, regular for bold too.
 FALLBACK = b'U3'
-# G7-24: only the glyphs a PDF uses are embedded (P7-17); these tables are of no use in a PDF.
-DROP_TABLES = {b'GSUB', b'GPOS', b'GDEF', b'kern', b'DSIG', b'hdmx', b'VDMX', b'LTSH', b'vhea', b'vmtx', b'morx', b'feat', b'JSTF', b'BASE'}
+# 6.0.0.9: the fonts of a letter in order, per script; the first that has the letter is used. A letter none of them has
+# becomes '?' in DejaVu Sans.
+CHAINS = {b'F1': {'arabic': (b'U4', b'U1'), 'hebrew': (b'U6', b'U1'), None: (b'U1', FALLBACK)},
+          b'F2': {'arabic': (b'U5', b'U2'), 'hebrew': (b'U7', b'U2'), None: (b'U2', FALLBACK)}}
+# G7-24: only the glyphs a PDF uses are embedded (P7-17); these tables are of no use in a PDF (the variation tables neither:
+# the default outlines in glyf are drawn).
+DROP_TABLES = {b'GSUB', b'GPOS', b'GDEF', b'kern', b'DSIG', b'hdmx', b'VDMX', b'LTSH', b'vhea', b'vmtx', b'morx', b'feat', b'JSTF', b'BASE',
+               b'fvar', b'gvar', b'avar', b'cvar', b'HVAR', b'MVAR', b'STAT'}
+
+
+def _script(char):
+    code = ord(char)
+    if 0x0590 <= code <= 0x05ff or 0xfb1d <= code <= 0xfb4f:
+        return 'hebrew'
+    if 0x0600 <= code <= 0x06ff or 0x0750 <= code <= 0x077f or 0x08a0 <= code <= 0x08ff or 0xfb50 <= code <= 0xfdff or 0xfe70 <= code <= 0xfeff:
+        return 'arabic'
+    return None
 
 
 def _text(value):
@@ -49,15 +74,19 @@ def _fits(value):
         return False
 
 
-@functools.lru_cache(maxsize=4)
+# Every font of FONT_FILES stays loaded once read (review 6.0.0.9: 4 of 7 made a mixed report read the files again per letter).
+@functools.lru_cache(maxsize=None)
 def _font(name):
-    """The TrueType font for U1/U2: {data, units, cmap {code point: glyph}, widths [advance], bbox, ascent, descent}; None if missing."""
+    """The TrueType font for U1...: {data, units, cmap {code point: glyph}, widths [advance], bbox, ascent, descent, loca, glyf,
+    long_loca}; None if missing or not a TrueType font with glyf outlines (CFF, a collection)."""
     path = next((item for item in FONT_FILES[name] if os.path.exists(item)), None)
     if not path:
         return None
     try:
         with open(path, 'rb') as f:
             data = f.read()
+        if data[:4] not in (b'\0\1\0\0', b'true'):
+            return None
         tables = {}
         for index in range(struct.unpack('>H', data[4:6])[0]):
             tag, _sum, offset, length = struct.unpack('>4sIII', data[12 + 16 * index:28 + 16 * index])
@@ -102,41 +131,89 @@ def _font(name):
                     if glyph:
                         mapping[code] = glyph
         return {'data': data, 'units': units, 'cmap': mapping, 'widths': widths, 'bbox': bbox, 'ascent': ascent, 'descent': descent,
-                'name': os.path.basename(path)[:-4].encode()}
+                'name': os.path.basename(path)[:-4].encode(), 'loca': tables[b'loca'], 'glyf': tables[b'glyf'],
+                'long_loca': struct.unpack('>h', data[head + 50:head + 52])[0] == 1}
     except (OSError, KeyError, struct.error, ValueError):
         return None
 
 
-def _show(font, size, value, used):
+def _center(font, glyph):
+    """The middle of a glyph's outline in font units from its origin; 0 for an empty glyph or one the file does not hold whole."""
+    data, loca = font['data'], font['loca']
+    try:
+        if font['long_loca']:
+            start, end = struct.unpack('>2I', data[loca + 4 * glyph:loca + 4 * glyph + 8])
+        else:
+            start, end = (2 * value for value in struct.unpack('>2H', data[loca + 2 * glyph:loca + 2 * glyph + 4]))
+        if end - start < 10:
+            return 0
+        x_min, _y_min, x_max, _y_max = struct.unpack('>4h', data[font['glyf'] + start + 2:font['glyf'] + start + 10])
+    except struct.error:  # a truncated or damaged font file: the mark sits at the origin
+        return 0
+    return (x_min + x_max) / 2
+
+
+def _pick(font, char):
+    """The embedded font for one letter: the first of its script's chain that has it, else DejaVu Sans (which shows '?')."""
+    for name in CHAINS[font][_script(char)]:
+        loaded = _font(name)
+        if loaded and ord(char) in loaded['cmap']:
+            return name
+    return UNICODE_OF[font]
+
+
+def _show(font, size, value, used, base=None):
     """Font selection and show operator for one run of text: WinAnsi with the standard font where it fits, else glyph ids of the
     embedded fonts (used collects them per font for _assemble). G7-24: right-to-left text (Arabic, Hebrew) in visual order,
-    Arabic in its joined forms; a letter DejaVu lacks (Chinese, Japanese, Korean) from the fallback font."""
+    Arabic in its joined forms; a letter DejaVu lacks (Chinese, Japanese) from the fallback font. base: the direction
+    of the paragraph the line belongs to (0 left to right, 1 right to left, None: from the line)."""
     if _fits(value) or _font(UNICODE_OF[font]) is None:
         return b'/%s %s Tf (%s) Tj' % (font, str(size).encode(), _text(value))
-    value = visual(value)
-    name, fallback = UNICODE_OF[font], _font(FALLBACK)
+    value = visual(value, base)
     runs = []
     for char in value:
-        which = name if ord(char) in _font(name)['cmap'] or not fallback or ord(char) not in fallback['cmap'] else FALLBACK
+        which = _pick(font, char)
         if runs and runs[-1][0] == which:
             runs[-1][1].append(char)
         else:
             runs.append((which, [char]))
     out = []
     for which, chars in runs:
-        cmap = _font(which)['cmap']
-        # A letter no font here has (google-droid-sans-fonts not installed) becomes '?', as before PDF-1.
-        glyphs = [cmap.get(ord(char)) or cmap.get(ord('?'), 0) for char in chars]
-        for char, glyph in zip(chars, glyphs):
+        loaded = _font(which)
+        cmap, widths, scale = loaded['cmap'], loaded['widths'], 1000.0 / loaded['units']
+        parts, letter = [], None
+        for char in chars:
+            # A letter no font here has (its font package not installed) becomes '?', as before PDF-1.
+            glyph = cmap.get(ord(char)) or cmap.get(ord('?'), 0)
             used.setdefault(which, {})[glyph] = char if ord(char) in cmap else '?'
-        out.append(b'/%s %s Tf <%s> Tj' % (which, str(size).encode(), ''.join('%04x' % glyph for glyph in glyphs).encode()))
+            width = widths[min(glyph, len(widths) - 1)]
+            if letter and not width and unicodedata.category(char) == 'Mn':
+                # A mark (haraka, Hebrew point) over the middle of its letter: back, the mark, forward again. shortcut: no
+                # GPOS anchors, so the height is the font's default (may touch a tall letter), upgrade if readers report it.
+                shift = round((letter / 2 + _center(loaded, glyph)) * scale)
+                parts.append(b'%d <%04x> %d' % (shift, glyph, -shift))
+            else:
+                parts.append(b'<%04x>' % glyph)
+                letter = width
+        if any(b' ' in part for part in parts):
+            out.append(b'/%s %s Tf [%s] TJ' % (which, str(size).encode(), b' '.join(parts)))
+        else:
+            out.append(b'/%s %s Tf <%s> Tj' % (which, str(size).encode(), b''.join(part[1:-1] for part in parts)))
     return b' '.join(out)
 
 
-# G7-24: right to left. A short form of the bidirectional algorithm (UAX 9) for one line: the direction of its first strong
-# letter, neutrals between letters of one direction take it, numbers stay left to right; runs reversed level by level, brackets
-# mirrored in right-to-left runs. Arabic letters take their joined forms from the presentation forms of Unicode (stdlib names).
-MIRROR = dict(zip('()[]{}<>«»', ')(][}{><»«'))
+# G7-24, 6.0.0.9: right to left. Arabic letters take their joined forms from the presentation forms of Unicode (stdlib names),
+# then the Unicode bidirectional algorithm (UAX #9) orders one line for drawing: paragraph direction (P2, P3), explicit
+# embeddings, overrides and isolates (X1-X10), weak types (W1-W7), brackets (N0), neutrals (N1, N2), levels (I1, I2),
+# trailing white space (L1), reordering (L2), marks after their letter (L3) and mirrored characters (L4).
+# shortcut: MIRROR and BRACKETS hold the common pairs only (the stdlib has no Bidi_Mirroring_Glyph), extend them if a
+# report shows another mirrored character the wrong way.
+MIRROR = dict(zip('()[]{}<>«»‹›≤≥', ')(][}{><»«›‹≥≤'))
+BRACKETS = {'(': ')', '[': ']', '{': '}'}
+ISOLATES = {'LRI', 'RLI', 'FSI'}
+REMOVED = {'RLE', 'LRE', 'RLO', 'LRO', 'PDF', 'BN'}  # X9
+NEUTRAL = {'B', 'S', 'WS', 'ON', 'PDI'} | ISOLATES
+RTL = {'R', 'AL', 'AN', 'RLE', 'RLO', 'RLI', 'FSI'}
 _FORMS = {}
 
 
@@ -154,83 +231,272 @@ def _forms(char):
                     found[index] = unicodedata.lookup(f'{name} {form} FORM')
                 except KeyError:
                     pass
+        if not any(found):
+            return tuple(found)  # only Arabic letters are kept: the cache stays as small as their alphabet
         _FORMS[char] = tuple(found)
     return _FORMS[char]
 
 
-LAM_ALEF = {'\u0622': ('\ufef5', '\ufef6'), '\u0623': ('\ufef7', '\ufef8'), '\u0625': ('\ufef9', '\ufefa'), '\u0627': ('\ufefb', '\ufefc')}
+def _joining(char):
+    """The joining type of ArabicShaping.txt: D joins both sides, R only to the letter before, C causes joining (tatweel,
+    zero width joiner), T is transparent (marks, format characters), U does not join (zero width non-joiner, the rest)."""
+    if char in 'ـ‍':
+        return 'C'
+    if unicodedata.category(char) in ('Mn', 'Me') or unicodedata.category(char) == 'Cf' and char != '‌':
+        return 'T'
+    forms = _forms(char)
+    return 'D' if forms[2] and forms[3] else 'R' if forms[1] else 'U'
+
+
+LAM_ALEF = {'آ': ('ﻵ', 'ﻶ'), 'أ': ('ﻷ', 'ﻸ'), 'إ': ('ﻹ', 'ﻺ'), 'ا': ('ﻻ', 'ﻼ')}
 
 
 def shape(text):
-    """Arabic letters in their isolated, final, initial or medial form, lam with alef as one ligature (logical order kept)."""
-    if not any('\u0600' <= char <= '\u06ff' for char in text):
+    """Arabic letters in their isolated, final, initial or medial form, lam with alef as one ligature (logical order kept);
+    marks between letters do not break the joining."""
+    if not any(_script(char) == 'arabic' for char in text):
         return text
     chars = list(text)
-    letters = [i for i, char in enumerate(chars) if unicodedata.category(char) != 'Mn']
+    kinds = [_joining(char) for char in chars]
 
-    def joins_left(i):  # this letter connects to the letter after it
-        forms = _forms(chars[i])
-        return forms[2] is not None and forms[3] is not None
-
-    def joins_right(i):  # this letter connects to the letter before it
-        return _forms(chars[i])[1] is not None
+    def neighbour(i, step):  # the next letter that is not transparent
+        i += step
+        while 0 <= i < len(chars) and kinds[i] == 'T':
+            i += step
+        return i if 0 <= i < len(chars) else None
     out = list(chars)
-    skip = set()
-    for pos, i in enumerate(letters):
-        if i in skip:
+    for i, char in enumerate(chars):
+        if kinds[i] not in 'DR' or not out[i]:
             continue
-        before = letters[pos - 1] if pos > 0 else None
-        after = letters[pos + 1] if pos + 1 < len(letters) else None
-        connect_before = before is not None and before not in skip and joins_left(before) and joins_right(i)
-        if chars[i] == '\u0644' and after is not None and chars[after] in LAM_ALEF:
-            out[i] = LAM_ALEF[chars[after]][1 if connect_before else 0]
-            out[after] = ''
-            skip.add(after)
+        before, after = neighbour(i, -1), neighbour(i, 1)
+        joined = before is not None and kinds[before] in 'DC'
+        if char == 'ل' and after is not None and chars[after] in LAM_ALEF:
+            out[i], out[after] = LAM_ALEF[chars[after]][joined], ''
             continue
-        forms = _forms(chars[i])
-        if forms[0] is None:
-            continue
-        connect_after = after is not None and joins_left(i) and joins_right(after)
-        form = (forms[3] if connect_before and connect_after else forms[1] if connect_before else forms[2] if connect_after else forms[0])
-        out[i] = form or chars[i]
+        joins = kinds[i] == 'D' and after is not None and kinds[after] in 'DRC'
+        forms = _forms(char)
+        out[i] = (forms[3] if joined and joins else forms[1] if joined else forms[2] if joins else forms[0]) or char
     return ''.join(out)
 
 
-def _strong(char):
-    kind = unicodedata.bidirectional(char)
-    return 'R' if kind in ('R', 'AL') else 'L' if kind in ('L', 'EN', 'AN') else None
+def _first_strong(types, start, isolate):
+    """0 or 1 for the first L or R/AL from start, skipping isolates (P2); isolate: stop at the PDI that closes it."""
+    depth = 0
+    for kind in types[start:]:
+        if kind in ISOLATES:
+            depth += 1
+        elif kind == 'PDI':
+            if depth:
+                depth -= 1
+            elif isolate:
+                break
+        elif not depth and kind in ('L', 'R', 'AL'):
+            return 0 if kind == 'L' else 1
+    return None
 
 
-def visual(text):
-    """The line in the order it is drawn, left to right. Unchanged without right-to-left letters."""
-    if not any(_strong(char) == 'R' for char in text):
-        return text
-    text = shape(text)
-    base = next((_strong(char) for char in text if _strong(char)), 'L')
-    kinds = [_strong(char) for char in text]
-    # Neutrals: the direction of both sides when they agree, else the base direction.
-    for i, kind in enumerate(kinds):
-        if kind is None:
-            left = next((kinds[j] for j in range(i - 1, -1, -1) if kinds[j]), base)
-            right = next((_strong(text[j]) for j in range(i + 1, len(text)) if _strong(text[j])), base)
-            kinds[i] = left if left == right else base
-    if base == 'R':
-        levels = [1 if kind == 'R' else 2 for kind in kinds]
-    else:
-        levels = [1 if kind == 'R' else 0 for kind in kinds]
-    chars = [MIRROR.get(char, char) if level % 2 else char for char, level in zip(text, levels)]
-    for level in range(max(levels), 0, -1):
-        i = 0
-        while i < len(chars):
-            if levels[i] >= level:
-                j = i
-                while j < len(chars) and levels[j] >= level:
-                    j += 1
-                chars[i:j], levels[i:j] = chars[i:j][::-1], levels[i:j][::-1]
-                i = j
+def direction(text):
+    """The paragraph direction of a text: 1 when its first strong letter is right to left, else 0."""
+    return _first_strong([unicodedata.bidirectional(char) for char in text], 0, False) or 0
+
+
+def _strong(kind):  # N1: numbers count as right to left
+    return 'R' if kind in ('R', 'EN', 'AN') else 'L' if kind == 'L' else None
+
+
+def levels(text, base=None):
+    """The resolved embedding level of every character (P2 to L1); base 0 or 1 sets the paragraph direction."""
+    original = [unicodedata.bidirectional(char) or 'L' for char in text]
+    types = list(original)
+    para = base if base is not None else _first_strong(types, 0, False) or 0
+    out = [para] * len(text)
+    stack = [(para, None, False)]  # level, override, isolate
+    overflow_isolate = overflow_embed = valid_isolate = 0
+    for i, kind in enumerate(original):  # X1-X8
+        level, override, _isolate = stack[-1]
+        if kind in ISOLATES or kind in ('RLE', 'LRE', 'RLO', 'LRO'):
+            isolate = kind in ISOLATES
+            rtl = _first_strong(original, i + 1, True) == 1 if kind == 'FSI' else kind[0] == 'R'
+            out[i] = level
+            if isolate and override:
+                types[i] = override
+            new = (level + 1) | 1 if rtl else (level + 2) & ~1
+            if new <= 125 and not overflow_isolate and not overflow_embed:
+                valid_isolate += isolate
+                stack.append((new, {'RLO': 'R', 'LRO': 'L'}.get(kind), isolate))
+            elif isolate:
+                overflow_isolate += 1
+            elif not overflow_isolate:
+                overflow_embed += 1
+        elif kind == 'PDI':
+            if overflow_isolate:
+                overflow_isolate -= 1
+            elif valid_isolate:
+                overflow_embed = 0
+                while not stack[-1][2]:
+                    stack.pop()
+                stack.pop()
+                valid_isolate -= 1
+            level, override, _isolate = stack[-1]
+            out[i] = level
+            if override:
+                types[i] = override
+        elif kind == 'PDF':
+            if not overflow_isolate:
+                if overflow_embed:
+                    overflow_embed -= 1
+                elif not stack[-1][2] and len(stack) > 1:
+                    stack.pop()
+            out[i] = level
+        elif kind == 'B':
+            out[i] = para
+        else:
+            out[i] = level
+            if override and kind != 'BN':
+                types[i] = override
+    keep = [i for i, kind in enumerate(original) if kind not in REMOVED]  # X9
+    position = {i: k for k, i in enumerate(keep)}
+    match, opened = {}, []  # BD9: the PDI that closes an isolate initiator
+    for i in keep:
+        if original[i] in ISOLATES:
+            opened.append(i)
+        elif original[i] == 'PDI' and opened:
+            match[opened.pop()] = i
+    runs = []  # X10: level runs, joined across isolates into isolating run sequences
+    for i in keep:
+        if runs and out[runs[-1][-1]] == out[i]:
+            runs[-1].append(i)
+        else:
+            runs.append([i])
+    start_of, continued, sequences = {run[0]: run for run in runs}, set(), []
+    for run in runs:
+        if run[0] in continued:
+            continue
+        sequence = list(run)
+        while original[sequence[-1]] in ISOLATES and match.get(sequence[-1]) in start_of:
+            continued.add(match[sequence[-1]])
+            sequence += start_of[match[sequence[-1]]]
+        sequences.append(sequence)
+    for sequence in sequences:
+        level = out[sequence[0]]
+        k = position[sequence[0]]
+        sos = 'R' if max(level, out[keep[k - 1]] if k else para) % 2 else 'L'
+        k = position[sequence[-1]]
+        after = out[keep[k + 1]] if k + 1 < len(keep) and original[sequence[-1]] not in ISOLATES else para
+        eos = 'R' if max(level, after) % 2 else 'L'
+        embed = 'R' if level % 2 else 'L'
+        t = [types[i] for i in sequence]
+        for k, kind in enumerate(t):  # W1
+            if kind == 'NSM':
+                t[k] = sos if not k else 'ON' if original[sequence[k - 1]] in ISOLATES | {'PDI'} else t[k - 1]
+        last = sos
+        for k, kind in enumerate(t):  # W2
+            if kind in ('L', 'R', 'AL'):
+                last = kind
+            elif kind == 'EN' and last == 'AL':
+                t[k] = 'AN'
+        t = ['R' if kind == 'AL' else kind for kind in t]  # W3
+        for k in range(1, len(t) - 1):  # W4
+            if t[k] == 'ES' and t[k - 1] == t[k + 1] == 'EN' or t[k] == 'CS' and t[k - 1] == t[k + 1] in ('EN', 'AN'):
+                t[k] = t[k - 1]
+        for k, kind in enumerate(t):  # W5
+            if kind == 'ET':
+                end = k
+                while end < len(t) and t[end] == 'ET':
+                    end += 1
+                if k and t[k - 1] == 'EN' or end < len(t) and t[end] == 'EN':
+                    t[k:end] = ['EN'] * (end - k)
+        t = ['ON' if kind in ('ES', 'ET', 'CS') else kind for kind in t]  # W6
+        last = sos
+        for k, kind in enumerate(t):  # W7
+            if kind in ('L', 'R'):
+                last = kind
+            elif kind == 'EN' and last == 'L':
+                t[k] = 'L'
+        pairs, opened = [], []  # N0: a bracket pair takes the direction of what it holds
+        for k, i in enumerate(sequence):
+            if t[k] != 'ON':
+                continue
+            if text[i] in BRACKETS and len(opened) < 63:
+                opened.append((BRACKETS[text[i]], k))
+            elif text[i] in BRACKETS.values():
+                for depth in range(len(opened) - 1, -1, -1):
+                    if opened[depth][0] == text[i]:
+                        pairs.append((opened[depth][1], k))
+                        del opened[depth:]
+                        break
+        for start, end in sorted(pairs):
+            inside = {_strong(kind) for kind in t[start + 1:end]} - {None}
+            if not inside:
+                continue
+            context = next((_strong(kind) for kind in reversed(t[:start]) if _strong(kind)), sos)
+            new = embed if embed in inside or context == embed else context
+            for k in (start, end):
+                t[k] = new
+                while k + 1 < len(t) and types[sequence[k + 1]] == 'NSM':
+                    k += 1
+                    t[k] = new
+        k = 0
+        while k < len(t):  # N1, N2
+            if t[k] not in NEUTRAL:
+                k += 1
+                continue
+            end = k
+            while end < len(t) and t[end] in NEUTRAL:
+                end += 1
+            left = _strong(t[k - 1]) if k else sos
+            right = _strong(t[end]) if end < len(t) else eos
+            t[k:end] = [left if left == right else embed] * (end - k)
+            k = end
+        for i, kind in zip(sequence, t):  # I1, I2
+            if level % 2:
+                out[i] += kind in ('L', 'EN', 'AN')
             else:
+                out[i] += 1 if kind == 'R' else 2 if kind in ('EN', 'AN') else 0
+    trailing = True
+    for i in range(len(text) - 1, -1, -1):  # L1
+        if original[i] in ('S', 'B'):
+            out[i], trailing = para, True
+        elif original[i] in ISOLATES | {'WS', 'PDI'} | REMOVED:
+            if trailing:
+                out[i] = para
+        else:
+            trailing = False
+    return out
+
+
+def _hidden(char):
+    """Characters that only steer the direction or joining; not drawn."""
+    return unicodedata.category(char) == 'Cf' or unicodedata.bidirectional(char) in REMOVED
+
+
+def visual(text, base=None):
+    """The line in the order it is drawn, left to right, Arabic joined, direction marks left out. Unchanged without
+    right-to-left letters (base None or 0)."""
+    if not base and not any(unicodedata.bidirectional(char) in RTL for char in text):
+        return ''.join(char for char in text if not _hidden(char))
+    text = shape(text)
+    clusters = []  # [level, letter and its marks]: L3, a mark stays after its letter so it can be put over it
+    for char, level in zip(text, levels(text, base)):
+        if _hidden(char):
+            continue
+        if clusters and unicodedata.category(char) in ('Mn', 'Me'):
+            clusters[-1][1] += char
+        else:
+            clusters.append([level, MIRROR.get(char, char) if level % 2 and unicodedata.mirrored(char) else char])
+    odd = [level for level, _chars in clusters if level % 2]
+    for level in range(max((level for level, _chars in clusters), default=0), min(odd, default=1) - 1, -1):  # L2
+        i = 0
+        while i < len(clusters):
+            if clusters[i][0] < level:
                 i += 1
-    return ''.join(chars)
+                continue
+            j = i
+            while j < len(clusters) and clusters[j][0] >= level:
+                j += 1
+            clusters[i:j] = clusters[i:j][::-1]
+            i = j
+    return ''.join(chars for _level, chars in clusters)
 
 
 def _subset(font, glyphs):
@@ -259,7 +525,7 @@ def _subset(font, glyphs):
             at = start + 10
             while True:
                 flags, part = struct.unpack('>HH', glyf[at:at + 4])
-                if part not in keep:
+                if part not in keep and 0 <= part < count:  # a part id past the font (a damaged file) is left out
                     todo.append(part)
                 at += 4 + (4 if flags & 1 else 2) + (8 if flags & 0x80 else 4 if flags & 0x40 else 2 if flags & 0x8 else 0)
                 if not flags & 0x20:
@@ -335,10 +601,14 @@ def build(lines, attachments=(), info=None):
     wrapped = []
     for line in lines:
         # G7-24: Chinese, Japanese and Korean letters are about twice as wide.
-        wrapped += textwrap.wrap(line.expandtabs(4), LINE_CHARS // 2 if _wide(line) else LINE_CHARS, replace_whitespace=False, drop_whitespace=False) or ['']
+        # 6.0.0.9: every part of a wrapped line keeps the direction of the whole line.
+        base = direction(line)
+        wrapped += [(part, base) for part in textwrap.wrap(line.expandtabs(4), LINE_CHARS // 2 if _wide(line) else LINE_CHARS,
+                                                           replace_whitespace=False, drop_whitespace=False) or ['']]
     pages = [wrapped[i:i + LINES_PER_PAGE] for i in range(0, len(wrapped), LINES_PER_PAGE)] or [[]]
     used = {}
-    streams = [b'BT /F1 10 Tf 12 TL 50 800 Td\n' + b''.join(_show(b'F1', 10, line, used) + b' T*\n' for line in page) + b'ET' for page in pages]
+    streams = [b'BT /F1 10 Tf 12 TL 50 800 Td\n' + b''.join(_show(b'F1', 10, line, used, base) + b' T*\n' for line, base in page) + b'ET'
+               for page in pages]
     return _assemble(streams, attachments, info, used)
 
 
@@ -422,8 +692,8 @@ def report(title, blocks, info=None, footer=''):
         pages.append(ops)
         y = TOP - 30
 
-    def text(x, line, size=10, bold=False, color=(0, 0, 0)):
-        ops.append(b'%.3f %.3f %.3f rg BT %.1f %.1f Td %s ET' % (*color, x, y, _show(b'F2' if bold else b'F1', size, line, used)))
+    def text(x, line, size=10, bold=False, color=(0, 0, 0), base=None):
+        ops.append(b'%.3f %.3f %.3f rg BT %.1f %.1f Td %s ET' % (*color, x, y, _show(b'F2' if bold else b'F1', size, line, used, base)))
 
     def room(height):
         if y - height < BOTTOM:
@@ -437,9 +707,10 @@ def report(title, blocks, info=None, footer=''):
             text(MARGIN, block[1], 13, True)
             y -= 20
         elif block[0] == 'p':
+            base = direction(block[1])
             for line in _fit(block[1], 10, WIDTH):
                 room(14)
-                text(MARGIN, line)
+                text(MARGIN, line, base=base)
                 y -= 14
             y -= 4
         elif block[0] == 'table':
@@ -468,7 +739,7 @@ def report(title, blocks, info=None, footer=''):
                 for index, ((_name, width), lines) in enumerate(zip(columns, cells)):
                     keep = y
                     for line in lines:
-                        text(x + (14 if index == 0 else 0), line, 9)
+                        text(x + (14 if index == 0 else 0), line, 9, base=direction(str(row[index])))
                         y -= 11
                     y = keep
                     x += width
@@ -573,16 +844,17 @@ def self_test():
                 f.flush()
                 done = subprocess.run(['pdftotext', f.name, '-'], capture_output=True)
             assert 'Žluťoučký kůň' in done.stdout.decode() and 'Кириллица' in done.stdout.decode(), done.stdout[:300]
-    # G7-24: only the glyphs used are embedded; Chinese, Japanese and Korean from the fallback font; Arabic and Hebrew right to left.
+    # G7-24: only the glyphs used are embedded; Chinese and Japanese from the fallback font; Arabic and Hebrew right to left.
     assert visual('abc') == 'abc' and visual('שלום world') == 'world םולש', visual('שלום world')
-    assert visual('Total: שלום (2)') == 'Total: םולש (2)', visual('Total: שלום (2)')
+    assert visual('Total: שלום (2)') == 'Total: (2) םולש', visual('Total: שלום (2)')
     assert shape('\u0628\u0628\u0628') == '\ufe91\ufe92\ufe90' and shape('\u0644\u0627') == '\ufefb', [hex(ord(c)) for c in shape('\u0644\u0627')]
     assert shape('\u0627\u0628') == '\ufe8d\ufe8f', 'alef does not join to the left'
     if _font(b'U1') is not None:
         small = report('x', [('p', 'Łódź')])
         assert len(small) < 60000, f'a subset, not the whole DejaVu font: {len(small)} bytes'
         rtl = report('x', [('p', 'مرحبا بالعالم'), ('p', 'שלום עולם')])
-        assert b'%04x' % _font(b'U1')['cmap'][ord('\ufee3')] in b''.join(page_streams(rtl)), 'meem in its initial form'
+        meem, text = _pick(b'F1', 'ﻣ'), b''.join(page_streams(rtl))  # Noto Sans Arabic where installed, else DejaVu Sans
+        assert b'/%s 10 Tf' % meem in text and b'%04x' % _font(meem)['cmap'][0xfee3] in text, 'meem in its initial form'
         if shutil.which('qpdf'):
             for blob in (small, rtl):
                 with tempfile.NamedTemporaryFile(suffix='.pdf') as f:
@@ -591,7 +863,7 @@ def self_test():
                     done = subprocess.run(['qpdf', '--check', f.name], capture_output=True)
                 assert done.returncode == 0, done.stdout[-300:]
     if _font(b'U1') is not None and _font(FALLBACK) is not None:
-        cjk = report('报告', [('p', '中文测试 日本語のテスト 한국어 시험 and Latin')])
+        cjk = report('报告', [('p', '中文测试 日本語のテスト and Latin')])
         text = b''.join(page_streams(cjk))
         assert b'/U3 10 Tf <' in text and b'/U1 10 Tf <' in text and len(cjk) < 200000, len(cjk)
         if shutil.which('pdftotext'):
@@ -599,7 +871,7 @@ def self_test():
                 f.write(cjk)
                 f.flush()
                 done = subprocess.run(['pdftotext', f.name, '-'], capture_output=True)
-            assert '中文测试' in done.stdout.decode() and '한국어' in done.stdout.decode(), done.stdout[:300]
+            assert '中文测试' in done.stdout.decode() and '日本語のテスト' in done.stdout.decode(), done.stdout[:300]
     print('self-test ok')
 
 

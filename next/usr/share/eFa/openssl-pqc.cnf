@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Markus Lorber and eFa-next contributors
+# Author: Markus Lorber, Lukasz Galusinski
+# 6.0.0.9 (post-quantum): the OpenSSL configuration of efa-cluster (8460) and efa-dkim-api (8463), set by OPENSSL_CONF in their
+# units. Python cannot set TLS groups, and the crypto policy DEFAULT of EL9 leaves ML-KEM out: this file takes the system
+# configuration as it is (providers, FIPS, crypto policy) and only puts the hybrid X25519MLKEM768 first. A peer without it
+# (an older node of a mixed cluster) gets X25519.
+.include /etc/pki/tls/openssl.cnf
+
+[ crypto_policy ]
+Groups = X25519MLKEM768:X25519:P-256:P-384

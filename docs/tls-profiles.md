@@ -24,8 +24,8 @@ eFa-next sets this per service and leaves the system-wide crypto policy of the o
 | Submission (Postfix) | 587, 465 | the TLS profile: protocols, ciphers, curves |
 | SMTP out (Postfix) | – | the TLS profile: ciphers and curves; TLS 1.2 and 1.3 in every profile |
 | Logins of mail systems on 587 (efa-sasl) | – | no network port of its own: a Unix socket for Postfix, logins only inside the TLS of 587 |
-| Cluster | 8460 | fixed in the code: TLS 1.2 or newer, ECDHE with AES-GCM or ChaCha20, certificates on both sides |
-| Provisioning API (DKIM, disclaimers) | 8463 | fixed in the code: as the cluster |
+| Cluster | 8460 | fixed in the code: TLS 1.3 only, certificates on both sides; groups from `/usr/share/eFa/openssl-pqc.cnf` |
+| Provisioning API (DKIM, disclaimers) | 8463 | fixed in the code: TLS 1.2 or newer, ECDHE with AES-GCM or ChaCha20; groups as the cluster |
 
 ## The profiles
 
@@ -52,19 +52,40 @@ protocols for logins on port 25 too: with **mozilla-modern** that is TLS 1.3 onl
 ## Post-quantum: hybrid key exchange
 
 Against "store now, decrypt later", eFa-next offers the hybrid key exchange X25519MLKEM768 (X25519 together with ML-KEM-768)
-first where the platform has it, with X25519, P-256 and P-384 always behind it. It is found at run time (`openssl list
--tls-groups`); the hardening report shows where it is missing as a note, not as a failure.
+first where the service can, with X25519, P-256 and P-384 always behind it: a peer without it gets a classic group. Whether
+OpenSSL has it is found at run time (`openssl list -tls-groups`). The hardening report has one row per service; where the
+platform cannot offer it, the row is a note, not a failure.
 
-| Service | EL9 with OpenSSL 3.5 (3.5.8) |
-|---|---|
-| Web interface and user portal (nginx, 443) | X25519MLKEM768 first |
-| SSH | mlkem768x25519-sha256 first in the SSH profile `bsi`, where OpenSSH knows it (9.9: yes) |
-| Mail (Postfix) | not yet: Postfix 3.5 (EL9) and 3.8 (EL10) do not take the name X25519MLKEM768 (it logs "ignoring unknown key exchange group"); X25519, P-256, P-384 and brainpool |
-| Mail (Postfix 3.5, 25/587/465/outgoing) | not yet: Postfix 3.5 does not take the group; classic groups |
-| Cluster (8460), provisioning API (8463) | not yet: Python 3.9 cannot set TLS groups and the system crypto policy leaves ML-KEM out |
+Measured on AlmaLinux 9.9 and 10.3 (OpenSSL 3.5.9, OpenSSH 9.9p1, crypto policy DEFAULT) with `openssl s_client -groups
+X25519MLKEM768`, eFa-next 6.0.0.9:
 
-Data at rest is encrypted with AES-256, which needs no change. Post-quantum signatures (ML-DSA) for the package repository and
-updates follow when GnuPG and rpm support them. EL10 and FreeBSD come with 6.0.0.5 and are checked there.
+| Service | EL9 | EL10 | How |
+|---|---|---|---|
+| Web interface and user portal (nginx, 443) | X25519MLKEM768 first | X25519MLKEM768 first | the groups of the TLS profile (`ssl_ecdh_curve`) |
+| Mail in (25), submission (587/465), mail out | no: classic groups | no: classic groups | Postfix 3.5 (EL9) and 3.8.5 (EL10) set their own groups and know no hybrid name (it needs Postfix 3.10); an empty `tls_eecdh_auto_curves` and an OpenSSL configuration (`tls_config_name`) were tested on EL10 and do not change it |
+| Cluster (8460) | X25519MLKEM768 first | X25519MLKEM768 first | `OPENSSL_CONF=/usr/share/eFa/openssl-pqc.cnf` in the unit: the system configuration with the groups `X25519MLKEM768:X25519:P-256:P-384` |
+| Provisioning API (8463) | X25519MLKEM768 first | X25519MLKEM768 first | as the cluster |
+| SSH | mlkem768x25519-sha256 | mlkem768x25519-sha256 | the SSH profile `bsi`, or the crypto policy of the system (EL10) |
+
+The crypto policy DEFAULT of EL9 leaves ML-KEM out (EL10 has it); the cluster, the provisioning API and nginx set their groups
+themselves, so they offer it on EL9 too. Programs eFa-next does not configure (dnf, curl, the feeds) follow the crypto policy:
+hybrid on EL10, classic on EL9.
+
+**Mail.** Postfix with ML-KEM comes when the operating system ships Postfix 3.10 or newer; eFa-next builds no Postfix of its own.
+Then incoming mail offers the hybrid at once; outgoing mail offers it too but sends X25519 as the first key share, as a
+ClientHello with an ML-KEM key share (about 1,500 bytes) breaks some receivers and middleboxes (Postfix 3.11 changed its default
+for the same reason).
+
+**SSH.** Where OpenSSH has no mlkem768x25519-sha256 (before 9.9, as on older EL9 minor releases), the profile `bsi` keeps
+sntrup761x25519-sha512, the hybrid of OpenSSH 8.x, as the only post-quantum way, again as a deliberate deviation
+(standards.json, `only_without`). Beside mlkem768x25519-sha256 it is not written.
+
+**Data at rest.** Backups are encrypted with AES-256 (symmetric, quantum-safe). Held mail and the emergency copies are encrypted
+with AES-256-GCM per mail; from 6.0.0.9 the key of each mail is wrapped with a hybrid key of the tenant (X25519 and ML-KEM-768,
+the wrap key derived from both). Tenant keys of before get their ML-KEM part with the hourly key refresh; mails sealed before
+stay readable. Signatures (DKIM, ARC, the release signatures with GnuPG, certificates) are classic: a signature cannot be
+recorded now and broken later to read data. Post-quantum signatures (ML-DSA) for the package repository and updates follow when
+GnuPG and rpm support them.
 
 ## Key lengths (BSI TR-02102-1)
 
@@ -79,7 +100,8 @@ The hardening report checks what sshd offers against the tables of TR-02102-4 (k
 algorithms), kept in `/usr/share/eFa/standards.json`. The profile `bsi` writes exactly these lists, limited to what this sshd
 knows (`ssh -Q`): key exchange ECDH over NIST curves and DH group exchange, AES-GCM and AES-CTR, HMAC-SHA2, ECDSA host keys
 only. Kept on purpose: the quantum-safe hybrid mlkem768x25519-sha256 first (see *Deliberate deviations*). Not in it any more:
-curve25519, sntrup761, ChaCha20-Poly1305, Ed25519 and RSA host keys.
+curve25519, ChaCha20-Poly1305, Ed25519 and RSA host keys; sntrup761x25519 only where sshd has no
+mlkem768x25519-sha256.
 
 ECDSA host keys only means: **every client sees a new host key** on its next login (the ECDSA key of the host), unless it
 knows it already. Compare the fingerprint before you accept it: `ssh-keygen -lf /etc/ssh/ssh_host_ecdsa_key.pub`. Without an
@@ -119,7 +141,7 @@ superadmin with a fresh second factor) lists the standards below with their vers
 |---|---|---|---|
 | BSI TR-02102-2, TLS (`bsi-02102-2`) | 2026-01 | TLS profile `bsi` | X25519 and X25519MLKEM768 (quantum-safe), not yet in the TR |
 | BSI TR-02102-1, key lengths (`bsi-02102-1`) | 2026-01 | nothing: existing keys are reported, not replaced | DKIM RSA 2048 (DNS limit) |
-| BSI TR-02102-4, SSH (`bsi-02102-4`) | 2026-01 | SSH profile `bsi` (ECDSA host keys only), with the automatic way back after 10 minutes | mlkem768x25519-sha256 (quantum-safe): fulfilled through a stronger standard |
+| BSI TR-02102-4, SSH (`bsi-02102-4`) | 2026-01 | SSH profile `bsi` (ECDSA host keys only), with the automatic way back after 10 minutes | mlkem768x25519-sha256 (quantum-safe), or sntrup761x25519 where sshd has no ML-KEM: fulfilled through a stronger standard |
 | BSI TR-03116-4, TLS in federal agencies (`bsi-03116-4`) | 2025 | TLS profile `bsi` | as TR-02102-2 |
 | BSI TR-03108, secure mail transport (`bsi-03108`) | 2.0 | TLS profile `bsi`, DANE outgoing (only with a validating resolver) | DANE incoming, MTA-STS, TLS-RPT need DNS records or a mailbox |
 | RFC 9325, BCP 195 (`rfc9325`) | November 2022 | TLS profile `rfc9325` (or `bsi` if set now) | – |

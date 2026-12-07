@@ -13,7 +13,7 @@
 Name:           eFa-next-base
 # Epoch 1 as in eFa-base 1:6.0.0.2: without it, 6.0.0.3 counts as a downgrade.
 Epoch:          1
-Version:        6.0.0.8
+Version:        6.0.0.9
 Release:        1%{?dist}
 Summary:        eFa-next base: service configuration for the mail filter
 License:        AGPL-3.0-or-later
@@ -172,6 +172,9 @@ fi
 %dir %attr(0750,root,root) /var/lib/eFa
 
 %changelog
+* Mon Dec 07 2026 Markus Lorber - 6.0.0.9-1
+- 6.0.0.9: with eFa-next 6.0.0.9; the platform layer reads the Environment of a unit; see CHANGELOG.md.
+
 * Sun Nov 29 2026 Markus Lorber - 6.0.0.8-1
 - 6.0.0.8: with eFa-next 6.0.0.8; the platform layer knows the SSH logins of an admin (journal, wtmp, lastlog); see CHANGELOG.md.
 

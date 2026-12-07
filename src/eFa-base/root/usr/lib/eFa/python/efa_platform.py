@@ -103,6 +103,10 @@ class Platform:
         """Epoch seconds when the main process of the unit started, 0 when unknown."""
         raise NotImplementedError
 
+    def service_environment(self, name):
+        """The Environment= of the unit as one text, "" when unknown."""
+        raise NotImplementedError
+
     def package_install_time(self, package):
         """Epoch seconds when the package was installed (the newest, if several), 0 when it is not."""
         raise NotImplementedError
@@ -428,6 +432,19 @@ class Platform:
 
     def firewall_rich_rule(self, rule, add):
         """Add (or remove) a rich rule in every active zone, at runtime and permanent, without a reload."""
+        raise NotImplementedError
+
+    def selinux_domain_fix(self, name):
+        """Solve one SELinux finding of the security check (a key of SELINUX_DOMAIN_FIX): install the policy package or put the
+        labels back, then restart what runs in that domain. Returns what was done, as lines."""
+        raise NotImplementedError
+
+    def packages_signed_by(self, key_id):
+        """The installed packages signed by the key with this short id (8 hex digits, small letters)."""
+        raise NotImplementedError
+
+    def package_key_remove(self, key_package):
+        """Take a signing key (gpg-pubkey-<id>) out of the package database."""
         raise NotImplementedError
 
     def has_default_route(self):

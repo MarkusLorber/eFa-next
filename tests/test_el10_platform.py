@@ -195,6 +195,15 @@ class SelinuxDomains(RootTestCase):
         self.assertIn('install fail2ban-selinux', fix['fail2ban-selinux'])
         self.assertIn('restorecon', fix['antivirus_t'])
 
+    def test_the_database_is_labelled_before_clamd_starts_confined(self):
+        import subprocess
+        for name in ('selinux-policy-targeted-extra', 'antivirus_t'):
+            ran = []
+            with mock.patch.object(c, 'run', lambda cmd, **kw: ran.append(cmd) or subprocess.CompletedProcess(cmd, 0, 'active', '')),                     mock.patch.object(efa_platform_el10.EL10, 'manager_running', lambda self: True):
+                efa_platform_el10.EL10().selinux_domain_fix(name)
+            label = next(i for i, cmd in enumerate(ran) if cmd[0] == 'restorecon' and '/var/lib/clamav' in cmd and '-R' in cmd)
+            self.assertGreater(ran.index(['systemctl', 'restart', 'clamd@scan']), label)
+
     def test_repos_enabled_reads_the_ids(self):
         import subprocess
         listed = "repo id    repo name\nbaseos     AlmaLinux 10 - BaseOS\ncrb        AlmaLinux 10 - CRB\n"

@@ -85,6 +85,8 @@ Commands marked *writes* change the system; the others only read.
 | `emergency-export` | Emergency access: export a mailbox *(writes)* |
 | `emergency-export-fetch` | Emergency access: download the export *(writes)* |
 | `emergency-file` | Emergency access: save an attachment or the mail |
+| `emergency-login-status` | My emergency login |
+| `emergency-login-set` | My emergency login: set up or remove *(writes)* |
 
 ### Quarantine
 
@@ -110,6 +112,8 @@ Commands marked *writes* change the system; the others only read.
 | `queue-flush` | Mail queue: try all now *(writes)* |
 | `spool-status` | Spooling and receiving servers |
 | `spool-set` | Spooling: how long mail waits *(writes)* |
+| `continuity-status` | Outage mode |
+| `continuity-set` | Outage mode: switch and alarms *(writes)* |
 | `queue-alarm-set` | Mail queue: alarm *(writes)* |
 
 ### Mail log
@@ -506,6 +510,11 @@ Commands marked *writes* change the system; the others only read.
 | `security-status` | Security self check |
 | `security-check` | Security self check: run now |
 | `security-check-set` | Security self check: every day *(writes)* |
+| `security-ignore` | Security self check: ignore a finding for 7, 30 or 90 days or for good, with a reason, or show it again *(writes)* |
+| `security-fix` | Security self check: solve a finding (its wizard; `--preview yes` first) *(writes)* |
+| `security-fix-options` | Security self check: the choices of a solve wizard |
+| `cluster-security` | Security self check of all nodes (master) |
+| `cluster-secfix-status` | Cluster: solving a finding on the nodes |
 | `security-oval-set` | Security self check: CVEs from OVAL data *(writes)* |
 | `pwned-check-set` | New passwords: check against known data breaches *(writes)* |
 | `cve-watch-status` | CVE watch: last result |
