@@ -4,7 +4,7 @@
 
 Please do not open a public issue for a security problem.
 
-- Contact: **security-cra-report.efa-next.eu@it-status.org**. This is also the contact for vulnerabilities after Art. 13 of
+- Contact: **security-cra-report@it-status.org**. This is also the contact for vulnerabilities after Art. 13 of
   the Cyber Resilience Act (EU 2024/2847). The same address is in `/.well-known/security.txt` of efa-next.eu
   (`docs/security.txt`, RFC 9116). Reports are taken as plain mail, protected by TLS in transit; there is no OpenPGP key.
   Leave secrets such as passwords out of the report; we agree on a way for anything sensitive with you.
@@ -30,6 +30,11 @@ We keep you informed and agree on a date for publication with you.
 - We publish an advisory together with the fixed release. Default: at most 90 days after your report, earlier once the fix is out.
 - If an issue is exploited in the wild, we publish as soon as a fix or a workaround exists.
 - We name you in the advisory unless you prefer not to be named.
+
+## No bug bounty
+
+eFa-next has no bug bounty program and pays no rewards for reports. Requests for a bug bounty or a reward are not answered.
+Reports of real vulnerabilities are welcome and are handled as described above.
 
 ## CVE
 
@@ -93,7 +98,8 @@ responsible for the operation and the updates of their installation.
 ## Kurzfassung (Deutsch)
 
 Schwachstellen bitte nie in einem öffentlichen Issue melden, sondern per Mail an
-**security-cra-report.efa-next.eu@it-status.org** (auch Kontakt nach Art. 13 des Cyber Resilience Act, siehe
+**security-cra-report@it-status.org** (auch Kontakt nach Art. 13 des Cyber Resilience Act, siehe
 `/.well-known/security.txt` von efa-next.eu). Jedes Release ist mit dem eFa-next-Schlüssel signiert und enthält ab
 6.0.0.6.7 die Compliance-Datei. Die Zeiten oben sind Richtwerte eines privaten Open-Source-Projekts, keine verbindlichen
-Zusagen; eFa-next wird ohne Gewährleistung bereitgestellt ([DISCLAIMER.md](DISCLAIMER.md)).
+Zusagen; eFa-next wird ohne Gewährleistung bereitgestellt ([DISCLAIMER.md](DISCLAIMER.md)). Es gibt kein Bug-Bounty-Programm und keine Prämien für Meldungen; Anfragen nach einem Bug Bounty oder einer
+Belohnung werden nicht beantwortet.

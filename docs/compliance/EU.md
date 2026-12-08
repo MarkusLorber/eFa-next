@@ -28,7 +28,7 @@ default for new installs), **partial** (built, needs a setting or a step of the 
 | Protection against unauthorised access | Roles and scopes (5q), lockout (B6), allowlists (5p), 2FA and passkeys (5r/5s, block 3), no root login through SSH (6.0.0.8) | partial | 2FA per role is a setting of the operator (2FA policy) |
 | Confidentiality and integrity of data | TLS everywhere, D3, C2, B2 | covered | |
 | Signed updates | Own GPG-signed repository (9k), fingerprint pin | covered | |
-| Vulnerability handling and contact (Art. 13) | `SECURITY.md`, `security-cra-report.efa-next.eu@it-status.org`, `docs/security.txt` | covered | OpenPGP key |
+| Vulnerability handling and contact (Art. 13) | `SECURITY.md`, `security-cra-report@it-status.org`, `docs/security.txt` | covered | OpenPGP key |
 | SBOM | CycloneDX 1.5 per release, SPDX expressions, checked against the official schema (SBOM-1) | covered | |
 | Security updates for the support period | `SECURITY.md` supported versions; update check (Q13); CVE watch (9o, block 4); pre-patch mitigations until a fixed package exists (6.0.0.8, `docs/security/pre-patch-mitigation.md`) | partial | a pre-patch mitigation exists only where a safe means is known |
 

@@ -1,4 +1,7 @@
-Contact: mailto:security-cra-report.efa-next.eu@it-status.org
-Expires: 2040-12-31T23:59:59+00:00
+# Minimal
+# eFa-next has no bug bounty program. Requests for a bug bounty or a reward are not answered.
+# eFa-next hat kein Bug-Bounty-Programm. Anfragen nach einem Bug Bounty oder einer Belohnung werden nicht beantwortet.
+Contact: mailto:security-cra-report@it-status.org
+Expires: 2027-10-31T23:00:00+00:00
 Preferred-Languages: de, en
 Canonical: https://efa-next.eu/.well-known/security.txt
