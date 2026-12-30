@@ -3364,8 +3364,8 @@ msgstr "Bedrohungs-Feeds"
 msgid "Threat feeds: add, switch off or remove"
 msgstr "Bedrohungs-Feeds: hinzufügen, ausschalten oder entfernen"
 
-msgid "Name: urlhaus or threatfox for the presets, or an own name"
-msgstr "Name: urlhaus oder threatfox für die Vorlagen, oder ein eigener Name"
+msgid "Name: urlhaus, threatfox or openphish for the presets, or an own name"
+msgstr "Name: urlhaus, threatfox oder openphish für die Vorlagen, oder ein eigener Name"
 
 msgid "Kind of an own feed"
 msgstr "Art eines eigenen Feeds"
@@ -3837,6 +3837,12 @@ msgstr "Prüffenster"
 
 msgid "The node that goes first (empty: the first by name)"
 msgstr "Der Knoten, der zuerst kommt (leer: der erste nach Namen)"
+
+msgid "Security release: urgent update by itself"
+msgstr "Sicherheits-Release: Sofort-Update von selbst"
+
+msgid "Urgent update: eFa-next at once on all members (security fix)"
+msgstr "Sofort-Update: eFa-next sofort auf allen Mitgliedern (Sicherheitskorrektur)"
 
 msgid "AD signatures: fields of the directory in the disclaimer templates"
 msgstr "AD-Signaturen: Felder des Verzeichnisses in den Disclaimer-Vorlagen"
@@ -4669,6 +4675,9 @@ msgstr "Letztes Systemupdate"
 msgid "Update: versions and progress"
 msgstr "Update: Versionen und Fortschritt"
 
+msgid "yes: also ask the node of a running rollout step (at most 3 seconds)"
+msgstr "yes: auch den Knoten des laufenden Rollout-Schritts fragen (höchstens 3 Sekunden)"
+
 msgid "Update system"
 msgstr "System aktualisieren"
 
@@ -4852,8 +4861,20 @@ msgstr "Wartungszeit"
 msgid "Operating system updates: off, security or all"
 msgstr "Updates des Betriebssystems: off, security oder all"
 
+msgid "Staged update: the next step of a running rollout (timer)"
+msgstr "Gestaffeltes Update: der nächste Schritt eines laufenden Rollouts (Timer)"
+
 msgid "Staged update: one step on this node (from the master)"
 msgstr "Gestaffeltes Update: ein Schritt auf diesem Knoten (vom Master)"
+
+msgid "At once: yes or empty"
+msgstr "Sofort: yes oder leer"
+
+msgid "Urgent update: eFa-next back on this node (from the master)"
+msgstr "Sofort-Update: eFa-next auf diesem Knoten zurücknehmen (vom Master)"
+
+msgid "The eFa-next version the rollout installed"
+msgstr "Die eFa-next-Version, die der Rollout installiert hat"
 
 msgid "Update: back to the version before"
 msgstr "Update: zurück auf die Version davor"
@@ -5287,6 +5308,9 @@ msgstr "Organisation (wenn aktiv)"
 msgid "first-install or upgrade"
 msgstr "first-install oder upgrade"
 
+msgid "The dnf process to wait for"
+msgstr "Der dnf-Prozess, auf den gewartet wird"
+
 msgid "Kind of download-only files"
 msgstr "Art der Dateien, die nur heruntergeladen werden"
 
@@ -5503,21 +5527,6 @@ msgstr "Jeder lauschende Port ist aus jedem Netz offen, aus dem der Host erreich
 msgid "Move the interface into a zone such as public that allows only what is needed, with a way back armed."
 msgstr "Das Interface in eine Zone wie public verschieben, die nur das Nötige erlaubt, mit vorbereitetem Rückweg."
 
-msgid "Security update for {package} (listens on the network)"
-msgstr "Sicherheitsupdate für {package} (lauscht im Netz)"
-
-msgid "Security update for {package}"
-msgstr "Sicherheitsupdate für {package}"
-
-msgid "Maintenance & update: Update system."
-msgstr "Wartung & Update: System aktualisieren."
-
-msgid "no such finding here"
-msgstr "hier gibt es diesen Befund nicht"
-
-msgid "queued"
-msgstr "wartet"
-
 msgid "{count} firewall rules in zone {zone} do nothing"
 msgstr "{count} Firewall-Regeln in Zone {zone} bewirken nichts"
 
@@ -5526,6 +5535,15 @@ msgstr "Die Zone hat kein Interface und keine Quelle, also erreicht kein Paket i
 
 msgid "Move the interface into this zone, or keep blocklists in eFa-next (Blocklists, Firewall blocklists), which work for every interface."
 msgstr "Das Interface in diese Zone verschieben oder Sperrlisten in eFa-next führen (Sperrlisten, Firewall-Sperrlisten), die für jedes Interface wirken."
+
+msgid "Security update for {package} (listens on the network)"
+msgstr "Sicherheitsupdate für {package} (lauscht im Netz)"
+
+msgid "Security update for {package}"
+msgstr "Sicherheitsupdate für {package}"
+
+msgid "Maintenance & update: Update system."
+msgstr "Wartung & Update: System aktualisieren."
 
 msgid "Port {port} is open to the network"
 msgstr "Port {port} ist im Netz offen"
@@ -5628,6 +5646,9 @@ msgstr "Regeln wie: {sample}"
 
 msgid "{rules} rules removed from zone {zone} (a copy of the zone file first, in {folder})"
 msgstr "{rules} Regeln aus Zone {zone} entfernt (vorher eine Kopie der Zonendatei in {folder})"
+
+msgid "no such finding here"
+msgstr "hier gibt es diesen Befund nicht"
 
 msgid "Chosen security standards not fulfilled: {names} (Security standards, check of {when})."
 msgstr "Gewählte Sicherheitsstandards nicht erfüllt: {names} (Sicherheitsstandards, Prüfung vom {when})."
@@ -6211,20 +6232,50 @@ msgstr "Netzwerk: ein {} Mbit/s, aus {} Mbit/s."
 msgid "{}: {} GB free of {} GB ({}% used)."
 msgstr "{}: {} GB frei von {} GB ({} % belegt)."
 
-msgid "Starts at {}"
-msgstr "Startet um {}"
+msgid "Urgent update of the cluster"
+msgstr "Sofort-Update des Clusters"
 
-msgid "System updates start only between minute {} and {} of the hour."
-msgstr "System-Updates starten nur zwischen Minute {} und {} einer Stunde."
+msgid "Staged update of the cluster"
+msgstr "Gestaffeltes Update des Clusters"
 
-msgid "Update progress"
-msgstr "Fortschritt des Updates"
+msgid "security updates"
+msgstr "Sicherheitsupdates"
+
+msgid "all updates"
+msgstr "alle Updates"
+
+msgid "started {}"
+msgstr "gestartet {}"
+
+msgid "Progress of the staged update"
+msgstr "Fortschritt des gestaffelten Updates"
+
+msgid "this master"
+msgstr "dieser Master"
+
+msgid "waits for its turn (starts within 2 minutes)"
+msgstr "wartet, bis er dran ist (startet innerhalb von 2 Minuten)"
+
+msgid "restarts"
+msgstr "startet neu"
+
+msgid "does not answer at the moment, most likely its restart"
+msgstr "antwortet gerade nicht, sehr wahrscheinlich sein Neustart"
+
+msgid "installs: {}"
+msgstr "installiert: {}"
+
+msgid "installs"
+msgstr "installiert"
+
+msgid "checks: healthy twice in a row"
+msgstr "Prüfungen: zweimal hintereinander gesund"
+
+msgid "health window"
+msgstr "Gesundheitsfenster"
 
 msgid "Step {} of {}: {}"
 msgstr "Schritt {} von {}: {}"
-
-msgid "{} of {} packages"
-msgstr "{} von {} Paketen"
 
 msgid "done"
 msgstr "erledigt"
@@ -6237,6 +6288,30 @@ msgstr "fehlgeschlagen"
 
 msgid "to come"
 msgstr "folgt"
+
+msgid "Urgent update (security): one member after the other at once, without health window; this master goes last. A member that is not healthy at two checks 2 minutes apart gets its eFa-next version back and stops the rollout."
+msgstr "Sofort-Update (Sicherheit): ein Mitglied nach dem anderen sofort, ohne Gesundheitsfenster; dieser Master kommt zuletzt. Ein Mitglied, das bei zwei Prüfungen im Abstand von 2 Minuten nicht gesund ist, bekommt seine eFa-next-Version zurück und hält den Rollout an."
+
+msgid "One node after the other, each followed by its health window ({}); this master goes last. A node that is not healthy stops the rollout, the others keep their version."
+msgstr "Ein Knoten nach dem anderen, jeder danach mit seinem Gesundheitsfenster ({}); dieser Master kommt zuletzt. Ein Knoten, der nicht gesund ist, hält das Rollout an, die anderen behalten ihre Version."
+
+msgid "{} min"
+msgstr "{} Min."
+
+msgid "The web interface does not answer: it restarts during the update. Trying again ..."
+msgstr "Die Weboberfläche antwortet nicht: sie startet während des Updates neu. Neuer Versuch ..."
+
+msgid "Starts at {}"
+msgstr "Startet um {}"
+
+msgid "System updates start only between minute {} and {} of the hour."
+msgstr "System-Updates starten nur zwischen Minute {} und {} einer Stunde."
+
+msgid "Update progress"
+msgstr "Fortschritt des Updates"
+
+msgid "{} of {} packages"
+msgstr "{} von {} Paketen"
 
 msgid "Held back"
 msgstr "Zurückgehalten"
@@ -6252,9 +6327,6 @@ msgstr "von eFa-next benötigt"
 
 msgid "The host restarts now. This page tries again by itself; mail is accepted again after the restart."
 msgstr "Der Server startet jetzt neu. Diese Seite versucht es von selbst wieder; nach dem Neustart wird wieder Mail angenommen."
-
-msgid "The web interface does not answer: it restarts during the update. Trying again ..."
-msgstr "Die Weboberfläche antwortet nicht: sie startet während des Updates neu. Neuer Versuch ..."
 
 msgid "Progress of the upgrade"
 msgstr "Fortschritt des Upgrades"
@@ -7009,6 +7081,15 @@ msgstr "dnf-automatic geht auf diesem Host aus."
 msgid "{} files stay as they are."
 msgstr "{} Dateien bleiben unverändert."
 
+msgid "The urgent update of the cluster runs: its progress is on the Update card."
+msgstr "Das Sofort-Update des Clusters läuft: der Fortschritt steht auf der Karte Update."
+
+msgid "The staged update of the cluster has started: its progress is on the Update card."
+msgstr "Das gestaffelte Update des Clusters läuft: den Fortschritt zeigt die Karte Update."
+
+msgid "Update"
+msgstr "Update"
+
 msgid "Needs attention"
 msgstr "Braucht Aufmerksamkeit"
 
@@ -7129,8 +7210,8 @@ msgstr "„Braucht Aufmerksamkeit“ und Sicherheitswarnungen bleiben immer oben
 msgid "Back to the standard layout"
 msgstr "Zurück zum Standard-Layout"
 
-msgid "Update"
-msgstr "Update"
+msgid "staged rollout"
+msgstr "gestaffeltes Rollout"
 
 msgid "waiting"
 msgstr "wartet"
@@ -7155,6 +7236,12 @@ msgstr "Installiert"
 
 msgid "Available"
 msgstr "Verfügbar"
+
+msgid "A security fix cannot wait for the health windows?"
+msgstr "Eine Sicherheitskorrektur kann nicht auf die Gesundheitsfenster warten?"
+
+msgid "Update at once (security)"
+msgstr "Sofort aktualisieren (Sicherheit)"
 
 msgid "You can close this page: the result also goes to the admin by mail."
 msgstr "Sie können die Seite schließen: das Ergebnis geht auch per Mail an den Admin."
@@ -7192,11 +7279,20 @@ msgstr "Selbst installieren"
 msgid "Adjust"
 msgstr "Anpassen"
 
+msgid "Urgent update"
+msgstr "Sofort-Update"
+
+msgid "eFa-next {} at once on all members, one after the other and the master last, without health window. A member that is not healthy gets its version back and stops the rollout."
+msgstr "eFa-next {} sofort auf allen Mitgliedern, eines nach dem anderen und der Master zuletzt, ohne Gesundheitsfenster. Ein Mitglied, das nicht gesund ist, bekommt seine Version zurück und hält den Rollout an."
+
+msgid "done on all {} members"
+msgstr "fertig auf allen {} Mitgliedern"
+
+msgid "stopped at {}"
+msgstr "angehalten bei {}"
+
 msgid "Last update"
 msgstr "Letztes Update"
-
-msgid "{} min"
-msgstr "{} Min."
 
 msgid "Back to the version before"
 msgstr "Zurück zur Version davor"
@@ -9009,6 +9105,9 @@ msgstr "Änderung behalten"
 
 msgid "Last job"
 msgstr "Letzter Auftrag"
+
+msgid "queued"
+msgstr "wartet"
 
 msgid "solved"
 msgstr "behoben"
@@ -11380,6 +11479,9 @@ msgstr "hoch: frühe Warnung (halbe Grenzwerte)"
 msgid "Probe address"
 msgstr "Adresse der Probe"
 
+msgid "Also ask the node of a running rollout step (at most 3 seconds)"
+msgstr "Auch den Knoten des laufenden Rollout-Schritts fragen (höchstens 3 Sekunden)"
+
 msgid "Reboot automatically after the update"
 msgstr "Nach dem Update automatisch neu starten"
 
@@ -11439,6 +11541,9 @@ msgstr "Nur Sicherheitsupdates"
 
 msgid "All updates"
 msgstr "Alle Updates"
+
+msgid "At once"
+msgstr "Sofort"
 
 msgid "Only show what would happen"
 msgstr "Nur zeigen, was geschehen würde"
@@ -11934,6 +12039,9 @@ msgstr "Aktualisiert zuerst einen Knoten, wartet ein Gesundheitsfenster, dann de
 
 msgid "Shows the staged updates and the current rollout."
 msgstr "Zeigt die gestaffelten Updates und die laufende Verteilung."
+
+msgid "For a security fix: installs the eFa-next update on all members at once, one after the other and the master last, without health window. A member that is not healthy at two checks 2 minutes apart gets its eFa-next version back and stops the rollout. Needs your password and 2FA; the admins get a mail."
+msgstr "Für eine Sicherheitskorrektur: installiert das eFa-next-Update sofort auf allen Mitgliedern, eines nach dem anderen und den Master zuletzt, ohne Gesundheitsfenster. Ein Mitglied, das bei zwei Prüfungen im Abstand von 2 Minuten nicht gesund ist, bekommt seine eFa-next-Version zurück und hält den Rollout an. Braucht Ihr Passwort und 2FA; die Admins bekommen eine Mail."
 
 msgid "Asks a fuzzy store shared by several operators, and shares fingerprints of approved spam if you want. No mail content is sent."
 msgstr "Fragt einen von mehreren Betreibern geteilten Fuzzy-Speicher und teilt auf Wunsch Fingerabdrücke bestätigter Spam-Mails. Kein Mailinhalt wird gesendet."
@@ -13741,8 +13849,14 @@ msgstr "Der Knoten, der zuerst dran ist; leer für den ersten nach Namen."
 msgid "Switches staged updates on or off."
 msgstr "Schaltet gestaffelte Updates ein oder aus."
 
-msgid "How long the first node must stay healthy."
-msgstr "Wie lange der erste Knoten gesund bleiben muss."
+msgid "How long each node must stay healthy before the next one installs: 15 or 30 minutes, 1, 2 or 4 hours."
+msgstr "Wie lange jeder Knoten gesund bleiben muss, bevor der nächste installiert: 15 oder 30 Minuten, 1, 2 oder 4 Stunden."
+
+msgid "On: an eFa-next release marked as security update starts the urgent update by itself (only with automatic updates on Install by itself). The master then looks for releases every hour."
+msgstr "Ein: ein eFa-next-Release, das als Sicherheitsupdate markiert ist, startet das Sofort-Update von selbst (nur wenn die automatischen Updates auf Selbst installieren stehen). Der Master sucht dann jede Stunde nach Releases."
+
+msgid "Tick it: every member installs now, also outside the maintenance window."
+msgstr "Ankreuzen: jedes Mitglied installiert jetzt, auch außerhalb des Wartungsfensters."
 
 msgid "The public key the operator of the store gives you."
 msgstr "Der öffentliche Schlüssel, den Ihnen der Betreiber des Speichers gibt."
@@ -14209,8 +14323,8 @@ msgstr "Hinzufügen oder einschalten, ausschalten oder Feed entfernen."
 msgid "The format of your own feed; presets know their format."
 msgstr "Das Format Ihres eigenen Feeds; Vorlagen kennen ihr Format."
 
-msgid "urlhaus or threatfox for the presets, or a name of your own."
-msgstr "urlhaus oder threatfox für die Vorlagen oder ein eigener Name."
+msgid "urlhaus, threatfox or openphish (non-commercial use only) for the presets, or a name of your own."
+msgstr "urlhaus, threatfox oder openphish (nur nichtkommerzielle Nutzung) für die Vorlagen oder ein eigener Name."
 
 msgid "The https address of your own feed."
 msgstr "Die https-Adresse Ihres eigenen Feeds."

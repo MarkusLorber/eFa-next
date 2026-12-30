@@ -74,9 +74,12 @@ class ClientsRefuse(Base):
         e = self.efactl
         started = []
         with self.role('client'), mock.patch.object(e, 'acting_client', 'cluster-master'), \
-                mock.patch.object(e, '_system_start', lambda *a: started.append(a) or {'update': 'started'}):
+                mock.patch.object(e, '_system_start', lambda *a, **k: started.append((a, k)) or {'update': 'started'}):
             e.update_staged_run(types.SimpleNamespace(job='r-abcdef', os='security', efa='no'))
-        self.assertEqual(started, [('auto', False, 'security', 'no', 'r-abcdef')])
+            # Hans 2026-12-08: the urgent rollout starts the step at once, not in the minutes of the window.
+            e.update_staged_run(types.SimpleNamespace(job='r-abcdef', os='off', efa='yes', urgent='yes'))
+        self.assertEqual(started, [(('auto', False, 'security', 'no', 'r-abcdef'), {'now': False}),
+                                   (('auto', False, 'off', 'yes', 'r-abcdef'), {'now': True})])
         self.assertEqual(json.load(open(e.UPDATE_LEASE))['job'], 'r-abcdef')
 
 

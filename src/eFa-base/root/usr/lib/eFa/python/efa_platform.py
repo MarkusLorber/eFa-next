@@ -166,6 +166,10 @@ class Platform:
         """The install scripts and triggers of a package file, as text."""
         raise NotImplementedError
 
+    def package_owned(self, path):
+        """True if an installed package owns this file."""
+        raise NotImplementedError
+
     def package_downgrade(self, files):
         """Install these package files although they are older. Returns (ok, last part of the output)."""
         raise NotImplementedError

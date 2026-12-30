@@ -52,6 +52,9 @@ Limits per tenant, domain, recipient or sender are set under *Domain settings* (
 state in effect. Lists that are free only for low volume or non-commercial use stay off until you switch them on and accept
 their terms. *Your own list*, a button in the table of the blocklists, adds one more; *postscreen* on port 25 drops clients by the weight of their listings;
 *Threat feeds* adds feeds such as URLhaus or ThreatFox, or an own TAXII or MISP feed.
+The preset *openphish* adds the free community feed of OpenPhish (phishing URLs). It is off until you add it and accept
+its terms: the free feed is for **non-commercial use only**; a company needs the paid feed of OpenPhish
+(https://openphish.com/phishing_feeds.html). In a cluster only the master downloads it, the nodes take the list from it.
 
 ![Blocklists](../images/manual/rbl.png)
 

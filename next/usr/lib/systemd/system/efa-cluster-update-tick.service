@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Markus Lorber and eFa-next contributors
+# Author: Markus Lorber, Lukasz Galusinski
+[Unit]
+Description=eFa-next staged cluster update: next step of a running rollout (master only)
+# The master writes this mark only while its rollout runs: otherwise the job is not even started.
+ConditionPathExists=/var/lib/eFa/cluster-update.running
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/efactl cluster-update-tick

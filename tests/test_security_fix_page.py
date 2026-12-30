@@ -8,6 +8,8 @@ import re
 import time
 import unittest
 
+import page_budget
+
 from test_bec_page import SCHEMA, load_web
 
 import efa_nav  # noqa: E402  (path set by test_bec_page)
@@ -164,7 +166,7 @@ class SecurityFixPage(unittest.TestCase):
             self.client.get('/p/sec', **self.https)
             started = time.perf_counter()
             self.client.get('/p/sec', **self.https)
-            self.assertLess(time.perf_counter() - started, 0.1, view)
+            self.assertLess(time.perf_counter() - started, page_budget.SECONDS, view)
 
 
 if __name__ == '__main__':

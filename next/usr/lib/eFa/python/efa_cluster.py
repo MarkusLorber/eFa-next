@@ -93,13 +93,19 @@ LAG_ALARM_SECONDS = 300
 ROUND_ALARM_SECONDS = 120
 
 
-def health_alarm(row, old, answer, now):
-    """(lag_since, alarm text) of one node from its answer now and its row of the last poll."""
+def health_alarm(row, old, answer, now, own=None):
+    """(lag_since, alarm text) of one node from its answer now and its row of the last poll. own: the version of the master."""
     behind = row.get('behind')
     lag_since = (old.get('lag_since') or int(now)) if behind else None
     alarms = []
+    own = own_version() if own is None else own
     if behind and now - lag_since > LAG_ALARM_SECONDS:
-        alarms.append(f'{behind} journal entries behind for {int(now - lag_since) // 60} min')
+        if row.get('version') and version_problem(row['version'], own):
+            # 6.0.0.10: a node of the newer release series in a staged rollout holds the journal back until the master runs it too.
+            alarms.append(f"{behind} journal entries wait: the node runs {row['version']}, the master {own or 'an older release'}; "
+                          'it takes them once the master is updated (finish the staged update)')
+        else:
+            alarms.append(f'{behind} journal entries behind for {int(now - lag_since) // 60} min')
     round_at = answer.get('round') if isinstance(answer.get('round'), int) else 0
     if round_at and now - round_at > ROUND_ALARM_SECONDS:
         alarms.append(f'its follow loop finished no round for {int(now - round_at)} s')

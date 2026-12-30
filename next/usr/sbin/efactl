@@ -16322,7 +16322,9 @@ location /rspamd/ {{
     auth_request /_efa_rspamd_auth;
     error_page 401 = @efa_login;
 {limit}    proxy_pass http://127.0.0.1:11334/;
-    proxy_set_header Host $host;
+    # rspamd 4.3.5 takes a browser without a password only for a name it knows (the host name, an IP, localhost): the name
+    # of eFa-next in the browser may be another one. eFa-next has checked the login, and Sec-Fetch-Site still goes through.
+    proxy_set_header Host 127.0.0.1:11334;
     proxy_set_header X-Forwarded-For "";
     proxy_set_header X-Real-IP "";
     proxy_set_header Password "";
@@ -17852,6 +17854,7 @@ def update_progress(_args):
     if record.get('state') == 'waiting' and record.get('at') and time.time() > record['at'] + 900:
         record.update(state='failed', result='The planned update did not start. See efactl update-status.')
     shown = lib.view(record, _json_read(UPDATE_DURATIONS, {}).get(record.get('kind'), {}), time.time())
+    rollout = _safe(lambda: _rollout_progress(lib, shown, (getattr(_args, 'live', '') or '') == 'yes'), None)
     state = _update_state()
     pending = _json_read(UPDATE_PENDING_FILE, {})
     latest = state['latest'] or ''
@@ -17860,7 +17863,36 @@ def update_progress(_args):
             'last_check': state['last_check'], 'mode': state['mode'], 'days': ' '.join(state['days']), 'time': state['time'],
             'os_pending': pending.get('count'), 'os_checked': pending.get('at'), 'reboot_required': pending.get('reboot_required'),
             'os_held': pending.get('held') or [],
-            'window': list(UPDATE_WINDOW), 'rollback': bool(_json_read(UPDATE_PREVIOUS, None))}
+            'window': list(UPDATE_WINDOW), 'rollback': bool(_json_read(UPDATE_PREVIOUS, None)), 'rollout': rollout,
+            # Hans 2026-12-08: the master offers the urgent update of all members (cluster-update-urgent) for an eFa-next release.
+            'urgent_possible': _update_available(state) and cluster_role() == 'master'}
+
+
+# Hans 2026-12-08: a rollout that ended stays on the Update card of the master for a day, with its result.
+ROLLOUT_SHOWN_SECONDS = 24 * 3600
+
+
+def _rollout_progress(lib, own, live):
+    """The staged rollout of the cluster for the Update card of the master, or None. Without live only the files of the master
+    (the page); live (the bar renewed while the page is seen) also asks the node of this step, for at most 3 seconds."""
+    if cluster_role() != 'master':
+        return None
+    state = _json_read(CLUSTER_UPDATE_STATE, {})
+    if not state.get('job') or (state.get('phase') != 'running' and own.get('state') not in lib.ACTIVE and
+                                time.time() - (state.get('since') or 0) > ROLLOUT_SHOWN_SECONDS):
+        return None
+    node = None
+    order, index = state.get('order') or [], state.get('index') or 0
+    if live and state.get('phase') == 'running' and state.get('started') is not None and index < len(order):
+        cluster, base, cstate = _cluster_parts()
+        member = cluster.active_nodes(cstate).get(order[index])
+        node = _safe(lambda: cluster.call(base, member['host'], member['port'], '/v1/status', timeout=3), None) if member else None
+        node = node if isinstance(node, dict) else {}
+    window = URGENT_CONFIRM_SECONDS / 3600 if state.get('urgent') else cluster_update_settings()['window']
+    shown = lib.rollout_view(state, window, node, own, time.time())
+    if shown and shown.get('since'):
+        shown['since_text'] = time.strftime('%Y-%m-%d %H:%M', time.localtime(shown['since']))
+    return shown
 
 
 def _pending_note(packages, reboot=None, held=None):
@@ -18089,19 +18121,19 @@ def update_staged_run(args):
         raise EfaError('A step of the rollout needs its job, os (off, security, all) and efa (yes, no).')
     _update_lease_take(job)
     try:
-        return _system_start('auto', False, os_policy, efa, job)
+        return _system_start('auto', False, os_policy, efa, job, now=(getattr(args, 'urgent', '') or '').strip() == 'yes')
     except EfaError:
         _update_lease_drop(job)
         raise
 
 
-def _system_start(reboot_arg, dry, os_policy='all', efa='yes', job=''):
-    """update-system-run in the background, in the minutes of the window (UPDATE_WINDOW)."""
+def _system_start(reboot_arg, dry, os_policy='all', efa='yes', job='', now=False):
+    """update-system-run in the background, in the minutes of the window (UPDATE_WINDOW); now: at once (the urgent rollout)."""
     reboot = reboot_arg == 'on'
     blocker = _update_blocker()
     if blocker:
         raise EfaError(blocker)
-    start = update_window_wait(datetime.datetime.now())
+    start = None if now else update_window_wait(datetime.datetime.now())
     timer = ['--on-calendar=' + start.strftime('%Y-%m-%d %H:%M:00'), '--timer-property=AccuracySec=1s'] if start and not dry else []
     done = subprocess.run(['systemd-run', '--unit=efa-update-system', '--collect', *timer, '/usr/sbin/efactl', 'update-system-run',
                            f'--reboot={reboot_arg}', f'--dry_run={"yes" if dry else "no"}', f'--os={os_policy}', f'--efa={efa}',
@@ -18210,7 +18242,9 @@ def _dnf_command(argv):
 
 
 def _dnf_transaction(argv, kind, **kwargs):
-    """One dnf transaction, inside the hooks (see above). Returns the CompletedProcess."""
+    """One dnf transaction, inside the hooks (see above). Returns the CompletedProcess. The dnf plugin efa_guard lets it pass:
+    efactl does the safety steps of an eFa-next update itself."""
+    kwargs['env'] = {**kwargs.get('env', os.environ), 'EFA_DNF_GUARD': 'off'}
     with _update_hooks(kind):
         command, extra = _dnf_command(argv)
         return subprocess.run(command, **kwargs, **extra)
@@ -18257,7 +18291,8 @@ def update_system_run(args):
         _json_write(UPDATE_SYSTEM_FILE, state)
         _system_log(result)
         _progress_end(progress, ok, result)
-        _admin_notify(f'eFa-next: system update {"finished" if ok else "failed"}', result)
+        if not ok:  # Hans 2026-12-08: a mail only when the admin has to act; a good run stays in the log and on the dashboard
+            _admin_notify('eFa-next: system update failed', result)
         _update_lease_drop(job)
         _HOOKS_NOW.update(depth=0, wrapper=None)
         if wrapper_fd is not None:
@@ -18402,7 +18437,8 @@ def update_post_boot(_args):
     progress = _json_read(UPDATE_PROGRESS, {})
     if progress.get('state') == 'rebooting':
         _progress_end(progress, not problems, text)
-    _admin_notify('eFa-next: system update and reboot', text)
+    if problems or state.get('held'):  # Hans 2026-12-08: no mail for a good reboot
+        _admin_notify('eFa-next: system update and reboot', text)
     return {'post_boot': text}
 
 
@@ -18699,7 +18735,8 @@ def _ru_after_upgrade(state):
         steps.append(('Dovecot listens as the network of this host allows', True, 'IPv4 only' if os.path.exists(DOVECOT_LISTEN) else 'IPv4 and IPv6'))
     taken = wazuh_take_over()
     steps.append(('Wazuh agent', taken['wazuh'] != 'not taken over', taken.get('report') or taken['wazuh']))
-    _ru_source_repo(False)
+    # 6.0.0.10: the repository of eFa-next stays on, now as the one of EL10 (dnf update takes eFa-next through efa_guard).
+    efa_repo_heal()
     for path in lib.REPO_FILES:
         if os.path.exists(path):
             with open(path) as f:
@@ -19129,8 +19166,8 @@ def _ru_release_package(url, folder):
 
 
 def _ru_source_repo(on):
-    """The EL9 repository of eFa-next on while leapp runs (it takes the vendor efa-next only then), off again after; a host
-    without the file gets it as docs/install.md writes it."""
+    """The EL9 repository of eFa-next on while leapp runs (it takes the vendor efa-next only then); a host without the file
+    gets it as docs/install.md writes it. Since 6.0.0.10 it stays on (efa_repo_heal)."""
     lib = _ru_lib()
     path = lib.REPO_FILES[0]
     text = ''
@@ -19182,7 +19219,7 @@ def _ru_leapp(step):
         _ru_leapp_files(True)
         code = _platform().release_leapp([step], RU_LOG)
     finally:
-        _ru_source_repo(False)
+        # 6.0.0.10: the source repository stays on after leapp (dnf update takes eFa-next, efa_guard keeps the safety steps).
         _ru_leapp_files(False)
     try:
         with open(lib.LEAPP_LOG.format(step), errors='replace') as f:
@@ -19379,7 +19416,8 @@ def release_upgrade_finish(_args):
     _ru_finish_done()
     _ru_log(text)
     _event('release_upgrade', 'info' if found['ok'] else 'critical', ok=found['ok'])
-    _admin_notify('eFa-next: release upgrade', text)
+    if not found['ok']:  # Hans 2026-12-08: no mail when every check passed
+        _admin_notify('eFa-next: release upgrade', text)
     return {'release_upgrade': text}
 
 
@@ -19395,7 +19433,8 @@ def _ru_recheck(state):
     _ru_save(state, state='done' if found['ok'] else 'checks_failed', result={**found, 'time': time.time()}, error=None if found['ok'] else text)
     _audit(f"release upgrade checks run again by {state.get('recheck_by') or 'admin'}: {'all passed, mail taken again' if found['ok'] else 'failed: ' + '; '.join(found['failed'])[:300]}")
     _ru_log(text)
-    _admin_notify('eFa-next: release upgrade', text)
+    if not found['ok']:  # Hans 2026-12-08: no mail when every check passed
+        _admin_notify('eFa-next: release upgrade', text)
 
 
 def _ru_checks(state, before):
@@ -19882,6 +19921,12 @@ def _update_install_steps(state, progress=None):
     version_ok = _version_tuple(_update_installed()) == _version_tuple(new)
     problems = [] if done.returncode == 0 and version_ok else [f'dnf failed: {(done.stderr or done.stdout)[-300:]}']
     _progress_step(progress, 'health')
+    return _update_after(current, new, rollback, backup, problems, totp_before, 'eFa-next: automatic update failed')
+
+
+def _update_after(current, new, rollback, backup, problems, totp_before, subject):
+    """The steps after the packages of an update are in, for the updater and for dnf (efa_guard): health check, second
+    factors unchanged; then the record for update-rollback, or back to the packages of the version before and a mail."""
     problems = problems or _update_health()
     # S38: an update never takes a second factor away (the setup of the package ran in between).
     totp_after = totp_active_count()
@@ -19899,8 +19944,83 @@ def _update_install_steps(state, progress=None):
     undone = undo.returncode == 0 and _version_tuple(_update_installed()) == _version_tuple(current)
     text = (f'Update to {new} failed: {"; ".join(problems)}. '
             + (f'Rolled back to {current}.' if undone else f'ROLLBACK FAILED, check the system. Backup: {backup}.'))
-    _admin_notify('eFa-next: automatic update failed', text)
+    _admin_notify(subject, text)
     return text
+
+
+# 6.0.0.10 (Hans 2026-12-09): dnf update takes eFa-next from its repository, with the steps of the updater. The dnf plugin
+# efa_guard (efa_dnf_guard.py) calls update-dnf-before before the transaction and update-dnf-after once dnf has ended.
+UPDATE_DNF = '/var/lib/eFa/update-dnf.json'
+EFA_REPO_FILE = ETC + '/yum.repos.d/efa-next.repo'
+EFA_REPO_KEY = '/etc/pki/rpm-gpg/RPM-GPG-KEY-efa-next'
+
+
+def efa_repo_text(release, mirror=''):
+    """The repository file of eFa-next: on, signed metadata and packages, the pinned key of the package, only its two packages."""
+    return ('# Written by efactl efa-repo-heal. dnf update takes eFa-next from here; the dnf plugin efa_guard takes the backup\n'
+            '# first and checks the health after (or goes back to the version before). Changes here are written over.\n'
+            f'[efa-next]\nname=eFa-next {release.upper()}\nbaseurl={(mirror.rstrip("/") + "/") if mirror else f"https://repo.efa-next.eu/{release}/"}\n'
+            f'enabled=1\ngpgcheck=1\nrepo_gpgcheck=1\ngpgkey=file://{EFA_REPO_KEY}\nincludepkgs=eFa-next eFa-next-base\n')
+
+
+def efa_repo_heal(_args=None):
+    """Setup, upgrade, migration, a new mirror: the repository file of eFa-next as efa_repo_text writes it. An older file
+    (enabled=0, the key as an address, a testing section of another release) is written over."""
+    text = efa_repo_text(EL_RELEASE, _json_read(MIRROR_FILE, {}).get('url', ''))
+    before = None
+    if os.path.exists(EFA_REPO_FILE):
+        with open(EFA_REPO_FILE) as f:
+            before = f.read()
+    if before != text:
+        _write(EFA_REPO_FILE, text)
+        _audit('repository of eFa-next written: on, dnf update takes eFa-next with the safety steps of efa_guard')
+    return {'repository': EFA_REPO_FILE, 'changed': before != text}
+
+
+def update_dnf_before(_args):
+    """efa_guard, before dnf installs eFa-next from its repository: the blockers of the updater, the verified packages of the
+    installed version for the way back, a backup. An error stops the dnf transaction."""
+    reason = _lib('efa_dnf_guard').leave_out(cluster_role(), False, {})
+    blocker = reason or _update_blocker()
+    if blocker:
+        raise EfaError(blocker)
+    current = _installed_tag()
+    try:
+        rollback = _update_download(current, f'{UPDATE_DIR}/rollback-{current}')
+        backup = backup_now(None)['backup']
+    except (OSError, ValueError, EfaError, subprocess.CalledProcessError) as err:
+        raise EfaError(f'no way back prepared, nothing installed: {err}')
+    _json_write(UPDATE_DNF, {'version': current, 'packages': rollback, 'backup': backup, 'totp': totp_active_count(),
+                             'at': time.strftime('%Y-%m-%d %H:%M:%S')})
+    _audit(f'eFa-next update by dnf: backup {backup}, the way back to {current} ready')
+    return {'ok': True, 'backup': backup}
+
+
+def update_dnf_after(args):
+    """efa_guard, once dnf has ended (--pid: it waits for it, at most 30 minutes): the health check of the updater, then the
+    record of the update, or back to the version before and a mail. Silent when it went well."""
+    pid = int(getattr(args, 'pid', '') or 0)
+    for _ in range(360):
+        if not pid or not _pid_alive(pid):
+            break
+        time.sleep(5)
+    record = _json_read(UPDATE_DNF, {})
+    if not record:
+        return {'update': 'nothing to check'}
+    os.remove(UPDATE_DNF)
+    installed = _update_installed()
+    if not _version_tuple(installed) or _version_tuple(installed) == _version_tuple(record['version']):
+        return {'update': 'eFa-next unchanged'}
+    new = 'v' + '.'.join(map(str, _version_tuple(installed)))
+    text = _update_after(record['version'], new, record['packages'], record['backup'], [], record.get('totp', 0),
+                         'eFa-next: update by dnf failed')
+    state = _json_read(UPDATE_FILE, {})
+    state['last_result'] = f'{time.strftime("%Y-%m-%d %H:%M")} {text} (dnf)'
+    _json_write(UPDATE_FILE, state)
+    _audit(f'eFa-next update by dnf: {text}')
+    if not text.startswith('Installed'):
+        _event('update_failed', 'critical', version=new)
+    return {'update': text}
 
 
 def rollback_plan(previous, installed, exists=os.path.exists):
@@ -19969,7 +20089,10 @@ def update_run(args):
     if role == 'master' and not force:
         _safe(_policy_publish, None)
     if state['mode'] != 'off' or force:
-        if force or not state['last_check'] or state['last_check'][:10] != time.strftime('%Y-%m-%d'):
+        # With the urgent switch the master looks for a release every hour, not once a day: a security fix starts within the hour.
+        hourly = role == 'master' and cluster_update_settings().get('urgent_auto')
+        if force or not state['last_check'] or state['last_check'][:10] != time.strftime('%Y-%m-%d') or \
+                (hourly and state['last_check'][:13] != time.strftime('%Y-%m-%d %H')):
             _update_fetch_latest(state)
             _update_verify(state)
         _update_note(state)
@@ -19977,7 +20100,8 @@ def update_run(args):
     # O2: in a cluster every install is staged (6.0.0.6.7): the master leads the rollout, a node waits for it (or, without
     # its master for long, installs security updates alone: update_fallback_step).
     if not force and role == 'master':
-        _safe(cluster_update_step, None)
+        if not _safe(lambda: _urgent_auto(state, policy), None):
+            _safe(cluster_update_step, None)
         return autoupdate_status(None)
     if not force and (role == 'client' or update_staged()):
         _safe(update_fallback_step, None)
@@ -22243,7 +22367,9 @@ def queue_entries(lines):
     return rows
 
 
-HOLD_LINE_RE = re.compile(r'\b([A-Za-z0-9]{6,32}): hold: (.*?)(?: from \S+)?; from=<[^>]*>(?: to=<[^>]*>)?.*?: ([^:]*)$')
+# Postfix logs a HOLD of header_checks as 'ID: hold: ...', but one of milter_header_checks (the eFa quarantine) as
+# 'ID: milter-header-hold: ...' (cleanup_milter.c). 6.0.0.9: only the first was read, so every held mail showed HOLD_UNKNOWN.
+HOLD_LINE_RE = re.compile(r'\b([A-Za-z0-9]{6,32}): (?:milter-(?:header|body)-)?hold: (.*?)(?: from \S+)?; from=<[^>]*>(?: to=<[^>]*>)?.*?: ([^:]*)$')
 HOLD_UNKNOWN = 'held: no hold line in the mail log (held by an admin, or older than the log)'
 
 
@@ -22265,7 +22391,7 @@ def _hold_log_lines():
     files = [path for path in [REPORT_LOG] + sorted(glob.glob(REPORT_LOG + '-*'), reverse=True)[:1] if os.path.isfile(path)]
     if not files:
         return []
-    done = subprocess.run(['grep', '-hF', ': hold: ', *files], capture_output=True, text=True, errors='replace', timeout=30)
+    done = subprocess.run(['grep', '-hE', ': (milter-(header|body)-)?hold: ', *files], capture_output=True, text=True, errors='replace', timeout=30)
     return done.stdout.splitlines()
 
 
@@ -22290,7 +22416,7 @@ def queue_list(args):
         rows = [row for row in rows if row['queue'] == queue]
     if text:
         rows = [row for row in rows if text in (row['sender'] + ' ' + row['rcpts'] + ' ' + row['reason']).lower()]
-    counts = {}
+    counts = {'active': 0, 'deferred': 0, 'hold': 0}
     for row in _queue_rows() if (queue or text) else rows:
         counts[row['queue']] = counts.get(row['queue'], 0) + 1
     return {'counts': counts, 'mails': sorted(rows, key=lambda row: -row['age_hours'])[:500]}
@@ -23106,7 +23232,12 @@ def tlsa_show(args):
 # record stays right. For a new key: prepare makes a second certificate with its own key and shows its record; switch uses it
 # only once DNS has that record next to the old one.
 ACME_FILE = ETC + '/eFa/acme.json'
-CERTBOT_RENEW_CRON = '0 0,12 * * * root certbot renew --quiet --deploy-hook "systemctl reload nginx postfix"\n'
+# Hans 2026-12-08: a routine job mails root only when it fails. cron mails whatever a job prints, and certbot or the deploy hook
+# may print on a good run too: the output is kept and printed only when certbot exits non-zero (no % in a cron line).
+CERTBOT_RENEW = 'certbot renew --quiet --deploy-hook "systemctl reload nginx postfix"'
+CERTBOT_RENEW_CRON = f'0 0,12 * * * root out=$({CERTBOT_RENEW} 2>&1) || {{ echo "certbot renew failed (exit $?):"; echo "$out"; }}\n'
+# The line eFa-next wrote up to 6.0.0.9; cron-quiet-heal replaces it (a line the admin changed stays).
+CERTBOT_RENEW_CRON_OLD = (f'0 0,12 * * * root {CERTBOT_RENEW}',)
 
 
 def _tlsa_published(host):
@@ -23592,6 +23723,43 @@ def _cron_lines():
     for path in sorted(path for path in glob.glob(ETC + '/cron.d/*') if os.path.isfile(path)):
         lines += [(path, line) for line in _read_lines(path)]
     return lines
+
+
+# Cron jobs of eFa 5 that efa-migrate removes (OLD_CRON there, without the files eFa-next writes itself or removes in
+# efa-next-setup). A host migrated before they were all listed, or by hand, still runs them and mails root every day.
+EFA5_CRON_LEFTOVERS = ('/cron.d/efapostinit', '/cron.d/msre_reload', '/cron.d/checkqueues', '/cron.daily/cron-dccd',
+                       '/cron.daily/eFa-Daily-DMARC', '/cron.daily/eFa-SAClean', '/cron.daily/learn_new_spam',
+                       '/cron.daily/ms-patch-splice', '/cron.daily/trim-txrep', '/cron.weekly/eFa-Weekly-DMARC',
+                       '/cron.weekly/opendmarc-psl')
+CRON_HEAL_KEEP = '/var/lib/eFa/efa5-cron'
+
+
+def cron_quiet_heal(_args=None, owned=None):
+    """Hans 2026-12-08: no root mail for routine jobs that went well. The renewal cron line of eFa-next up to 6.0.0.9 becomes
+    the quiet one (a line the admin changed stays); the cron jobs of eFa 5 that no package owns move to
+    CRON_HEAL_KEEP/<date>/, from where they can be put back. Run at every upgrade; a second run changes nothing."""
+    owned = owned or _platform().package_owned
+    renew, changes, moved = ETC + '/cron.d/certbotrenew', [], []
+    try:
+        with open(renew) as f:
+            old_line = f.read().strip() in CERTBOT_RENEW_CRON_OLD
+    except OSError:
+        old_line = False
+    if old_line:
+        _write(renew, CERTBOT_RENEW_CRON)
+        changes.append(f'{renew} mails only on failure')
+    keep = f"{CRON_HEAL_KEEP}/{time.strftime('%Y-%m-%d')}"
+    for rel in EFA5_CRON_LEFTOVERS:
+        path = ETC + rel
+        if not os.path.lexists(path) or owned(path):
+            continue
+        os.makedirs(os.path.dirname(keep + rel), mode=0o700, exist_ok=True)
+        shutil.move(path, keep + rel)
+        moved.append(path)
+        changes.append(f'{path} of eFa 5 moved to {keep}')
+    if changes:
+        _audit('cron jobs quiet on success: ' + '; '.join(changes))
+    return {'certbot_renew': 'quiet on success' if old_line else 'as it was', 'moved': moved, **({'kept_in': keep} if moved else {})}
 
 
 def tls_report_warnings(rows, minimum=10, share=1.0):
@@ -30554,6 +30722,75 @@ rspamd_config:register_symbol({name = 'EFA_SCAN_NO_VERDICT', score = 0.0, group 
     end
   end,
 })
+-- 6.0.0.10: ClamAV gets the whole mail and decodes it itself, in some forms not as mail clients do (padding inside base64, a bare CR
+-- as line end, a blank before a soft line break): the virus passed. So it also gets the parts as rspamd decoded them, all in one
+-- tar: one more scan per mail, however many parts it has. Server, limits and patterns are those of the antivirus module, and a hit
+-- or a failure counts as CLAM_VIRUS or CLAM_VIRUS_FAIL, as of the whole mail.
+local function parts_rule()
+  local av = (rspamd_config:get_all_opt('antivirus') or {}).clamav
+  if not av then return end
+  local clamav = require 'lua_scanners/clamav'
+  local common = require 'lua_scanners/common'
+  local lua_util = require 'lua_util'
+  local rspamd_text = require 'rspamd_text'
+  local hash = require 'rspamd_cryptobox_hash'
+  local opts = lua_util.shallowcopy(av)
+  opts.name, opts.type, opts.symbol = 'efa_parts', 'clamav', av.symbol or 'CLAM_VIRUS'
+  local rule = clamav.configure(opts)
+  if not rule then error('no ClamAV for the decoded parts') end
+  rule.symbol_fail, rule.symbol_encrypted, rule.symbol_macro = rule.symbol .. '_FAIL', rule.symbol .. '_ENCRYPTED', rule.symbol .. '_MACRO'
+  rule.patterns = common.create_regex_table(opts.patterns or {})
+  rule.patterns_fail = common.create_regex_table(opts.patterns_fail or {})
+  rule.redis_params = require('lua_redis').parse_redis_server('antivirus')
+  local max_bytes = tonumber(rule.max_size) or 64 * 1024 * 1024
+  local function tar_header(index, size)
+    local name = 'part' .. index
+    local zero = '0000000\0'
+    local head = name .. string.rep('\0', 100 - #name) .. '0000644\0' .. zero .. zero .. string.format('%011o', size) .. '\0' .. '0000' .. zero
+    local tail = '0' .. string.rep('\0', 100) .. 'ustar\0' .. '00' .. string.rep('\0', 247)
+    local sum = 8 * 32
+    for _, text in ipairs({head, tail}) do
+      for i = 1, #text do sum = sum + string.byte(text, i) end
+    end
+    return head .. string.format('%06o', sum) .. '\0 ' .. tail
+  end
+  local function scan_parts(task)
+    local pieces, total = {}, 1024
+    for _, part in ipairs(task:get_parts() or {}) do
+      local content = not part:is_multipart() and not part:is_message() and part:get_content()
+      local size = content and #content or 0
+      if size > 0 then
+        local pad = -size % 512
+        total = total + 512 + size + pad
+        pieces[#pieces + 1] = tar_header(#pieces, size)
+        pieces[#pieces + 1] = content
+        pieces[#pieces + 1] = string.rep('\0', pad)
+      end
+    end
+    if #pieces == 0 then return end
+    if total > max_bytes then
+      -- A mail above the limit is the matter of EFA_SCAN_FAIL; one below it whose parts are larger was not scanned in full.
+      if task:get_size() <= max_bytes then task:insert_result(rule.symbol_fail, 0.0, 'decoded parts above the scan limit') end
+      return
+    end
+    pieces[#pieces + 1] = string.rep('\0', 1024)
+    local content = rspamd_text.fromtable(pieces)
+    clamav.check(task, content, hash.create(content):hex(), rule)
+  end
+  rspamd_config:register_symbol({name = 'EFA_AV_PARTS', score = 0.0, group = 'efa_scan', type = 'normal',
+    description = 'The virus scan of the decoded parts', augmentations = {string.format('timeout=%f', rule.timeout)},
+    callback = function(task)
+      local done, err = pcall(scan_parts, task)
+      if not done then
+        rspamd_logger.errx(task, 'efa-scan: the decoded parts were not scanned: %s', err)
+        task:insert_result(rule.symbol_fail, 0.0, 'decoded parts not scanned')
+      end
+    end,
+  })
+end
+-- An error here must not take the rules below along: they decide on a failed scan.
+local loaded, load_error = pcall(parts_rule)
+if not loaded then rspamd_logger.errx(rspamd_config, 'efa-scan: no scan of the decoded parts: %s', load_error) end
 local parser = ucl.parser()
 local ok = parser:parse_file('/etc/rspamd/efa-scan.json')
 if not ok then
@@ -31458,6 +31695,11 @@ FEED_PRESETS = {
                 'note': 'abuse.ch URLhaus: URLs that spread malware, CC0'},
     'threatfox': {'kind': 'threatfox', 'url': 'https://threatfox.abuse.ch/export/json/recent/', 'terms': 'https://threatfox.abuse.ch/faq/',
                   'note': 'abuse.ch ThreatFox: indicators of the last 48 hours, CC0'},
+    # Hans 2026-12-09: off until added; the free community feed is for non-commercial use only (openphish.com), a company needs
+    # the paid feed of OpenPhish. Phishing URLs, renewed every 12 hours; the hourly job fetches it only when it changed (ETag).
+    'openphish': {'kind': 'list', 'url': 'https://raw.githubusercontent.com/openphish/public_feed/refs/heads/main/feed.txt',
+                  'terms': 'https://openphish.com/phishing_feeds.html',
+                  'note': 'OpenPhish community feed: phishing URLs. Non-commercial use only; commercial use needs the paid feed of OpenPhish'},
 }
 FEED_SCORES = {'url': 8.0, 'domain': 6.0, 'sha256': 15.0, 'ip': 5.0}
 FEED_MAX = 50 * 1024 * 1024
@@ -35234,7 +35476,26 @@ def _four_eyes_super_set(state, on, tenant):
 UPDATE_STAGED_FILE = ETC + '/eFa/update-staged.json'
 CLUSTER_UPDATE_FILE = ETC + '/eFa/cluster-update.json'
 CLUSTER_UPDATE_STATE = '/var/lib/eFa/cluster-update.json'
-CLUSTER_UPDATE_WINDOWS = (1, 2, 4)
+# Hans 2026-12-08 ("dauert zu lange"): while a rollout runs, this mark lets efa-cluster-update-tick.timer move it on every 2
+# minutes (a node that is done starts its health window at once, the next node starts right after the window), instead of only
+# with the hourly update job. Without the mark systemd does not even start the job (ConditionPathExists): no cost when idle.
+CLUSTER_UPDATE_RUNNING = '/var/lib/eFa/cluster-update.running'
+# The health window in hours, by its value in cluster-update-set; 15 and 30 minutes since Hans 2026-12-08 (a quicker rollout,
+# with less time under real mail before the next node).
+CLUSTER_UPDATE_WINDOWS = {'15m': 0.25, '30m': 0.5, '1': 1, '2': 2, '4': 4}
+# Hans 2026-12-08 (card 'Ja, Knopf + automatisch'): the urgent rollout for a security fix of eFa-next. It starts at once (also
+# outside the maintenance window and the minutes of UPDATE_WINDOW), has no health window, and keeps the rest: one member at a
+# time, the master last, a backup before each install. A member counts as healthy at two checks of the 2-minute tick in a row
+# (the update done, the new version, nothing down); if not, eFa-next goes back on that member, the rollout stops, the admins
+# get an alarm and a mail. Start: the button (password and 2FA again) or, when switched on, by itself for a release marked as
+# security update while eFa-next updates are on auto.
+URGENT_CONFIRM_SECONDS = 90  # healthy at a check and again at the next tick (2 minutes later)
+URGENT_MEMBER_SECONDS = 3600  # install, reboot and the two checks of one member at most
+
+
+def _window_key(hours):
+    """The value of cluster-update-set for a stored health window (hours), for its pulldown."""
+    return next((key for key, value in CLUSTER_UPDATE_WINDOWS.items() if value == hours), str(hours))
 
 
 def update_staged_set(args):
@@ -35251,7 +35512,7 @@ def update_staged():
 
 
 def cluster_update_settings():
-    stored = {'enabled': False, 'window': 1, 'first': '', **_json_read(CLUSTER_UPDATE_FILE, {})}
+    stored = {'enabled': False, 'window': 1, 'first': '', 'urgent_auto': False, **_json_read(CLUSTER_UPDATE_FILE, {})}
     # 6.0.0.6.7 (Hans): in a cluster every install is staged, eFa-next and the operating system; it cannot be switched off.
     return {**stored, 'enabled': True} if cluster_role() in ('master', 'client') else stored
 
@@ -35272,19 +35533,27 @@ def cluster_update_next(state, nodes, statuses, now, window):
         step = (status or {}).get('update') or {}
         if step.get('job') == state['job'] and step.get('state') == 'failed':
             return 'stop', f"{node}: the update failed ({str(step.get('result') or '')[:160]})"
+        # 6.0.0.10: the release is "v6.0.0.9", a node names its version file ("eFa-6.0.0.9"): the numbers count, not the text.
+        version_ok = not state.get('version') or _version_tuple(str((status or {}).get('version') or '')) == _version_tuple(state['version'])
         healthy = (status is not None and step.get('job') == state['job'] and step.get('state') == 'done' and not status.get('down')
-                   and status.get('status') in (None, 'ok') and (not state.get('version') or status.get('version') == state['version']))
+                   and status.get('status') in (None, 'ok') and version_ok)
+        hold, limit = (URGENT_CONFIRM_SECONDS, URGENT_MEMBER_SECONDS) if state.get('urgent') else (window * 3600, (max(2, window) + 1) * 3600)
         if healthy:
             state['healthy_since'] = state.get('healthy_since') or now
-            if now - state['healthy_since'] >= window * 3600:
+            if now - state['healthy_since'] >= hold:
                 state.update(index=state['index'] + 1, started=None, healthy_since=None)
                 continue
             return 'wait', node
         state['healthy_since'] = None
-        if now - state['started'] > (max(2, window) + 1) * 3600:
-            return 'stop', f"{node} is not healthy after the update ({'not reachable' if status is None else status.get('down') or step.get('state') or status.get('version')})"
+        if now - state['started'] > limit:
+            why = ('not reachable' if status is None else status.get('down')
+                   or (f"version {status.get('version') or 'unknown'}, expected {state['version']}" if not version_ok else step.get('state') or status.get('status')))
+            return 'stop', f"{node} is not healthy after the update ({why})"
         return 'wait', node
-    return ('self', None) if not state.get('self_done') else ('done', None)
+    if not state.get('self_done'):
+        return 'self', None
+    # The urgent rollout checks the master too (its own update, twice), and takes eFa-next back if it is not healthy.
+    return ('self_check', None) if state.get('urgent') and state.get('phase') == 'running' else ('done', None)
 
 
 def _rollout_due(state, update, policy, pending_of, now, in_window):
@@ -35297,15 +35566,32 @@ def _rollout_due(state, update, policy, pending_of, now, in_window):
     return {'os': policy['os'] if os_now else 'off', 'efa': bool(efa)} if efa or os_now else None
 
 
+def rollout_resume(state, kind, update, now):
+    """6.0.0.10: a rollout that stopped for the same release goes on where it stopped (the nodes done keep their place, the
+    master still comes last), with a new time for the node it stopped at; None when a new rollout is due instead."""
+    if state.get('phase') != 'stopped' or not state.get('job') or not kind.get('efa') or not state.get('version'):
+        return None
+    if _version_tuple(state['version']) != _version_tuple(update.get('latest') or '') or state.get('self_done'):
+        return None
+    resumed = {**state, 'phase': 'running', 'started': now if state.get('started') is not None else None, 'healthy_since': None}
+    resumed.pop('reason', None)
+    return resumed
+
+
 def cluster_update_start(kind):
     """The master: a rollout now (the buttons Update system and Install of the master): node by node, the master last."""
     if cluster_role() != 'master':
         raise EfaError('Only on the master of a cluster.')
     if _json_read(CLUSTER_UPDATE_STATE, {}).get('phase') == 'running' and _json_read(CLUSTER_UPDATE_STATE, {}).get('job'):
         raise EfaError('A staged rollout runs already: see Cluster, Staged updates.')
+    resumed = rollout_resume(_json_read(CLUSTER_UPDATE_STATE, {}), kind, _update_state(), time.time())
+    if resumed:
+        _json_write(CLUSTER_UPDATE_STATE, resumed)
+        _audit(f"staged update {resumed['job']} goes on at {(resumed['order'][resumed['index']:] or ['the master'])[0]} by {_dmarc_who()}")
     step = cluster_update_step(start=kind)
+    # Hans 2026-12-08: the web interface shows no static result for it, but the bar of the rollout on the Update card ('live').
     return {'update': 'staged rollout started' if step else 'nothing to install', 'rollout': _json_read(CLUSTER_UPDATE_STATE, {}),
-            'progress': 'efactl cluster-update-status'}
+            'progress': 'efactl update-progress', **({'live': 'rollout'} if step else {})}
 
 
 def cluster_update_step(start=None):
@@ -35330,39 +35616,202 @@ def cluster_update_step(start=None):
             return None
         first = settings_now['first'] if settings_now['first'] in nodes else (sorted(nodes)[0] if nodes else '')
         state = {'job': 'r-' + secrets.token_hex(6), 'version': version, 'os': kind['os'], 'phase': 'running',
-                 'order': [first] + sorted(set(nodes) - {first}) if first else [], 'index': 0, 'started': None, 'healthy_since': None, 'since': now}
-        _audit(f"staged update started ({'eFa-next ' + version if version else 'no eFa-next release'}, operating system {state['os']}), "
-               f"first {first or 'the master (no nodes)'}")
+                 'order': [first] + sorted(set(nodes) - {first}) if first else [], 'index': 0, 'started': None, 'healthy_since': None, 'since': now,
+                 **({'urgent': True, 'by': kind.get('by', '')} if kind.get('urgent') else {})}
+        _audit(f"{'urgent' if state.get('urgent') else 'staged'} update started ({'eFa-next ' + version if version else 'no eFa-next release'}, "
+               f"operating system {state['os']}), first {first or 'the master (no nodes)'}" + (f", by {state['by']}" if state.get('by') else ''))
     statuses = {}
     for name in state['order'][state['index']:state['index'] + 1]:
         statuses[name] = call_status(nodes[name]) if name in nodes else None
     action, target = cluster_update_next(state, nodes, statuses, now, settings_now['window'])
     if action == 'install':
         node = nodes[target]
-        answer = _safe(lambda: cluster.call(base, node['host'], node['port'], '/v1/run', {'command': 'update-staged-run', 'args': {
-            'job': state['job'], 'os': state['os'], 'efa': 'yes' if state['version'] else 'no'}}, timeout=60), {'error': 'not reachable'})
+        step_args = {'job': state['job'], 'os': state['os'], 'efa': 'yes' if state['version'] else 'no', **({'urgent': 'yes'} if state.get('urgent') else {})}
+        answer = _safe(lambda: cluster.call(base, node['host'], node['port'], '/v1/run', {'command': 'update-staged-run', 'args': step_args},
+                                            timeout=60), {'error': 'not reachable'})
+        if 'urgent' in step_args and '--urgent' in str(answer.get('error') or ''):
+            # A node of an older version does not know it yet: it starts in the minutes of its window (20 to 50), not at once.
+            step_args.pop('urgent')
+            answer = _safe(lambda: cluster.call(base, node['host'], node['port'], '/v1/run', {'command': 'update-staged-run', 'args': step_args},
+                                                timeout=60), {'error': 'not reachable'})
         state['started'] = now
         _audit(f"staged update: {target} installs" + (f" ({answer['error']})" if 'error' in answer else ''))
         if 'error' in answer:
+            state['started'] = None  # nothing installed there: nothing to take back
             action, target = 'stop', f"{target} did not take the step: {str(answer['error'])[:160]}"
     elif action == 'self':
         state['self_done'] = True
-        state['phase'] = 'done'
+        state['phase'] = 'running' if state.get('urgent') else 'done'
+        state['started'] = now
         _audit('staged update: the master installs last')
         try:
             _update_lease_take(state['job'])
-            _system_start('auto', False, state['os'], 'yes' if state['version'] else 'no', state['job'])
+            _system_start('auto', False, state['os'], 'yes' if state['version'] else 'no', state['job'], now=bool(state.get('urgent')))
         except EfaError as err:
             action, target = 'stop', f'the master: {err}'
+    elif action == 'self_check':
+        action, target = _urgent_self_check(state, now)
     if action == 'stop':
+        back = _urgent_rollback(state, cluster, base, nodes) if state.get('urgent') else ''
         state['phase'] = 'stopped'
-        state['reason'] = target
-        _admins_notify('eFa-next: staged update stopped / gestaffeltes Update angehalten', f"The staged update stopped: {target}. "
-                       'The other nodes keep their version and packages. Check the node, then start it again: efactl cluster-update-set --mode on.')
-        _event('cluster_update_stopped', 'warning', reason=target[:200])
-        _audit(f'staged update stopped: {target}')
+        state['reason'] = target + (f' {back}' if back else '')
+        _admins_notify('eFa-next: staged update stopped / gestaffeltes Update angehalten', f"The {'urgent' if state.get('urgent') else 'staged'} update "
+                       f"stopped: {state['reason']}. The other nodes keep their version and packages. Check the node, then start it again: "
+                       'efactl cluster-update-set --mode on.')
+        _event('cluster_update_stopped', 'warning', reason=state['reason'][:200])
+        _audit(f"staged update stopped: {state['reason']}")
     _json_write(CLUSTER_UPDATE_STATE, state)
+    _rollout_mark(state.get('phase') == 'running')
     return {'action': action, 'node': target}
+
+
+def _rollout_mark(running):
+    """The mark of a running rollout for efa-cluster-update-tick (see CLUSTER_UPDATE_RUNNING)."""
+    try:
+        if running:
+            os.makedirs(os.path.dirname(CLUSTER_UPDATE_RUNNING), exist_ok=True)
+            with open(CLUSTER_UPDATE_RUNNING, 'w') as f:
+                f.write(time.strftime('%Y-%m-%d %H:%M:%S\n'))
+        elif os.path.exists(CLUSTER_UPDATE_RUNNING):
+            os.remove(CLUSTER_UPDATE_RUNNING)
+    except OSError:
+        pass  # the hourly update job still moves the rollout on
+
+
+def cluster_update_tick(_args):
+    """efa-cluster-update-tick.timer, every 2 minutes while a rollout runs (its mark): the next step of the rollout, as the hourly
+    job does it. Shares the lock of the update job, so the two never step at the same time; starts no new rollout."""
+    state = _json_read(CLUSTER_UPDATE_STATE, {})
+    if cluster_role() != 'master' or state.get('phase') != 'running' or not state.get('job'):
+        _rollout_mark(False)
+        return {'tick': 'no rollout runs'}
+    lock = open(UPDATE_LOCK, 'w')
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        return {'tick': 'the update job runs'}
+    return {'tick': cluster_update_step()}
+
+
+def _urgent_self_check(state, now):
+    """The urgent rollout, the master after its own install: ('wait', None) until its update is done and it is healthy at two
+    checks in a row, then ('done', None); ('stop', reason) when it failed or took too long."""
+    own = _system_state()
+    if own.get('job') == state['job'] and own.get('state') == 'failed':
+        return 'stop', f"the master: the update failed ({str(own.get('result') or '')[:160]})"
+    problems = []
+    if own.get('job') == state['job'] and own.get('state') == 'done':
+        problems = (([f'version {_update_installed()}'] if state.get('version') and _version_tuple(_update_installed()) != _version_tuple(state['version'])
+                     else []) + list(_safe(_update_health, ['the health check did not run']) or []))
+        if not problems:
+            state['healthy_since'] = state.get('healthy_since') or now
+            if now - state['healthy_since'] >= URGENT_CONFIRM_SECONDS:
+                state['phase'] = 'done'
+                state['healthy_since'] = None
+                return 'done', None
+            return 'wait', None
+    state['healthy_since'] = None
+    if now - (state.get('started') or now) > URGENT_MEMBER_SECONDS:
+        return 'stop', f"the master is not healthy after the update ({'; '.join(problems)[:160] or own.get('state') or 'no result'})"
+    return 'wait', None
+
+
+def _urgent_rollback(state, cluster, base, nodes):
+    """The urgent rollout stops: eFa-next goes back on the member it stopped at (its update-rollback, in the background), when
+    that member installed a new eFa-next version in this rollout. Returns the sentence for the alarm."""
+    if not state.get('version'):
+        return 'No eFa-next release in this rollout, nothing to take back.'
+    order, index = state.get('order') or [], state.get('index') or 0
+    if state.get('self_done'):
+        try:
+            return 'eFa-next goes back on the master: ' + str(update_staged_rollback(argparse.Namespace(job=state['job'], version=state['version']), own=True).get('rollback'))
+        except EfaError as err:
+            return f'eFa-next could not go back on the master: {err}'
+    if index >= len(order) or order[index] not in nodes or state.get('started') is None:
+        return ''
+    name, node = order[index], nodes[order[index]]
+    answer = _safe(lambda: cluster.call(base, node['host'], node['port'], '/v1/run', {'command': 'update-staged-rollback', 'args': {'job': state['job'], 'version': state['version']}},
+                                        timeout=60), {'error': 'not reachable'})
+    if 'error' in answer:
+        return f"eFa-next could not go back on {name}: {str(answer['error'])[:160]}. Take it back by hand there: efactl update-rollback --confirm yes."
+    return f"eFa-next goes back on {name}: {str(answer.get('rollback') or answer)[:160]}"
+
+
+def update_staged_rollback(args, own=False):
+    """The urgent rollout stopped at this member: eFa-next back to the version before, the way update-rollback does it (its
+    packages, then the backup of the update), in the background. Only the master sends it, and only for the job of its rollout
+    that this member ran."""
+    if not own and acting_client != 'cluster-master':
+        raise EfaError('Only the master of the cluster takes back a step of its rollout.')
+    job = (args.job or '').strip()
+    if not re.fullmatch(r'[a-z0-9-]{4,60}', job) or _system_state().get('job') != job:
+        raise EfaError('This member did not run that step of the rollout.')
+    plan, problem = rollback_plan(_json_read(UPDATE_PREVIOUS, None), _update_installed())
+    if problem:
+        raise EfaError(problem)
+    # Only the version this rollout brought: an update that failed before its install leaves the version of before, and the
+    # record of an older update must not take this member back further.
+    if _version_tuple(plan['from']) != _version_tuple((args.version or '').strip()):
+        raise EfaError(f"This member runs {plan['from']}, not {args.version}: the rollout did not change its eFa-next version.")
+    # In a second, as its own unit: the rollback restarts efa-web and the cluster service that carries this request.
+    _platform().run_later('efa-update-rollback', 1, ['/usr/sbin/efactl', 'update-rollback', '--confirm=yes'])
+    _audit(f"urgent update: eFa-next goes back from {plan['from']} to {plan['to']} (job {job})")
+    return {'rollback': f"started, {plan['from']} -> {plan['to']}"}
+
+
+def _urgent_start(update, by):
+    """Starts the urgent rollout of the eFa-next release `update` names, or makes the running rollout of that release urgent.
+    A running rollout of something else gives way, unless one of its members is installing now."""
+    if cluster_role() != 'master':
+        raise EfaError('Only on the master of a cluster. A single server installs an update at once: Update now.')
+    if not _update_available(update):
+        raise EfaError('There is no verified eFa-next update to install.')
+    state = _json_read(CLUSTER_UPDATE_STATE, {})
+    text = (f"Urgent update of the cluster to eFa-next {update['latest']}, started by {by}: one member after the other at once, "
+            'without health window, the master last; a member that is not healthy gets its version back and stops the rollout.')
+    if state.get('phase') == 'running' and state.get('job'):
+        if state.get('version') == update['latest']:
+            if not state.get('urgent'):
+                state.update(urgent=True, by=by)
+                _json_write(CLUSTER_UPDATE_STATE, state)
+                _admins_notify('eFa-next: urgent update / Sofort-Update', text + ' (the staged rollout that ran goes on without its window)')
+                _event('cluster_update_urgent', 'warning', reason=text[:200])
+                _audit(f"urgent update: the running rollout of {update['latest']} goes on without health window, by {by}")
+            return {'update': 'urgent rollout runs', 'rollout': state, 'progress': 'efactl update-progress', 'live': 'rollout'}
+        order, index = state.get('order') or [], state.get('index') or 0
+        if state.get('self_done') or (state.get('started') is not None and not state.get('healthy_since')):
+            member = 'the master' if state.get('self_done') else (order[index] if index < len(order) else '?')
+            raise EfaError(f'{member} installs a step of the running rollout now. The urgent update can start when it is done, in a few minutes.')
+        _audit(f"urgent update: the running rollout ({state.get('version') or 'operating system'}) gives way to eFa-next {update['latest']}")
+        _json_write(CLUSTER_UPDATE_STATE, {})
+    step = cluster_update_step(start={'os': 'off', 'efa': True, 'urgent': True, 'by': by})
+    if not step:
+        raise EfaError('The urgent update did not start: nothing to install.')
+    _admins_notify('eFa-next: urgent update / Sofort-Update', text)
+    _event('cluster_update_urgent', 'warning', reason=text[:200])
+    return {'update': 'urgent rollout started', 'rollout': _json_read(CLUSTER_UPDATE_STATE, {}), 'progress': 'efactl update-progress', 'live': 'rollout'}
+
+
+def cluster_update_urgent(args):
+    """The master: the eFa-next update at once on all members (security fix): no window, no health window, one after the other,
+    the master last, eFa-next back on a member that is not healthy."""
+    _confirm(args)
+    return _urgent_start(_update_state(), _dmarc_who())
+
+
+def _urgent_auto(update, policy):
+    """The hourly job of the master, with the switch on: a release marked as security update starts the urgent rollout by
+    itself, when eFa-next updates are on auto. Once per release: a stopped rollout waits for an admin."""
+    if not cluster_update_settings().get('urgent_auto') or policy['mode'] != 'auto' or not update.get('security') or not _update_available(update):
+        return None
+    state = _json_read(CLUSTER_UPDATE_STATE, {})
+    if state.get('version') == update['latest'] and (state.get('urgent') or state.get('phase') in ('stopped', 'done')):
+        return None
+    try:
+        return _urgent_start(update, 'the automatic update (security release)')
+    except EfaError as err:
+        _audit(f'urgent update by itself not started now: {err}')
+        return None
 
 
 # 6.0.0.6.7 (a): a node without its master for long is not cut off from security fixes. After 48 h + n x 6 h (n: its place
@@ -35436,7 +35885,10 @@ def update_fallback_step(now=None):
 
 def cluster_update_status(_args):
     """O2: staged updates of the cluster and the rollout of now."""
-    return {**cluster_update_settings(), 'rollout': _json_read(CLUSTER_UPDATE_STATE, {})}
+    settings_now = cluster_update_settings()
+    # window: the value of its pulldown (15m, 30m, 1, 2, 4); window_minutes for the page.
+    return {**settings_now, 'window': _window_key(settings_now['window']), 'window_minutes': int(round(settings_now['window'] * 60)),
+            'rollout': _json_read(CLUSTER_UPDATE_STATE, {})}
 
 
 def cluster_update_set(args):
@@ -35450,10 +35902,13 @@ def cluster_update_set(args):
                        'under Updates, Automatic updates; operating system off keeps the packages as they are.')
     window = (args.window or '').strip()
     if window:
-        if not window.isdigit() or int(window) not in CLUSTER_UPDATE_WINDOWS:
-            raise EfaError('Health window: 1, 2 or 4 hours.')
-        settings_now['window'] = int(window)
+        if window not in CLUSTER_UPDATE_WINDOWS:
+            raise EfaError('Health window: 15m, 30m, 1, 2 or 4 (hours).')
+        settings_now['window'] = CLUSTER_UPDATE_WINDOWS[window]
     settings_now['first'] = (args.first or '').strip() or settings_now['first']
+    urgent = (getattr(args, 'urgent', '') or '').strip()
+    if urgent:
+        settings_now['urgent_auto'] = _on_off(urgent)
     settings_now['enabled'] = on
     cluster, base, cstate = _cluster_parts()
     failed = []
@@ -35468,7 +35923,9 @@ def cluster_update_set(args):
         state = _json_read(CLUSTER_UPDATE_STATE, {})
         if state.get('phase') == 'stopped':
             _json_write(CLUSTER_UPDATE_STATE, {})
-    _audit(f"staged cluster updates {'on' if on else 'off'} (window {settings_now['window']} h) by {_dmarc_who()}")
+            _rollout_mark(False)
+    _audit(f"staged cluster updates {'on' if on else 'off'} (window {_window_key(settings_now['window'])}, urgent by itself "
+           f"{'on' if settings_now['urgent_auto'] else 'off'}) by {_dmarc_who()}")
     return {**cluster_update_status(None), 'unreachable': failed}
 
 # AD signatures: the fields of each sender from LDAP or Active Directory (the login directory, global and of each tenant) for the
@@ -35642,6 +36099,7 @@ def update_mirror_set(args):
     if url and not re.fullmatch(r'https://[A-Za-z0-9.\-]+(:\d+)?(/[\w.\-/]*)?', url):
         raise EfaError(f'The mirror: https://host/path, a copy of https://repo.efa-next.eu/{EL_RELEASE} (the signature is checked as before).')
     _json_write(MIRROR_FILE, {'url': url} if url else {}, mode=0o644)
+    efa_repo_heal()  # dnf update takes eFa-next from the mirror as well
     _audit(f"update mirror {'set to ' + url if url else 'removed'} by {_dmarc_who()}")
     return {'mirror': url or 'none: repo.efa-next.eu and the GitHub mirror', 'trust': UPDATE_TRUST_NOTE}
 
@@ -40447,7 +40905,7 @@ COMMANDS = {
                                              {'value': 'off', 'text': 'off'}]}]},
     'feed-status': {'func': feed_status, 'title': 'Threat feeds', 'args': [], 'writes': False},
     'feed-set': {'func': feed_set, 'title': 'Threat feeds: add, switch off or remove', 'writes': True,
-                 'args': [{'name': 'name', 'label': 'Name: urlhaus or threatfox for the presets, or an own name', 'required': True},
+                 'args': [{'name': 'name', 'label': 'Name: urlhaus, threatfox or openphish for the presets, or an own name', 'required': True},
                           {'name': 'action', 'label': 'Action', 'required': True},
                           {'name': 'kind', 'label': 'Kind of an own feed', 'required': False},
                           {'name': 'url', 'label': 'Address of an own feed, https only (TAXII: the objects of a collection)', 'required': False},
@@ -40643,7 +41101,10 @@ COMMANDS = {
     'cluster-update-set': {'func': cluster_update_set, 'title': 'Staged updates: one node first, a health window, then the rest', 'writes': True,
                            'args': [{'name': 'mode', 'label': 'Staged updates', 'required': True},
                                     {'name': 'window', 'label': 'Health window', 'required': False},
-                                    {'name': 'first', 'label': 'The node that goes first (empty: the first by name)', 'required': False}]},
+                                    {'name': 'first', 'label': 'The node that goes first (empty: the first by name)', 'required': False},
+                                    {'name': 'urgent', 'label': 'Security release: urgent update by itself', 'required': False}]},
+    'cluster-update-urgent': {'func': cluster_update_urgent, 'title': 'Urgent update: eFa-next at once on all members (security fix)', 'writes': True,
+                              'args': [{'name': 'confirm', 'label': 'Type yes to confirm', 'required': True}]},
     'signature-status': {'func': signature_status, 'title': 'AD signatures', 'args': [], 'writes': False},
     'signature-set': {'func': signature_set, 'title': 'AD signatures: fields of the directory in the disclaimer templates', 'writes': True,
                       'args': [{'name': 'mode', 'label': 'Fill {{name}}, {{title}}, {{phone}} ... from the directory', 'required': True}]},
@@ -41038,7 +41499,9 @@ COMMANDS = {
                                      'placeholder': 'https://probe.example.org/efa'}]},
     'update-pending': {'func': update_pending, 'title': 'Pending updates', 'args': [], 'writes': False},
     'update-status': {'func': update_status, 'title': 'Last system update', 'args': [], 'writes': False},
-    'update-progress': {'func': update_progress, 'title': 'Update: versions and progress', 'args': [], 'writes': False},
+    'update-progress': {'func': update_progress, 'title': 'Update: versions and progress', 'writes': False,
+                        'args': [{'name': 'live', 'label': 'yes: also ask the node of a running rollout step (at most 3 seconds)',
+                                  'required': False, 'web': False}]},
     'update-system': {'func': update_system, 'title': 'Update system', 'writes': True,
                       'args': [{'name': 'reboot', 'label': 'Reboot automatically after the update: on or off', 'required': False},
                                {'name': 'reboot_confirm', 'label': 'Type yes to accept the reboot risk', 'required': False,
@@ -41130,10 +41593,15 @@ COMMANDS = {
                                  'placeholder': 'sat sun'},
                                 {'name': 'time', 'label': 'Maintenance time', 'required': True, 'default': '03:00'},
                                 {'name': 'os', 'label': 'Operating system updates: off, security or all', 'required': False}]},
+    'cluster-update-tick': {'func': cluster_update_tick, 'title': 'Staged update: the next step of a running rollout (timer)', 'writes': True, 'args': []},
     'update-staged-run': {'func': update_staged_run, 'title': 'Staged update: one step on this node (from the master)', 'writes': True,
                           'args': [{'name': 'job', 'label': 'Job of the rollout', 'required': True},
                                    {'name': 'os', 'label': 'off, security or all', 'required': True},
-                                   {'name': 'efa', 'label': 'yes or no', 'required': True}]},
+                                   {'name': 'efa', 'label': 'yes or no', 'required': True},
+                                   {'name': 'urgent', 'label': 'At once: yes or empty', 'required': False}]},
+    'update-staged-rollback': {'func': update_staged_rollback, 'title': 'Urgent update: eFa-next back on this node (from the master)', 'writes': True,
+                               'args': [{'name': 'job', 'label': 'Job of the rollout', 'required': True},
+                                        {'name': 'version', 'label': 'The eFa-next version the rollout installed', 'required': True}]},
     'update-rollback': {'func': update_rollback, 'title': 'Update: back to the version before', 'writes': True,
                         'args': [{'name': 'dry_run', 'label': 'Only show what would happen: yes or empty', 'required': False},
                                  {'name': 'backup', 'label': 'Restore the backup taken before the update: on or off', 'required': False, 'default': 'on'},
@@ -41361,6 +41829,11 @@ CLI_ONLY = {
     'release-upgrade-run': {'func': release_upgrade_run, 'args': []},
     'postfix-submission-heal': {'func': postfix_submission_heal, 'args': []},
     'repo-keys-heal': {'func': repo_keys_heal, 'args': []},
+    'cron-quiet-heal': {'func': cron_quiet_heal, 'args': []},
+    # 6.0.0.10: dnf update takes eFa-next (efa_dnf_guard): its repository file, and the steps before and after of efa_guard.
+    'efa-repo-heal': {'func': efa_repo_heal, 'args': []},
+    'update-dnf-before': {'func': update_dnf_before, 'args': []},
+    'update-dnf-after': {'func': update_dnf_after, 'args': [{'name': 'pid', 'label': 'The dnf process to wait for', 'required': False}]},
     'av-apply': {'func': av_apply, 'args': []},
     'dns-share-apply': {'func': dns_share_apply, 'args': []},
     'hosts-apply': {'func': hosts_apply, 'args': []},
@@ -43990,6 +44463,7 @@ def self_test():
         read = _rspamd_sso_inc('read-only')
         assert 'auth_request' in read and 'limit_except GET HEAD' in read, 'read only: nothing but GET and HEAD'
         assert 'X-Forwarded-For ""' in read and 'proxy_set_header Password ""' in read and 'password =' not in read.lower()
+        assert 'proxy_set_header Host 127.0.0.1:11334;' in read, 'rspamd 4.3.5: a name it knows, not the one of the browser'
         assert 'limit_except GET HEAD' in _rspamd_sso_inc('full'), 'an old full mode is read only too'
         # Restore refuses paths out of the allowed folders, device files and links that leave them.
         class Member:
@@ -44359,6 +44833,8 @@ def self_test():
                  {'av_seconds': '20', 'scan_mb': '', 'task_seconds': '8', 'fail': ''}, {'av_seconds': '', 'scan_mb': '100', 'task_seconds': '', 'fail': ''},
                  {'av_seconds': '', 'scan_mb': '', 'task_seconds': '', 'fail': 'maybe'})
         assert "parse_file('/etc/rspamd/efa-scan.json')" in SCAN_LUA_TEXT and SCAN_CONF.endswith('/efa-scan.json')
+        # 6.0.0.10: the decoded parts are scanned on every host, so their rule too comes before the settings are read.
+        assert 0 < SCAN_LUA_TEXT.index("name = 'EFA_AV_PARTS'") < SCAN_LUA_TEXT.index("parse_file('/etc/rspamd/efa-scan.json')")
         # 6.0.0.7 (Hans 2026-11-23, A): a reply without a verdict defers everywhere, so its rule comes before the settings are
         # read (a host without the limits has none); clamd down or too slow ("retransmits", "no upstream") stay with open/closed.
         no_verdict = SCAN_LUA_TEXT.index("name = 'EFA_SCAN_NO_VERDICT'")
@@ -45802,10 +46278,13 @@ def self_test():
             assert not advisory_items(tree_entries, {'eFa-next': [(newest[0], newest[1], newest[2] + '.el10')]}, tree_older, set(), {}, {})
             # EFA-2026-006/007: a host on 6.0.0.6.6 gets both, and neither locks the web interface (no web hole of eFa-next).
             on_666 = advisory_items(tree_entries, {'eFa-next': [('0', '6.0.0.6.6', '1.el9')]}, tree_older, set(), {}, {})
-            assert {item['advisory'] for item in on_666} == {'EFA-2026-006', 'EFA-2026-007', 'EFA-2026-008', 'EFA-2026-009'} and not lockdown_trigger(on_666), on_666
-            # EFA-2026-009 (rspamd 4.3.1): a host on 6.0.0.6.7 gets exactly that one, and it locks nothing (no web hole).
+            assert {item['advisory'] for item in on_666} == {'EFA-2026-006', 'EFA-2026-007', 'EFA-2026-008', 'EFA-2026-009', 'EFA-2026-010'} and not lockdown_trigger(on_666), on_666
+            # EFA-2026-009 (rspamd 4.3.1): a host on 6.0.0.6.7 gets it and EFA-2026-010, and they lock nothing (no web hole).
             on_667 = advisory_items(tree_entries, {'eFa-next': [('0', '6.0.0.6.7', '1.el9')]}, tree_older, set(), {}, {})
-            assert [item['advisory'] for item in on_667] == ['EFA-2026-009'] and not lockdown_trigger(on_667), on_667
+            assert {item['advisory'] for item in on_667} == {'EFA-2026-009', 'EFA-2026-010'} and not lockdown_trigger(on_667), on_667
+            # EFA-2026-010 (rspamd 4.3.2): a host on 6.0.0.9 gets exactly that one.
+            on_609 = advisory_items(tree_entries, {'eFa-next': [('0', '6.0.0.9', '1.el9')]}, tree_older, set(), {}, {})
+            assert [item['advisory'] for item in on_609] == ['EFA-2026-010'] and not lockdown_trigger(on_609), on_609
             # S38 (EFA-2026-004): a host on 6.0.0.6 gets exactly that one.
             assert [item for item in advisory_items(tree_entries, {'eFa-next': [('0', '6.0.0.6', '2.el10')]}, tree_older, set(), {}, {})], 'EFA-2026-004 for 6.0.0.6'
         # 9o-b: lock once, open after the patch, no lock again after a release by hand for the same items.
@@ -46598,6 +47077,148 @@ def self_test():
         assert cluster_update_next(state, nodes, {}, 0, 1) == ('self', None)
         state['self_done'] = True
         assert cluster_update_next(state, nodes, {}, 0, 1) == ('done', None)
+        # Hans 2026-12-08: a health window of 15 or 30 minutes; the pulldown shows the stored value by its key.
+        assert [_window_key(hours) for hours in (0.25, 0.5, 1, 2, 4)] == ['15m', '30m', '1', '2', '4'] and _window_key(3) == '3'
+        short = {'job': 'r-2', 'version': '6.0.0.5', 'order': ['n1', 'n2'], 'index': 0, 'started': 0}
+        assert cluster_update_next(short, nodes, {'n1': {**ok_status, 'update': {'job': 'r-2', 'state': 'done'}}}, 100, 0.25) == ('wait', 'n1')
+        assert cluster_update_next(short, nodes, {'n1': {**ok_status, 'update': {'job': 'r-2', 'state': 'done'}}}, 100 + 900, 0.25) == ('install', 'n2')
+        # Hans 2026-12-08: the bar of the rollout on the Update card of the master. The page reads only files; the live part asks
+        # the node of the step (3 s at most), and a node that does not answer moves the bar by the time alone.
+        kept_rollout = (globals()['cluster_role'], globals()['_cluster_parts'], CLUSTER_UPDATE_STATE)
+        asked = []
+
+        class FakeCluster:
+            @staticmethod
+            def active_nodes(_cstate):
+                return {'n1': {'host': '192.0.2.1', 'port': 8443}, 'n2': {'host': '192.0.2.2', 'port': 8443}}
+
+            @staticmethod
+            def call(_base, host, _port, path, timeout=None):
+                asked.append((host, path, timeout))
+                return {'update': {'job': 'r-9', 'state': 'running'}, 'progress': {'state': 'running', 'kind': 'system', 'steps': ['backup', 'os'],
+                                                                                     'step': 'os', 'step_started': time.time(), 'packages': [10, 20]}}
+        with tempfile.TemporaryDirectory() as rollout_dir:
+            try:
+                globals().update(cluster_role=lambda: 'master', _cluster_parts=lambda: (FakeCluster, 'base', {}),
+                                 CLUSTER_UPDATE_STATE=rollout_dir + '/cluster-update.json')
+                lib = _progress_lib()
+                idle_own = lib.view({}, {}, 0)
+                assert _rollout_progress(lib, idle_own, True) is None, 'no rollout'
+                _json_write(CLUSTER_UPDATE_STATE, {'job': 'r-9', 'version': 'v6.0.0.9', 'os': 'security', 'phase': 'running', 'order': ['n1', 'n2'],
+                                                   'index': 0, 'started': time.time() - 60, 'healthy_since': None, 'since': time.time() - 60})
+                page = _rollout_progress(lib, idle_own, False)
+                assert asked == [] and page['current'] == 'n1' and page['step'] == 'installing' and page['since_text'], 'the page asks no node'
+                live = _rollout_progress(lib, idle_own, True)
+                assert asked == [('192.0.2.1', '/v1/status', 3)] and live['node_label'] == 'Operating system' and live['node_percent'] > 0
+                FakeCluster.call = staticmethod(lambda *a, **k: (_ for _ in ()).throw(OSError('no route')))
+                assert _rollout_progress(lib, idle_own, True)['step'] == 'no_answer'
+                _json_write(CLUSTER_UPDATE_STATE, {'job': 'r-9', 'phase': 'done', 'self_done': True, 'order': ['n1', 'n2'], 'index': 2,
+                                                   'since': time.time() - 2 * ROLLOUT_SHOWN_SECONDS})
+                assert _rollout_progress(lib, idle_own, False) is None, 'an old rollout leaves the card'
+                globals()['cluster_role'] = lambda: 'client'
+                assert _rollout_progress(lib, idle_own, True) is None, 'only the master'
+                # "dauert zu lange": while a rollout runs its mark lets the 2-minute timer move it on; no mark, no job.
+                kept_tick = (CLUSTER_UPDATE_RUNNING, UPDATE_LOCK, globals()['cluster_update_step'])
+                stepped = []
+                globals().update(CLUSTER_UPDATE_RUNNING=rollout_dir + '/cluster-update.running', UPDATE_LOCK=rollout_dir + '/update.lock',
+                                 cluster_update_step=lambda start=None: stepped.append(start) or {'action': 'wait', 'node': 'n1'})
+                try:
+                    _rollout_mark(True)
+                    assert os.path.exists(CLUSTER_UPDATE_RUNNING)
+                    assert cluster_update_tick(None) == {'tick': 'no rollout runs'} and not os.path.exists(CLUSTER_UPDATE_RUNNING), 'a node: mark away'
+                    globals()['cluster_role'] = lambda: 'master'
+                    _json_write(CLUSTER_UPDATE_STATE, {'job': 'r-9', 'phase': 'running', 'order': ['n1'], 'index': 0, 'started': 1})
+                    assert cluster_update_tick(None) == {'tick': {'action': 'wait', 'node': 'n1'}} and stepped == [None], 'one step, never a new rollout'
+                    with open(UPDATE_LOCK, 'w') as held:
+                        fcntl.flock(held, fcntl.LOCK_EX)
+                        assert cluster_update_tick(None) == {'tick': 'the update job runs'} and stepped == [None]
+                    _json_write(CLUSTER_UPDATE_STATE, {'job': 'r-9', 'phase': 'done'})
+                    _rollout_mark(True)
+                    assert cluster_update_tick(None) == {'tick': 'no rollout runs'} and not os.path.exists(CLUSTER_UPDATE_RUNNING)
+                finally:
+                    globals().update(CLUSTER_UPDATE_RUNNING=kept_tick[0], UPDATE_LOCK=kept_tick[1], cluster_update_step=kept_tick[2])
+            finally:
+                globals().update(cluster_role=kept_rollout[0], _cluster_parts=kept_rollout[1], CLUSTER_UPDATE_STATE=kept_rollout[2])
+        # Hans 2026-12-08 (card 'Ja, Knopf + automatisch'): the urgent rollout. No health window: healthy at two ticks in a row,
+        # an hour at most per member; the master checks itself the same way before the rollout is done.
+        urgent = {'job': 'r-3', 'version': '6.0.0.5', 'order': ['n1', 'n2'], 'index': 0, 'started': 0, 'urgent': True, 'phase': 'running'}
+        done_n1 = {'n1': {**ok_status, 'update': {'job': 'r-3', 'state': 'done'}}}
+        assert cluster_update_next(urgent, nodes, done_n1, 300, 4) == ('wait', 'n1') and urgent['healthy_since'] == 300, 'a window of 4 h does not count'
+        assert cluster_update_next(urgent, nodes, done_n1, 300 + 120, 4) == ('install', 'n2') and urgent['index'] == 1
+        urgent['started'] = 500
+        assert cluster_update_next(urgent, nodes, {'n2': None}, 500 + URGENT_MEMBER_SECONDS + 1, 4)[0] == 'stop', 'an hour, not the 5 h of the window'
+        urgent.update(index=2, started=None)
+        assert cluster_update_next(urgent, nodes, {}, 0, 4) == ('self', None)
+        urgent['self_done'] = True
+        assert cluster_update_next(urgent, nodes, {}, 0, 4) == ('self_check', None)
+        urgent['phase'] = 'done'
+        assert cluster_update_next(urgent, nodes, {}, 0, 4) == ('done', None)
+        kept_urgent = {name: globals()[name] for name in ('_system_state', '_update_health', '_update_installed', 'cluster_role', 'cluster_update_step',
+                                                          '_admins_notify', '_event', '_audit', 'CLUSTER_UPDATE_STATE', 'CLUSTER_UPDATE_FILE', '_dmarc_who',
+                                                          'rollback_plan', 'UPDATE_PREVIOUS')}
+        sent, started_with = [], []
+        with tempfile.TemporaryDirectory() as urgent_dir:
+            try:
+                own_run = {'job': 'r-3', 'state': 'running'}
+                globals().update(_system_state=lambda: dict(own_run), _update_health=lambda: [], _update_installed=lambda: '6.0.0.5',
+                                 cluster_role=lambda: 'master', _admins_notify=lambda subject, text: sent.append(subject),
+                                 _event=lambda *a, **k: None, _audit=lambda text: None, _dmarc_who=lambda: 'admin',
+                                 CLUSTER_UPDATE_STATE=urgent_dir + '/state.json', CLUSTER_UPDATE_FILE=urgent_dir + '/settings.json',
+                                 cluster_update_step=lambda start=None: started_with.append(start) or _json_write(CLUSTER_UPDATE_STATE, {
+                                     'job': 'r-4', 'version': start and '6.0.0.6', 'phase': 'running', 'urgent': True}) or {'action': 'install', 'node': 'n1'})
+                me = {'job': 'r-3', 'version': '6.0.0.5', 'started': 1000, 'urgent': True, 'phase': 'running', 'self_done': True}
+                assert _urgent_self_check(me, 1100) == ('wait', None), 'its own update still runs'
+                own_run['state'] = 'done'
+                assert _urgent_self_check(me, 1200) == ('wait', None) and me['healthy_since'] == 1200
+                assert _urgent_self_check(me, 1320) == ('done', None) and me['phase'] == 'done'
+                me.update(phase='running', healthy_since=None)
+                globals()['_update_health'] = lambda: ['postfix down']
+                assert _urgent_self_check(me, 1400) == ('wait', None) and me['healthy_since'] is None
+                assert _urgent_self_check(me, 1000 + URGENT_MEMBER_SECONDS + 1)[0] == 'stop'
+                own_run['state'] = 'failed'
+                assert _urgent_self_check(me, 1500)[0] == 'stop'
+                # The start: only the master, only a verified release; a rollout of the same release goes on urgent; one with a
+                # member installing now is not cut off; each start mails the admins.
+                release = {'latest': '6.0.0.6', 'verified': True, 'security': True}
+                available = globals()['_update_available']
+                globals()['_update_available'] = lambda update, verified_only=True: bool(update.get('latest'))
+                try:
+                    rejected(lambda item: _urgent_start({}, 'admin'), None)
+                    result = _urgent_start(release, 'admin')
+                    assert result['live'] == 'rollout' and started_with[-1]['urgent'] and started_with[-1]['os'] == 'off' and sent[-1].startswith('eFa-next: urgent')
+                    _json_write(CLUSTER_UPDATE_STATE, {'job': 'r-5', 'version': '6.0.0.6', 'phase': 'running', 'order': ['n1'], 'index': 0, 'started': 1})
+                    count = len(started_with)
+                    assert _urgent_start(release, 'admin')['update'] == 'urgent rollout runs' and len(started_with) == count
+                    assert _json_read(CLUSTER_UPDATE_STATE, {})['urgent'], 'the running rollout of that release goes on without window'
+                    _json_write(CLUSTER_UPDATE_STATE, {'job': 'r-6', 'version': None, 'os': 'security', 'phase': 'running', 'order': ['n1'], 'index': 0,
+                                                       'started': 1, 'healthy_since': None})
+                    rejected(lambda item: _urgent_start(release, 'admin'), None)
+                    _json_write(CLUSTER_UPDATE_STATE, {'job': 'r-6', 'version': None, 'os': 'security', 'phase': 'running', 'order': ['n1'], 'index': 0,
+                                                       'started': 1, 'healthy_since': 5})
+                    assert _urgent_start(release, 'admin')['update'] == 'urgent rollout started', 'a node in its window gives way'
+                    globals()['cluster_role'] = lambda: 'standalone'
+                    rejected(lambda item: _urgent_start(release, 'admin'), None)
+                    globals()['cluster_role'] = lambda: 'master'
+                    # By itself: only with the switch, eFa-next on auto and a security release; once per release.
+                    _json_write(CLUSTER_UPDATE_STATE, {})
+                    count = len(started_with)
+                    assert _urgent_auto(release, {'mode': 'auto'}) is None and len(started_with) == count, 'switch off'
+                    _json_write(CLUSTER_UPDATE_FILE, {'urgent_auto': True})
+                    assert _urgent_auto({**release, 'security': False}, {'mode': 'auto'}) is None and _urgent_auto(release, {'mode': 'notify'}) is None
+                    assert _urgent_auto(release, {'mode': 'auto'})['update'] == 'urgent rollout started'
+                    _json_write(CLUSTER_UPDATE_STATE, {'job': 'r-4', 'version': '6.0.0.6', 'phase': 'stopped', 'urgent': True})
+                    count = len(started_with)
+                    assert _urgent_auto(release, {'mode': 'auto'}) is None and len(started_with) == count, 'a stopped rollout waits for an admin'
+                finally:
+                    globals()['_update_available'] = available
+                # Back on a member: only its own job, only from the version the rollout brought.
+                globals().update(_system_state=lambda: {'job': 'r-7', 'state': 'failed'},
+                                 rollback_plan=lambda previous, installed: ({'from': '6.0.0.5', 'to': '6.0.0.4', 'packages': [], 'backup': 'b'}, None))
+                rejected(lambda item: update_staged_rollback(ns(job='r-7', version='6.0.0.5')), None)
+                rejected(lambda item: update_staged_rollback(ns(job='r-8', version='6.0.0.5'), own=True), None)
+                rejected(lambda item: update_staged_rollback(ns(job='r-7', version='6.0.0.6'), own=True), None)
+            finally:
+                globals().update(kept_urgent)
         # O1: only the files that changed, secrets never; the diff of an entry.
         assert history_changes({'/a': b'x', '/b': b'y'}, {'/a': b'x', '/b': b'z', '/c': b'n'}) == {'/b': (b'y', b'z'), '/c': (None, b'n')}
         assert HISTORY_SECRET.search('srs.key') and HISTORY_SECRET.search('maillog.pw') and not HISTORY_SECRET.search('outbound.json')
@@ -46675,6 +47296,11 @@ def self_test():
                              'tests=[BAYES_SPAM=5] from c-198-51-100-7.example.net[198.51.100.7]; from=<info@spam.example> to=<dao@own.example> '
                              'proto=ESMTP helo=<spam.example>: eFa quarantine', 'Nov 13 00:01:03 mx postfix/smtpd[8]: AB12CD: client=x'])
         assert held == {'4jPf556XtLzMs0fs': 'eFa quarantine: header X-Spam-Status: Yes, score=14.47'}, held
+        # 6.0.0.9: the eFa quarantine is a milter_header_checks HOLD; Postfix logs it as milter-header-hold.
+        held = hold_reasons(['Dec  9 13:40:11 mx postfix/cleanup[7]: 4jkTy41dl9zMsNyJ: milter-header-hold: header X-Spam: Yes from '
+                             'mail.sender.example[192.0.2.9]; from=<user@sender.example> to=<a@own.example> '
+                             'proto=ESMTP helo=<mail.sender.example>: eFa quarantine'])
+        assert held == {'4jkTy41dl9zMsNyJ': 'eFa quarantine: header X-Spam: Yes'}, held
         assert 'wait longer than 24 hours' in queue_alarm(queued, QUEUE_DEFAULTS, time.time(), 0) and queue_alarm(queued, QUEUE_DEFAULTS, time.time(), time.time()) is None
         today_queue = datetime.date.today()
         stamp = f"{REPORT_MONTHS[today_queue.month - 1]} {today_queue.day:>2} 10:10:00 mx postfix"
@@ -47465,7 +48091,9 @@ ARG_CHOICES = {
     ('four-eyes-set', 'mode'): ('Four eyes', [('on', 'on'), ('off', 'off')]),
     ('four-eyes-set', 'level'): ('Admin level', [('admins', 'admins below the main admins'), ('super', 'main admins (needs all of them, at least two)')]),
     ('cluster-update-set', 'mode'): ('Staged updates', [('on', 'on'), ('off', 'off')]),
-    ('cluster-update-set', 'window'): ('Health window', [('', 'unchanged'), ('1', '1 hour'), ('2', '2 hours'), ('4', '4 hours')]),
+    ('cluster-update-set', 'urgent'): ('Security release: urgent update by itself', [('', 'unchanged'), ('on', 'on'), ('off', 'off')]),
+    ('cluster-update-set', 'window'): ('Health window', [('', 'unchanged'), ('15m', '15 minutes'), ('30m', '30 minutes'), ('1', '1 hour'),
+                                                        ('2', '2 hours'), ('4', '4 hours')]),
     ('update-staged-set', 'mode'): ('Staged by the master', [('on', 'on'), ('off', 'off')]),
     ('crypto-key-make', 'kind'): ('Kind', [('smime', 'S/MIME (key, request for a CA, self-signed until then)'), ('pgp', 'PGP (Ed25519 with encryption subkey)')]),
     ('crypto-import', 'kind'): ('What', [('smime-peer', 'certificate of a partner'), ('pgp-peer', 'public PGP key of a partner'),
@@ -47642,6 +48270,8 @@ def self_test_allowed(argv, environ, configured):
 # state, logs and the quarantine are overlays whose changes go to a folder that is removed afterwards, and the commands that
 # change services or the firewall (systemctl start/restart/enable..., postfix reload, fail2ban-client set, firewall-cmd)
 # are stand-ins that do nothing; what only reads is passed on.
+# The time limit of the self-test in its sandbox (S33); a run that hangs still ends.
+SELF_TEST_SECONDS = 1800
 SELF_TEST_OVERLAYS = ('/etc', '/var/lib/eFa', '/var/log/eFa', '/var/spool/efa-quarantine')
 # The names of two stand-ins put together: os-lint counts calls of the service manager and the firewall, these are none.
 STANDIN_SYSTEMCTL, STANDIN_FIREWALL = 'system' 'ctl', 'firewall' '-cmd'
@@ -47675,8 +48305,9 @@ def _self_test_sandboxed():
                 f.write(self_test_standin(name, reading, f'{folder}/real/{name}'))
             os.chmod(f'{folder}/bin/{name}', 0o755)
         env = {**os.environ, 'EFA_SELFTEST_SANDBOX': folder}
+        # The whole self-test in its sandbox: not the 60 s default of subprocess (it takes 40 to 90 s on a busy CI VM).
         return subprocess.run(['unshare', '--mount', '--propagation', 'private', sys.executable, os.path.abspath(sys.argv[0]),
-                               *sys.argv[1:]], env=env).returncode
+                               *sys.argv[1:]], env=env, timeout=SELF_TEST_SECONDS).returncode
     finally:
         shutil.rmtree(folder, ignore_errors=True)
 

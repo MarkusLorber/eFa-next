@@ -38,6 +38,9 @@ Paketquelle ist für normale Systemupdates aus (`enabled=0`): `dnf upgrade` alle
 
 - **Automatische eFa-next-Updates:** *aus*, *melden* (Standard) oder *automatisch*, mit Wartungstagen und -uhrzeit.
   *Automatisch* installiert im Fenster, mit Sicherung davor und Gesundheitsprüfung danach.
+- **Mails:** Der Admin bekommt nur eine Mail, wenn etwas zu tun ist: ein fehlgeschlagenes Update, ein Neustart mit Problemen
+  oder zurückgehaltenen Paketen, ein fehlgeschlagenes Release-Upgrade, eine neue eFa-next-Version zum Installieren. Ein guter
+  Lauf steht im Protokoll und im Dashboard.
 - **Updates des Betriebssystems:** *aus*, *nur Sicherheitsupdates* oder *alle Updates*. Auf einem Host allein installiert
   dnf-automatic sie wie eingestellt. Der erste Start von 6.0.0.6.7 übernimmt, was da war: *Sicherheit*, wenn dnf-automatic an
   war, sonst *aus*. Im Cluster siehe [Updates im Cluster](#updates-im-cluster).
@@ -109,6 +112,30 @@ sudo dnf upgrade                   # der Unterbau, innerhalb seiner Major-Versio
 sudo efactl os-check-run           # die Prüfung nach Paketupdates sofort (sie läuft auch von selbst)
 ```
 
+### eFa-next mit dnf update
+
+Ab 6.0.0.10 aktualisiert `dnf update` auch eFa-next. Das Setup schreibt `/etc/yum.repos.d/efa-next.repo`: eingeschaltet,
+signierte Metadaten und Pakete (`gpgcheck`, `repo_gpgcheck`) mit dem festen Schlüssel von eFa-next, nur die Pakete eFa-next und
+eFa-next-base, von `https://repo.efa-next.eu/el9/` oder `/el10/` (oder Ihrem Spiegel, *Offline-Betrieb*). Nicht von Hand
+ändern: Das nächste Update schreibt sie neu.
+
+Das dnf-Plugin `efa_guard` hält die Schritte des Updaters ein:
+
+- Vorher: dieselben Prüfungen wie der Updater (Wartungsmodus, eine laufende Wiederherstellung, ein eFa-5-System), die geprüften
+  Pakete der installierten Version für den Rückweg und eine Sicherung. Schlägt etwas davon fehl, endet dnf mit dem Grund und
+  installiert nichts.
+- Nach dnf: der Health-Check des Updaters. Schlägt er fehl, geht eFa-next von selbst auf die Version davor zurück, und die
+  Admins bekommen eine Mail. Besteht er, wird nichts gesendet; das Ergebnis steht in `efactl autoupdate-status` und im
+  Audit-Log, und *Zurück zur Version davor* geht wie nach dem Updater.
+- Im Cluster lässt `dnf update` eFa-next aus und sagt warum: auf dem Master startet `efactl update-install --confirm yes` den
+  gestaffelten Rollout (zuerst die Knoten, der Master zuletzt); auf einem Knoten führt der Master die Updates.
+- `dnf-automatic` installiert eFa-next nie: Das macht das automatische Update von eFa-next in seinem Wartungsfenster.
+
+```bash
+sudo dnf update                    # Unterbau und eFa-next (Einzelserver), mit Sicherung und Health-Check
+sudo efactl autoupdate-status      # last_result: das Ergebnis des letzten Updates, "(dnf)" wenn dnf es installiert hat
+```
+
 ## Updates im Cluster
 
 Im Cluster gelten die Update-Einstellungen des Masters (`/etc/eFa/update-policy.json`, an jeden Knoten weitergegeben). Auf einem
@@ -118,6 +145,28 @@ Verteilung des Masters: Ein Knoten installiert (mit Neustart im selben Schritt, 
 wartet sein Gesundheitsfenster ab dem Ende dieses Schritts, dann folgt der nächste Knoten, der Master zuletzt. Ein Knoten, der
 scheitert oder nicht zurückkommt, stoppt die Verteilung und löst einen Alarm aus. Mit *Betriebssystem aus* installiert die
 Verteilung nur eFa-next-Releases (im Modus *automatisch*), nie Pakete.
+
+- Das Gesundheitsfenster ist 15 oder 30 Minuten, 1, 2 oder 4 Stunden (`efactl cluster-update-set --mode on --window 30m`;
+  Standard 1 Stunde). Ein kürzeres Fenster macht die Verteilung schneller, gibt aber jedem Knoten weniger Zeit unter echter
+  Mail-Last, bevor der nächste installiert.
+- Solange eine Verteilung läuft, bringt der Master sie alle 2 Minuten weiter (`efa-cluster-update-tick.timer`); eine neue
+  Verteilung startet nur mit den Knöpfen oder im Wartungsfenster des stündlichen Update-Jobs.
+- Auf dem Master zeigt die Karte *Update* einen Fortschrittsbalken über die ganze Verteilung: das Mitglied, das gerade dran ist,
+  mit seinem Schritt (Installation, Neustart, Gesundheitsfenster mit Restzeit), die fertigen und kommenden Mitglieder, den
+  Master zuletzt. Nach dem Ende zeigt sie das Ergebnis einen Tag lang.
+- Sofort-Update für eine Sicherheitskorrektur (`efactl cluster-update-urgent --confirm yes`, oder *Sofort aktualisieren
+  (Sicherheit)* auf der Karte *Update* des Masters, mit Passwort und 2FA): das eFa-next-Release geht sofort auf alle
+  Mitglieder, auch außerhalb des Wartungsfensters, ohne Gesundheitsfenster. Es bleibt ein Mitglied nach dem anderen mit dem
+  Master zuletzt, und jede Installation macht zuerst ihr Backup. Ein Mitglied gilt als gesund, wenn es das Update als fertig
+  meldet, die neue Version läuft und nichts ausgefallen ist, bei zwei Prüfungen im Abstand von 2 Minuten; wenn nicht innerhalb
+  einer Stunde, geht eFa-next auf diesem Mitglied zurück (`update-rollback` mit dem Backup des Updates), die Verteilung hält an
+  und die Admins bekommen einen Alarm und eine Mail. Jeder Start steht im Audit-Log und geht per Mail an die Admins. Eine
+  laufende gestaffelte Verteilung desselben Releases läuft ohne ihre Fenster weiter; eine eines anderen Updates macht Platz,
+  außer ein Mitglied installiert gerade.
+- Von selbst (`efactl cluster-update-set --mode on --urgent on`, Standard aus): ein Release, das als Sicherheitsupdate markiert
+  ist, startet das Sofort-Update ohne Klick, wenn die eFa-next-Updates auf *Selbst installieren* stehen. Der Master sucht dann
+  jede Stunde statt einmal am Tag nach Releases. Eine angehaltene Sofort-Verteilung wartet auf einen Admin; sie startet nicht
+  von selbst neu.
 
 - Ein Knoten hält während seines Schritts eine Sperre von 6 Stunden; ein zweiter Schritt wartet darauf, die Sperre eines toten
   Knotens läuft ab.

@@ -14,6 +14,9 @@ Protocol: one byte first, b'N' or b'F' (then with the pipe ends as ancillary dat
     efactl-runner.py [--socket PATH] [--self-test]
     efactl-runner.py --probe   what the calling user gets: denied (no access to the socket), refused (not efa-web) or ok
 """
+import argparse
+import functools
+import gettext
 import json
 import os
 import pwd
@@ -187,6 +190,12 @@ def load_efactl():
         import pymysql.cursors  # noqa: F401
     except ImportError:
         pass
+    # 6.0.0.10: each call builds the parser of its command; argparse looked up the same texts in gettext (a search for catalog
+    # files every time) and compiled the same patterns in every fork, about a third of a short call. The language of the forks is
+    # the one of this process (sudo_env), so the texts are looked up once here, and one parser built here fills the cache of re.
+    argparse.ngettext = functools.lru_cache(maxsize=None)(gettext.ngettext)
+    argparse._ = functools.lru_cache(maxsize=None)(gettext.gettext)
+    efactl_main.build_parser(['schema'])
     return efactl_main.main
 
 

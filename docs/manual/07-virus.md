@@ -4,7 +4,8 @@ All on *Protection › Viruses, attachments & links*, each a card of its own.
 
 ## Virus scan (ClamAV)
 
-Every mail is scanned by ClamAV. *Scan limits* bound one scan: the seconds clamd may take (5 to 20), the largest mail it scans
+Every mail is scanned by ClamAV: the whole mail, and in a second scan its parts as rspamd decoded them, so that a virus is also
+found where ClamAV reads a mail in another way than a mail client. *Scan limits* bound one scan: the seconds clamd may take (5 to 20), the largest mail it scans
 (10 to 64 MB) and the seconds of all checks of rspamd (8 to 60). When the scan fails (clamd down, too slow, a limit hit), the
 mail either passes unscanned (*fail open*) or is deferred with `451` so the sender tries again (*fail closed*); a mail too
 large to scan is then rejected. A reply of clamd without a verdict defers the mail with `451` in every mode. A new install fails closed; the mode can differ per tenant

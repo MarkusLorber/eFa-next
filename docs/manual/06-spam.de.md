@@ -52,6 +52,10 @@ Grenzen je Mandant, Domain, Empfänger oder Absender stehen unter *Domain-Einste
 wirksamen Zustand. Listen, die nur für geringe Mengen oder nicht kommerziell frei sind, bleiben aus, bis Sie sie einschalten und
 ihre Bedingungen annehmen. *Eigene Liste*, ein Knopf in der Tabelle der Blocklisten, fügt eine weitere hinzu; *postscreen* auf Port 25 verwirft Clients nach dem Gewicht
 ihrer Einträge; *Bedrohungs-Feeds* fügt Feeds wie URLhaus oder ThreatFox hinzu, oder einen eigenen TAXII- oder MISP-Feed.
+Die Vorlage *openphish* fügt den kostenlosen Community-Feed von OpenPhish hinzu (Phishing-Links). Er bleibt aus, bis Sie ihn
+hinzufügen und seine Bedingungen annehmen: Der kostenlose Feed ist **nur für nichtkommerzielle Nutzung**; ein Unternehmen braucht
+den kostenpflichtigen Feed von OpenPhish (https://openphish.com/phishing_feeds.html). Im Cluster lädt nur der Master, die Knoten
+übernehmen die Liste von ihm.
 
 ![Blocklisten](../images/manual/rbl.png)
 

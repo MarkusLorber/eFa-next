@@ -11,7 +11,7 @@
 %global __brp_python_bytecompile %{nil}
 
 Name:           eFa-next
-Version:        6.0.0.9
+Version:        6.0.0.10
 Release:        1%{?dist}
 Summary:        eFa-next email filter appliance
 License:        AGPL-3.0-or-later
@@ -122,6 +122,10 @@ systemctl daemon-reload >/dev/null 2>&1 || :
 # changed module of the same size kept its old bytecode by time and size, and an upgrade ran old code.
 # efactl among them, written here instead of by the first web request.
 python3 -m compileall -q -f --invalidation-mode checked-hash /usr/lib/eFa/python >/dev/null 2>&1 || :
+# 6.0.0.10: the dnf plugin efa_guard, a link in the plugin folder of the dnf of this host (python3.9 on EL9, 3.12 on EL10, also
+# after a release upgrade): dnf update takes eFa-next with backup, health check and the way back.
+plugins=$(python3 -c 'import dnf, os; print(os.path.join(os.path.dirname(os.path.dirname(dnf.__file__)), "dnf-plugins"))' 2>/dev/null) &&
+    [ -d "$plugins" ] && ln -sfn /usr/lib/eFa/python/efa_dnf_guard.py "$plugins/efa_guard.py" || :
 # The own setup of the eFa-next programs comes first: if it fails, the version file stays unwritten.
 /bin/sh /usr/lib/eFa/setup/efa-next-setup "$mode" && /usr/sbin/efa-configure --package-hook eFa "$mode" --package-version %{version}
 result=$?
@@ -141,6 +145,7 @@ fi
 
 %postun
 if [ "$1" -eq 0 ]; then
+    find /usr/lib/python3*/site-packages/dnf-plugins -maxdepth 1 -name efa_guard.py -type l -delete 2>/dev/null || :
     systemctl daemon-reload >/dev/null 2>&1 || :
 fi
 
@@ -157,6 +162,11 @@ fi
 %config(noreplace) /etc/cron.d/eFa-Backup.cron
 
 %changelog
+* Wed Dec 30 2026 Markus Lorber - 6.0.0.10-1
+- 6.0.0.10: rspamd 4.3.5 at least (EFA-2026-010), staged update of a cluster (version check, progress bar, urgent update),
+  threat feed preset openphish, hold reason in the mail queue, faster pages, mails to root and the admins only when needed,
+  dnf update with eFa-next, security contact without bug bounty; see CHANGELOG.md.
+
 * Mon Dec 07 2026 Markus Lorber - 6.0.0.9-1
 - 6.0.0.9: outage mode (mail continuity), emergency login of the user portal, solve or ignore findings of the security check, PDF reports in Arabic and Hebrew, post-quantum hybrid key exchange for cluster and provisioning API and hybrid keys for held mail; see CHANGELOG.md.
 

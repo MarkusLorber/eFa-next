@@ -8,6 +8,8 @@ import re
 import time
 import unittest
 
+import page_budget
+
 from test_bec_page import SCHEMA, load_web
 
 import efa_nav  # noqa: E402  (path set by test_bec_page)
@@ -64,7 +66,7 @@ class MaintPage(unittest.TestCase):
             gc.collect()
             start = time.perf_counter()
             self.page(view=view)
-            self.assertLess(time.perf_counter() - start, 0.1, view)
+            self.assertLess(time.perf_counter() - start, page_budget.SECONDS, view)
 
     def test_release_upgrade_phases(self):
         view, now = self.web.ru_view, time.time()

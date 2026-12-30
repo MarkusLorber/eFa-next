@@ -419,8 +419,9 @@ class ReleaseUpgradeFlow(unittest.TestCase):
         for name in ('to_install', 'to_keep', 'epel.repo'):
             with open(self.platform.leapp_files[name]) as f:
                 self.assertEqual(f.read(), self.shipped[name], name)
+        # 6.0.0.10: the repository of eFa-next stays on after leapp (dnf update takes eFa-next, efa_guard keeps the safety steps).
         with open(self.platform.repo) as f:
-            self.assertIn('enabled=0', f.read())
+            self.assertIn('enabled=1', f.read())
         with self.assertRaises(self.efactl.EfaError):
             self.step('start', snapshot='yes', hostname='wrong.example.org')
         self.step('start', snapshot='yes', hostname=self.efactl.own_hostname())
@@ -432,7 +433,7 @@ class ReleaseUpgradeFlow(unittest.TestCase):
         self.assertIn(('service_enable', lib.RECOVER_UNIT), self.platform.calls)
         self.assertTrue(os.path.exists(self.net + '/recover.sh') and os.path.exists(lib.RECOVER_UNIT_FILE))
         with open(self.platform.repo) as f:
-            self.assertIn('enabled=0', f.read())
+            self.assertIn('enabled=1', f.read())
         # Maintenance: new mail 421, the restriction of before kept, the service monitor off, a backup that left the host.
         self.assertTrue(os.path.exists(self.efactl.RU_MAINTENANCE_MAP))
         self.assertTrue(self.run.postconf['smtpd_client_restrictions'].startswith('check_client_access cidr:'))
@@ -520,7 +521,7 @@ class ReleaseUpgradeFlow(unittest.TestCase):
         self.assertTrue(os.path.exists(self.efactl.RU_MAINTENANCE_MAP))
         self.assertTrue(os.path.exists(self.efactl.RU_FINISH_MARK) and os.path.exists(self.net + '/recover.sh'))
         with open(self.platform.repo) as f:
-            self.assertIn('enabled=0', f.read())
+            self.assertIn('enabled=1', f.read())
 
     def test_safety_net_puts_efa_next_back(self):
         """recover.sh of the safety net as the first EL10 boot runs it: efactl missing, dnf installs it, the checks run;

@@ -51,6 +51,7 @@ CONNECTION_SECONDS = 120
 # What the master may run on a node, for the view over all nodes (9c): mail log, quarantine, queue, and their actions.
 MASTER_RUNS = {'maillog-search', 'quarantine-list', 'quarantine-show', 'quarantine-release', 'quarantine-delete',
                'queue-list', 'queue-show', 'queue-action', 'status', 'cve-watch-status', 'update-install', 'update-staged-set', 'update-staged-run',
+               'update-staged-rollback',  # the urgent rollout (Hans 2026-12-08): eFa-next back on the node it stopped at; only its own job
                'ssh-profile-status',  # read only: whether a node confirmed its SSH profile after the hardening of the cluster
                'security-status'}  # read only: the findings of the security self check for the view of the master
 ARG_CHARS = set('abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@._-:+ ')
@@ -772,10 +773,19 @@ def node_status():
             'applied': state.get('applied', 0), 'failed': state.get('failed', [])[-5:],
             # 6.0.0.6.7: the step of the staged rollout on this node, and what the update policy would install here
             'update': {'job': system.get('job'), 'state': system.get('state'), 'result': str(system.get('result') or '')[:200]},
+            # Hans 2026-12-08: and how far that step is, for the progress bar of the rollout on the master
+            'progress': progress_part(read_json(UPDATE_PROGRESS)),
             'os_pending': read_json(UPDATE_PENDING).get('policy_count'), 'busy': update_busy()}
 
 
 UPDATE_PENDING = '/var/lib/eFa/update-pending.json'
+UPDATE_PROGRESS = '/var/lib/eFa/update-progress.json'
+PROGRESS_KEYS = ('state', 'kind', 'steps', 'step', 'step_started', 'packages', 'verifying', 'started', 'finished')
+
+
+def progress_part(record):
+    """The part of this node's update progress the master needs for its bar (no log line, no result text)."""
+    return {key: record[key] for key in PROGRESS_KEYS if key in record} if isinstance(record, dict) else {}
 UPDATE_LEASE = '/var/lib/eFa/update-lease.json'
 RECEIVED = '/var/lib/eFa/cluster-received.json'
 
@@ -1164,6 +1174,9 @@ def main(port):
 
 
 def self_test():
+    # Hans 2026-12-08: the progress of a rollout step goes to the master without its log line or result.
+    assert progress_part({'state': 'running', 'step': 'os', 'packages': [3, 9], 'line': 'Upgrading x', 'result': 'r', 'pid': 7}) == \
+        {'state': 'running', 'step': 'os', 'packages': [3, 9]} and progress_part(None) == {} and progress_part([]) == {}
     # F1 (security review 2026-11-24): the shared fuzzy store learns only over mutual TLS; bad or large mails are dropped.
     ok_mail = base64.b64encode(b'Subject: x\r\n\r\nspam').decode()
     assert fuzzy_mails({'mails': [ok_mail, 'not base64!', 7, base64.b64encode(b'x' * (1024 * 1024 + 1)).decode()]}) == [b'Subject: x\r\n\r\nspam']

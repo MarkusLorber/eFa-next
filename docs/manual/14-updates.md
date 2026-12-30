@@ -36,6 +36,8 @@ system updates (`enabled=0`), so `dnf upgrade` alone never changes eFa-next.
 
 - **Automatic eFa-next updates:** *off*, *notify* (default) or *auto*, with maintenance days and time. *auto* installs in the
   window, with a backup first and a health check after it.
+- **Mails:** the admin gets a mail only when something needs action: a failed update, a reboot with problems or held
+  packages, a failed release upgrade, a new eFa-next version to install. A good run is in the log and on the dashboard.
 - **Operating system updates:** *off*, *security updates only* or *all updates*. On a host alone dnf-automatic installs them
   as set. The first start of 6.0.0.6.7 takes what was there: *security* when dnf-automatic was on, else *off*. In a cluster
   see [Updates in a cluster](#updates-in-a-cluster).
@@ -104,6 +106,29 @@ sudo dnf upgrade                   # the base system, within its major versions
 sudo efactl os-check-run           # the check after package updates at once (it also runs by itself)
 ```
 
+### eFa-next with dnf update
+
+From 6.0.0.10 `dnf update` also updates eFa-next. The setup writes `/etc/yum.repos.d/efa-next.repo`: on, signed metadata and
+packages (`gpgcheck`, `repo_gpgcheck`) with the pinned key of eFa-next, only the packages eFa-next and eFa-next-base, from
+`https://repo.efa-next.eu/el9/` or `/el10/` (or your mirror, *Offline operation*). Do not edit it: the next update writes it
+again.
+
+The dnf plugin `efa_guard` keeps the steps of the updater:
+
+- Before: the same checks as the updater (maintenance mode, a restore, an eFa 5 system), the verified packages of the installed
+  version for the way back and a backup. If one of them fails, dnf ends with the reason and installs nothing.
+- After dnf: the health check of the updater. When it fails, eFa-next goes back to the version before by itself and the admins
+  get a mail. When it passes, nothing is sent; the result is in `efactl autoupdate-status` and the audit log, and *Back to
+  the version before* works as after the updater.
+- In a cluster `dnf update` leaves eFa-next out and says why: on the master `efactl update-install --confirm yes` starts the
+  staged rollout (the nodes first, the master last); on a node the master leads the updates.
+- `dnf-automatic` never installs eFa-next: the automatic update of eFa-next does, in its maintenance window.
+
+```bash
+sudo dnf update                    # the base system and eFa-next (a single host), with backup and health check
+sudo efactl autoupdate-status      # last_result: the result of the last update, "(dnf)" when dnf installed it
+```
+
 ## Updates in a cluster
 
 In a cluster the update settings are those of the master (`/etc/eFa/update-policy.json`, handed on to every node). On a node
@@ -112,6 +137,24 @@ is off on every member. Every install, eFa-next and the operating system, goes t
 node installs (a reboot in the same step when the packages need one), the master waits its health window from the end of
 that step, then the next node follows, the master last. A node that fails or does not come back stops the rollout and
 raises an alarm. With *operating system off* the rollout installs only eFa-next releases (in *auto* mode), never packages.
+
+- The health window is 15 or 30 minutes, 1, 2 or 4 hours (`efactl cluster-update-set --mode on --window 30m`; default 1 hour).
+  A shorter window makes the rollout quicker but gives each node less time under real mail before the next one installs.
+- While a rollout runs, the master moves it on every 2 minutes (`efa-cluster-update-tick.timer`); a new rollout starts only with
+  the buttons or in the maintenance window of the hourly update job.
+- On the master the *Update* card shows one progress bar over the rollout: the member of now and its step (install, restart,
+  health window with the time left), the members done and to come, the master last. After the end it shows the result for a day.
+- Urgent update for a security fix (`efactl cluster-update-urgent --confirm yes`, or *Update at once (security)* on the
+  *Update* card of the master, with your password and 2FA): the eFa-next release goes to all members at once, also outside
+  the maintenance window, without health window. It stays one member after the other with the master last, and each install
+  makes its backup first. A member counts as healthy when it reports the update done, runs the new version and has nothing
+  down at two checks 2 minutes apart; if not within an hour, eFa-next goes back on that member (`update-rollback` with the
+  backup of the update), the rollout stops and the admins get an alarm and a mail. Each start is in the audit log and mailed
+  to the admins. A staged rollout of the same release that runs goes on without its windows; one of another update gives
+  way, unless a member installs at that moment.
+- By itself (`efactl cluster-update-set --mode on --urgent on`, default off): a release marked as security update starts the
+  urgent update without a click, when eFa-next updates are on *Install by itself*. The master then looks for releases every
+  hour instead of once a day. A stopped urgent rollout waits for an admin; it does not start again by itself.
 
 - A node holds a lease of 6 hours while its step runs; a second step waits for it, a lease of a dead node expires.
 - Without its master for 48 hours plus 6 hours per place in the list of nodes (the first after 48 h, the second after 54 h

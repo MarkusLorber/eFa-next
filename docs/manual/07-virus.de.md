@@ -4,7 +4,8 @@ Alles unter *Schutz › Viren, Anhänge & Links*, jeweils als eigene Karte.
 
 ## Virenprüfung (ClamAV)
 
-Jede Mail prüft ClamAV. *Prüfgrenzen* begrenzen eine Prüfung: die Sekunden, die clamd brauchen darf (5 bis 20), die größte Mail,
+Jede Mail prüft ClamAV: die ganze Mail und in einer zweiten Prüfung ihre Teile so, wie rspamd sie dekodiert hat. So wird ein
+Virus auch dort gefunden, wo ClamAV eine Mail anders liest als ein Mailprogramm. *Prüfgrenzen* begrenzen eine Prüfung: die Sekunden, die clamd brauchen darf (5 bis 20), die größte Mail,
 die es prüft (10 bis 64 MB), und die Sekunden aller Prüfungen von rspamd (8 bis 60). Scheitert die Prüfung (clamd aus, zu langsam,
 eine Grenze erreicht), geht die Mail entweder ungeprüft durch (*offen*) oder wird mit `451` aufgeschoben, sodass der Absender es
 erneut versucht (*geschlossen*); eine zu große Mail wird dann abgewiesen. Eine Antwort von clamd ohne Befund schiebt die Mail in jedem Modus mit `451`

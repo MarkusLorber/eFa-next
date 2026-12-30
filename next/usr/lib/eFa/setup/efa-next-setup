@@ -88,6 +88,7 @@ first-install)
     step /usr/sbin/efactl floor-check --mode apply
     # VMAP-4: the signing keys of the repositories (checked by fingerprint) as files and in the package database.
     step /usr/sbin/efactl repo-keys-heal
+    step /usr/sbin/efactl efa-repo-heal
     ;;
 upgrade)
     # 6.0.0.6.7: the files of the break-glass admin as they must be (nothing to do without one).
@@ -104,6 +105,7 @@ upgrade)
     step /usr/sbin/efactl postfix-submission-heal
     # VMAP-4: a host migrated from eFa 5 lacked the key of eFa-next as a file and in the package database (leapp 0.25 stops then).
     step /usr/sbin/efactl repo-keys-heal
+    step /usr/sbin/efactl efa-repo-heal
     # DNS-SHARE: the networks that may ask this unbound, in unbound and in the firewall as the list says (release upgrade, restore).
     step /usr/sbin/efactl dns-share-apply
     # Own host names (2026-11-19): unbound and the block of /etc/hosts as the settings say (nothing to do without any).
@@ -153,6 +155,9 @@ upgrade)
     step move_old_log_copies
     # The job of the old setup, nothing writes its marker any more.
     rm -f /etc/cron.d/checkreboot /usr/sbin/checkreboot.sh
+    # Hans 2026-12-08: no root mail for a good run: the certbot cron line of before mails only on failure, cron jobs of eFa 5
+    # a migration left behind move to /var/lib/eFa/efa5-cron/<date>/.
+    step /usr/sbin/efactl cron-quiet-heal
     ;;
 *)
     echo "usage: efa-next-setup first-install|upgrade" >&2

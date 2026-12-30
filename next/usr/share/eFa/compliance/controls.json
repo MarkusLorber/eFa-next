@@ -877,8 +877,8 @@
      "title_de": "Sicherheit bei der Wartung, Umgang mit Schwachstellen",
      "status": "covered",
      "owner": "efa-next",
-     "scope": "CVE watch, update policy with staged rollout, config history.",
-     "scope_de": "CVE-Überwachung, Update-Richtlinie mit gestaffeltem Rollout, Konfigurationsverlauf.",
+     "scope": "CVE watch, update policy with staged rollout, config history; 6.0.0.10: a staged update of a cluster checks the version of each member, shows its progress and stops with the versions named. dnf update takes eFa-next only from its signed repository and with the checks, backup and health check of the updater.",
+     "scope_de": "CVE-Überwachung, Update-Richtlinie mit gestaffeltem Rollout, Konfigurationsverlauf; 6.0.0.10: ein gestaffeltes Update eines Clusters prüft die Version jedes Mitglieds, zeigt den Fortschritt und stoppt mit Nennung der Versionen. dnf update holt eFa-next nur aus dem signierten Repository und mit den Prüfungen, der Sicherung und dem Gesundheitstest des Updaters.",
      "limits": "",
      "evidence": [
       {
@@ -906,6 +906,22 @@
       {
        "type": "test",
        "ref": "test_update_policy.Rollout.test_a_failed_step_or_no_answer_stops_it"
+      },
+      {
+       "type": "test",
+       "ref": "test_rollout_version.Rollout.test_stop_names_the_versions"
+      },
+      {
+       "type": "test",
+       "ref": "test_update_progress.Records.test_steps_durations_and_the_view"
+      },
+      {
+       "type": "test",
+       "ref": "test_dnf_update.RepoFile.test_text"
+      },
+      {
+       "type": "test",
+       "ref": "test_dnf_update.Steps.test_failed_health_goes_back_and_mails"
       }
      ]
     },

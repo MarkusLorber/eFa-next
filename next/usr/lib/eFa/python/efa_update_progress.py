@@ -120,6 +120,98 @@ def view(progress, durations, now):
             'took': int(progress['finished'] - progress['started']) if finished and progress.get('finished') is not None and progress.get('started') is not None else None}
 
 
+# Hans 2026-12-08: in a cluster "Update system" on the master starts the staged rollout (efactl cluster_update_step): one node
+# after the other, each with its health window, the master last. Its bar: every member one equal part; a node's part is half
+# its install (its own progress record, from its /v1/status) and half its health window; the master's part is its own run.
+ROLLOUT_INSTALL = 0.5
+# A node that does not answer during its step: most likely its restart; the time it is given before the bar stops moving.
+ROLLOUT_NODE_SECONDS = 900
+
+
+def rollout_view(state, window_hours, node, own, now):
+    """What the Update card of the master shows of a staged rollout. state: the record of the master (cluster-update.json);
+    window_hours: the health window; node: what the node of this step answered in /v1/status ({'update': ..., 'progress': ...}),
+    None when it was not asked, {} when it did not answer; own: view() of the master's own run (the last part); now: epoch seconds.
+    Returns None without a rollout."""
+    state = state or {}
+    if not state.get('job'):
+        return None
+    order = [name for name in state.get('order') or [] if isinstance(name, str)]
+    index = state.get('index') if isinstance(state.get('index'), int) else 0
+    index = max(0, min(index, len(order)))
+    parts = len(order) + 1
+    phase = state.get('phase')
+    own = own or {}
+    window = max(float(window_hours or 1), 0.01) * 3600
+    current, step, share, node_percent, node_label, health_left, reason = None, None, 0.0, None, None, None, None
+    result = 'running'
+    if phase == 'stopped':
+        result, reason = 'stopped', state.get('reason')
+        current = order[index] if index < len(order) else 'master'
+    elif phase == 'running' and index < len(order):
+        current = order[index]
+        update = (node or {}).get('update') or {}
+        mine = update.get('job') == state['job']
+        started = state.get('started')
+        if started is None:
+            step = 'queued'
+        elif mine and update.get('state') == 'failed':
+            step, result, reason = 'failed', 'stopped', update.get('result')
+        elif state.get('healthy_since') or (mine and update.get('state') == 'done'):
+            since = state.get('healthy_since') or now
+            step = 'health'
+            share = ROLLOUT_INSTALL + (1 - ROLLOUT_INSTALL) * min(max(now - since, 0) / window, 1)
+            health_left = int(max(window - (now - since), 0))
+        else:
+            progress = (node or {}).get('progress') if mine else None
+            shown = view(progress, {}, now) if isinstance(progress, dict) and progress.get('state') in ACTIVE else None
+            if shown:
+                step = 'rebooting' if shown['state'] == 'rebooting' else 'installing'
+                node_percent, node_label = shown['percent'], shown['label']
+                share = ROLLOUT_INSTALL * shown['percent'] / 100
+            else:
+                # Not asked, an older node without its record, or no answer (its restart): the time since the step began.
+                step = 'no_answer' if node == {} else 'installing'
+                share = ROLLOUT_INSTALL * min(max(now - started, 0) / ROLLOUT_NODE_SECONDS, 0.9)
+    elif phase == 'running' and not state.get('self_done'):
+        current, step = 'master', 'queued'
+    else:
+        # The nodes are done; the master runs its own update (or has run it).
+        current = 'master'
+        if own.get('state') in ACTIVE:
+            step = 'rebooting' if own['state'] == 'rebooting' else 'installing'
+            node_percent, node_label = own.get('percent') or 0, own.get('label')
+            share = (own.get('percent') or 0) / 100
+        elif own.get('state') == 'failed':
+            step, result, reason, share = 'failed', 'stopped', own.get('result'), 0.0
+        elif phase == 'running':
+            # The urgent rollout: the master's own update is done, its two checks run.
+            since = state.get('healthy_since') or now
+            step, share = 'health', 1.0
+            health_left = int(max(window - (now - since), 0))
+        else:
+            result, share = 'done', 1.0
+    done_parts = len(order) if current == 'master' else index
+    percent = 100 if result == 'done' else int(round(100 * (done_parts + share) / parts))
+    members = []
+    for number, name in enumerate(order + ['master']):
+        here = name == current
+        if result == 'done' or (number < done_parts and not here):
+            mark = 'done'
+        elif here and result == 'stopped':
+            mark = 'failed'
+        elif here:
+            mark = 'now'
+        else:
+            mark = 'todo'
+        members.append({'node': name, 'master': name == 'master', 'state': mark})
+    return {'state': result, 'percent': max(0, min(percent, 99 if result != 'done' else 100)), 'job': state['job'],
+            'version': state.get('version'), 'os': state.get('os'), 'since': state.get('since'), 'current': current, 'step': step,
+            'number': (len(order) + 1 if current == 'master' else index + 1) if current else None, 'count': parts,
+            'members': members, 'node_percent': node_percent, 'node_label': node_label, 'health_left': health_left,
+            'window_hours': window_hours, 'reason': (str(reason)[:300] if reason else None), 'urgent': bool(state.get('urgent'))}
+
+
 def durations_after(progress):
     """The seconds of each step of a good run, kept for the time left of the next one. A dry run installs nothing: it measures
     no install step."""
@@ -157,6 +249,41 @@ def self_test():
     assert view(None, None, 0)['state'] == 'idle'
     assert durations_after({'took': {'backup': 90.4, 'os': 300, 'x': 3}}) == {'backup': 90, 'os': 300}
     assert durations_after({'dry_run': True, 'took': {'backup': 90, 'os': 3}}) == {'backup': 90}
+    # Hans 2026-12-08: the staged rollout of a cluster, as the master shows it. Two nodes and the master: three equal parts.
+    rollout = {'job': 'r-1', 'version': 'v6.0.0.9', 'os': 'security', 'phase': 'running', 'order': ['node-a', 'node-b'], 'index': 0,
+               'started': None, 'healthy_since': None, 'since': 1000}
+    assert rollout_view({}, 1, None, None, 0) is None
+    queued = rollout_view(rollout, 1, None, None, 1000)
+    assert queued['state'] == 'running' and queued['current'] == 'node-a' and queued['step'] == 'queued' and queued['percent'] == 0
+    assert [m['state'] for m in queued['members']] == ['now', 'todo', 'todo'] and queued['count'] == 3 and queued['number'] == 1
+    running = {**rollout, 'started': 1000}
+    answer = {'update': {'job': 'r-1', 'state': 'running'}, 'progress': {**record, 'step_started': 1000}}
+    shown = rollout_view(running, 1, answer, None, 1100)
+    node_part = view(answer['progress'], {}, 1100)['percent']
+    assert shown['step'] == 'installing' and shown['node_percent'] == node_part and shown['node_label'] == 'Operating system'
+    assert shown['percent'] == int(round(100 * 0.5 * node_part / 100 / 3)), shown
+    # Not asked (the page itself) or no answer: the time since the step began moves the bar, never past the install half.
+    assert rollout_view(running, 1, None, None, 1000 + 10 ** 6)['percent'] == int(round(100 * 0.45 / 3))
+    assert rollout_view(running, 1, {}, None, 1300)['step'] == 'no_answer'
+    # Another job on the node (an older one): not this step's progress.
+    assert rollout_view(running, 1, {'update': {'job': 'r-0', 'state': 'done'}, 'progress': record}, None, 1100)['node_percent'] is None
+    health = rollout_view({**running, 'healthy_since': 2000}, 1, None, None, 2000 + 1800)
+    assert health['step'] == 'health' and health['health_left'] == 1800 and health['percent'] == int(round(100 * 0.75 / 3))
+    second = rollout_view({**running, 'index': 1, 'started': None}, 1, None, None, 9000)
+    assert [m['state'] for m in second['members']] == ['done', 'now', 'todo'] and second['percent'] == 33 and second['number'] == 2
+    failed = rollout_view(running, 1, {'update': {'job': 'r-1', 'state': 'failed', 'result': 'dnf: no space'}}, None, 1100)
+    assert failed['state'] == 'stopped' and failed['reason'] == 'dnf: no space' and failed['members'][0]['state'] == 'failed'
+    stopped = rollout_view({**running, 'index': 1, 'phase': 'stopped', 'reason': 'node-b is not healthy'}, 1, None, None, 9000)
+    assert stopped['state'] == 'stopped' and stopped['current'] == 'node-b' and stopped['percent'] == 33
+    master_next = rollout_view({**running, 'index': 2, 'started': None}, 1, None, None, 9000)
+    assert master_next['current'] == 'master' and master_next['step'] == 'queued' and master_next['percent'] == 67
+    own = view(record, {}, 1100)
+    last = rollout_view({**running, 'index': 2, 'phase': 'done', 'self_done': True}, 1, None, own, 1100)
+    assert last['state'] == 'running' and last['step'] == 'installing' and last['node_percent'] == own['percent']
+    assert last['percent'] == int(round(100 * (2 + own['percent'] / 100) / 3)) and [m['state'] for m in last['members']] == ['done', 'done', 'now']
+    over = rollout_view({**running, 'index': 2, 'phase': 'done', 'self_done': True}, 1, None, view({**record, 'state': 'done', 'step': None}, {}, 2000), 2000)
+    assert over['state'] == 'done' and over['percent'] == 100 and all(m['state'] == 'done' for m in over['members'])
+    assert rollout_view({**running, 'phase': 'done'}, 1, None, view({**record, 'state': 'failed'}, {}, 2000), 2000)['state'] == 'stopped'
     print('self-test ok')
 
 

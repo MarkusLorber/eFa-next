@@ -48,6 +48,10 @@ Anhänge*, *Gefährliche Dateiendungen* und *Verschleierte Dateinamen* auf *Als 
   ändert sich: ein neues mit `efactl letsencrypt-set`. Ein früher migrierter Host zeigt einen Hinweis im Dashboard;
   `efactl letsencrypt-takeover` übernimmt das Zertifikat dann. Einen neuen Schlüssel (ECDSA) gibt es nur mit
   `efactl letsencrypt-rollover`, das zuerst den neuen TLSA-Eintrag zum Veröffentlichen zeigt.
+- **Cron-Jobs:** efa-migrate entfernt die Cron-Jobs von eFa 5 (in `/etc/cron.d`, `cron.daily` und `cron.weekly`, etwa
+  `learn_new_spam` und `eFa-SAClean`). Auf einem früher migrierten Host verschiebt das nächste Update die noch vorhandenen
+  nach `/var/lib/eFa/efa5-cron/<Datum>/`. Zeilen in der Crontab von root bleiben; der Bericht nennt die Cron-Jobs, die
+  eFa-next nicht mitgebracht hat. eFa-next schickt root nur dann Mail, wenn einer seiner eigenen Jobs fehlschlägt.
 - **Testlauf auf einem Klon:** Zuerst ausgehende Mail sperren (Ports 25, 465 und 587), sonst stellt der Klon Mail aus
   seiner Queue an echte Empfänger zu.
 - **Mehrere MX-Hosts oder ein Cluster:** einen Host nach dem anderen umstellen. Erst den nächsten, wenn der vorige wieder

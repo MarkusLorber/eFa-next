@@ -13,7 +13,7 @@ TOP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 INTERRUPTIBLE = {'efa-blocklist', 'efa-cve-watch', 'efa-events', 'efa-firewall-guard', 'efa-mailreport', 'efa-outbound-hold',
                  'efa-sanesecurity', 'efa-reboot-check', 'efa-geoip', 'efa-uplink-watch', 'efa-continuity-watch'}
 # Installs packages or changes keys: a run ended halfway has to show as failed.
-MUST_FAIL = {'efa-autoupdate', 'efa-dkim-rotation'}
+MUST_FAIL = {'efa-autoupdate', 'efa-dkim-rotation', 'efa-cluster-update-tick'}
 
 
 def unit(path):

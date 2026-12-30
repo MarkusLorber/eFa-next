@@ -117,6 +117,19 @@
       "web_rce": false,
       "summary": "rspamd before 4.3.1: DMARC reject bypass (malformed SPF domain), DKIM results hidden, a clamd reply without a verdict passed as clean, worker crashes. Fixed by requiring rspamd 4.3.1.",
       "link": "https://github.com/MarkusLorber/eFa-next/releases/tag/v6.0.0.6.8"
+    },
+    {
+      "id": "EFA-2026-010",
+      "package": "eFa-next",
+      "fixed": ["0", "6.0.0.10", "1"],
+      "cves": [],
+      "severity": "Important",
+      "vector": "",
+      "cwe": "CWE-416",
+      "remote": true,
+      "web_rce": false,
+      "summary": "rspamd before 4.3.5: HTTP parser flaws before login, MIME forms that change the DMARC domain or hide a part, worker crash (ICU), fuzzy use after free, 7z hang. Fixed by rspamd 4.3.5.",
+      "link": "https://github.com/MarkusLorber/eFa-next/releases/tag/v6.0.0.10"
     }
   ]
 }

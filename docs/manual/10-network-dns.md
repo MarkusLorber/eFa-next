@@ -93,6 +93,9 @@ On the first start the host has a self-signed placeholder. *DNS and certificate 
 the host name and renews it by itself; the web interface, the portal and Postfix use it. An existing valid Let's Encrypt
 certificate (for example after a migration) can be taken over (`letsencrypt-takeover`).
 
+Renewal runs twice a day from `/etc/cron.d/certbotrenew`. A good run sends no mail; a failed one mails root the output of
+certbot.
+
 ```bash
 sudo efactl letsencrypt-set --domain mx1.example.com --email admin@example.com --accept_tos yes
 ```

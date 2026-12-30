@@ -10,6 +10,7 @@ from html import escape as html_escape
 import base64
 import collections
 import concurrent.futures
+import contextvars
 import datetime
 import functools
 import hashlib
@@ -1778,7 +1779,25 @@ LOAD_CARD = """<h2>{{ _('Load') }}</h2>{% if not rows %}<p class="h">{{ _('Colle
 <p class="h">{% for disk in extra.disks %}{{ _('{}: {} GB free of {} GB ({}% used).').format(disk.mount, disk.free, disk.size, disk.used) }} {% endfor %}</p>
 {% for text in advice %}<p class="warnbox">{{ text }}</p>{% endfor %}{% endif %}"""
 # The moving part of the Update card (Hans 2026-11-15): renewed every few seconds while an update runs and the page is seen.
-UPDATE_LIVE = """{% set p = u.progress %}<div class="upd-live" data-state="{{ p.state }}">
+UPDATE_LIVE = """{% set p = u.progress %}{% set ro = u.rollout if u.rollout and u.rollout.state == 'running' else none %}
+{%- if ro %}{#- Hans 2026-12-08: the staged rollout of a cluster on its master: one bar over all members, the member of now with its
+    own step (its install, its restart, its health window), the master last. Renewed like the bar of one host. -#}
+<div class="upd-live upd-ro" data-state="running">
+<p class="upd-ro-what"><b>{{ _('Urgent update of the cluster') if ro.urgent else _('Staged update of the cluster') }}</b>{% if ro.version %} &middot; eFa-next {{ ro.version }}{% endif %}{% if ro.os and ro.os != 'off' %} &middot; {{ _('Operating system') }}: {{ {'security': _('security updates'), 'all': _('all updates')}.get(ro.os, ro.os) }}{% endif %}{% if ro.since_text %} &middot; {{ _('started {}').format(ro.since_text) }}{% endif %}</p>
+<div class="bar" role="progressbar" aria-label="{{ _('Progress of the staged update') }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ ro.percent }}"><i style="width:{{ ro.percent }}%"></i></div>
+{%- set who = _('this master') if ro.current == 'master' else ro.current %}
+{%- set doing = {'queued': _('waits for its turn (starts within 2 minutes)'), 'rebooting': _('restarts'),
+                 'no_answer': _('does not answer at the moment, most likely its restart'),
+                 'installing': (_('installs: {}').format(ro.node_label|t) if ro.node_label else _('installs')) ~ (' (' ~ ro.node_percent ~ ' %)' if ro.node_percent is not none else ''),
+                 'health': _('checks: healthy twice in a row') if ro.urgent else _('health window')}.get(ro.step, '') %}
+<p class="upd-now" aria-live="polite"><b>{{ ro.percent }} % &middot; {{ _('Step {} of {}: {}').format(ro.number, ro.count, who) }}</b><span>{{ doing }}{% if ro.step == 'health' and ro_left %}, {{ ro_left }}{% endif %}</span></p>
+<ol class="steps">{% for m in ro.members %}<li class="{{ m.state }}">{{ _('this master') if m.master else m.node }}<span class="sr"> ({{ {'done': _('done'), 'now': _('running'), 'failed': _('failed'), 'todo': _('to come')}[m.state] }})</span></li>{% endfor %}</ol>
+{%- set wm = ((ro.window_hours or 1) * 60)|round|int %}
+{% if ro.urgent %}<p class="h">{{ _('Urgent update (security): one member after the other at once, without health window; this master goes last. A member that is not healthy at two checks 2 minutes apart gets its eFa-next version back and stops the rollout.') }}</p>
+{%- else %}<p class="h">{{ _('One node after the other, each followed by its health window ({}); this master goes last. A node that is not healthy stops the rollout, the others keep their version.').format(_('{} min').format(wm) if wm < 60 else (wm // 60) ~ ' h') }}</p>{% endif %}
+<p class="h upd-off" hidden>{{ _('The web interface does not answer: it restarts during the update. Trying again ...') }}</p>
+<noscript><meta http-equiv="refresh" content="30"></noscript></div>
+{%- else %}<div class="upd-live" data-state="{{ p.state }}">
 {% if p.state == 'waiting' %}<p><b>{{ _('Starts at {}').format(p.at[11:16] if p.at else '?') }}</b>{% if left %} ({{ left }}){% endif %}. {{ _('System updates start only between minute {} and {} of the hour.').format(u.window[0], u.window[1]) }}</p>
 {% else %}<div class="bar" role="progressbar" aria-label="{{ _('Update progress') }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ p.percent }}"><i style="width:{{ p.percent }}%"></i></div>
 <p class="upd-now" aria-live="polite"><b>{{ p.percent }} %{% if p.number %} · {{ _('Step {} of {}: {}').format(p.number, p.count, p.label|t) }}{% if p.step == 'os' and p.packages %} ({{ _('{} of {} packages').format(p.packages[0], p.packages[1]) }}){% endif %}{% endif %}</b><span>{{ left }}</span></p>{% endif %}
@@ -1788,7 +1807,7 @@ UPDATE_LIVE = """{% set p = u.progress %}<div class="upd-live" data-state="{{ p.
 {% for h in held %}{{ ', ' if not loop.first }}{{ h.package }}{% if h.security %} <span class="badge bad">{{ _('security update') }}</span>{% endif %}{% if h.efa %} <span class="badge">{{ _('needed by eFa-next') }}</span>{% endif %}{% endfor %}</p>{% endif %}
 {% if p.state == 'rebooting' %}<p class="warnbox">{{ _('The host restarts now. This page tries again by itself; mail is accepted again after the restart.') }}</p>{% endif %}
 <p class="h upd-off" hidden>{{ _('The web interface does not answer: it restarts during the update. Trying again ...') }}</p>
-<noscript><meta http-equiv="refresh" content="10"></noscript></div>"""
+<noscript><meta http-equiv="refresh" content="10"></noscript></div>{% endif %}"""
 # 6.0.0.6.6 (Hans 2026-11-18: "klicken auf upgraden -> dann läuft der preupgrade check+vorbereitungen -> dann wird angezeigt ob
 # das upgrade geht oder warum nicht -> dann bestätigen und es läuft ein progressbar"): the moving part of the guided EL10 card.
 RU_LIVE = """<div class="ru-live" data-phase="{{ v.phase }}">
@@ -2187,7 +2206,8 @@ data-texts='{{ {'groups': {'mail': _('Mail search'), 'page': _('Pages'), 'action
 {% if output is not none %}{{ show(output) }}{% endif %}
 <form method="dialog"><button class="p" autofocus>{{ _('OK') }}</button></form></dialog><script src="{{ url_for('dialog_js') }}" defer></script>
 {%- endmacro %}
-{% if result_name in dialog_results and (error or result is not none) %}{{ result_dialog(not error, text=error or '', output=result if not error else none) }}{% endif %}
+{#- Hans 2026-12-08: a started staged rollout opens no dialog; the Update card shows its bar. -#}
+{% if result_name in dialog_results and (error or (result is not none and result.live != 'rollout')) %}{{ result_dialog(not error, text=error or '', output=result if not error else none) }}{% endif %}
 {#- Guided wizards: the switch to the manual cards and back, then the wizard of the page. Only here, under the title. -#}
 {% if page.slug == 'flow' %}{{ flow_top() }}{% endif %}
 {% if wizard_name %}<style>#wizard{scroll-margin-top:104px}.wizmode{margin:0 0 12px}.wizsteps{display:flex;flex-wrap:wrap;gap:4px 14px;list-style:none;padding:0;margin:0 0 10px;color:var(--muted);font-size:.9em}
@@ -2291,6 +2311,7 @@ data-texts='{{ {'groups': {'mail': _('Mail search'), 'page': _('Pages'), 'action
 {% if result.updates %}{% set up = result.updates %}<p id="join-preview-updates">{{ _('Updates') }}: {{ _('the update policy of the master replaces this one (now: eFa-next {}, {} {}, operating system {}).').format(up.now.mode|t, up.now.days|join(' '), up.now.time, up.now.os|t) if up.replaced else _('the update policy stays as it is.') }}
 {{ _('Every install then goes through the staged rollout of the master, one node after the other.') }}{% if up.dnf_automatic_off %} <b>{{ _('dnf-automatic on this host goes off.') }}</b>{% endif %}</p>{% endif %}
 <p class="h">{{ _('{} files stay as they are.').format(result.unchanged_files or 0) }}</p></div>
+{% elif result is not none and result.live == 'rollout' %}<div class="card done" role="status"><p>{{ _('The urgent update of the cluster runs: its progress is on the Update card.') if (result.rollout or {}).urgent else _('The staged update of the cluster has started: its progress is on the Update card.') }} <a class="btn s" href="{{ '' if page.slug == 'maint' else url_for('show_page', slug='maint') }}#update-system">{{ _('Update') }} &rsaquo;</a></p></div>
 {% elif result is not none and result_name == 'sender-action' %}<div class="card done" role="status"><p>{{ result.entry }}: {{ _('added to') if result.action == 'add' else _('taken out again') }} {{ result.target_text|rt }}</p>
 {% if result.action == 'add' %}<div class="btns">{{ post('sender-action', _('Undo'), {'value': result.entry, 'list': result.list, 'action': 'remove', 'recipients': result.recipients, 'qid': result.qid}) }}</div>{% endif %}</div>
 {% elif result is not none and not result.tests %}<div class="card done"><h2>Result: {{ result_title }}</h2><p class="h">Done.</p>
@@ -2352,13 +2373,15 @@ data-texts='{{ {'groups': {'mail': _('Mail search'), 'page': _('Pages'), 'action
 <td>{% if info[1] in commands %}{{ post(info[1], _('Remove'), dict(info[3], action='remove', **{info[2]: entry}), 'd') }}{% endif %}</td></tr>{% endfor %}</table>{% endif %}</div>{% endif %}{% endfor %}
 {#- Hans 2026-11-15: one Update card. The versions, what is pending, one button; while an update runs its progress bar, step and
 time left (UPDATE_LIVE, renewed by copy.js), afterwards its result. The form is that of update-system. -#}
-{% macro update_card() %}{% set u = loaded['update-progress'][1] %}{% set p = u.progress %}{% set active = p.state in ('waiting', 'running', 'rebooting') %}
-{%- set target = p.to if active else (u.latest if u.efa_update else '') %}{% set ucmd = commands['update-system'] %}
+{% macro update_card() %}{% set u = loaded['update-progress'][1] %}{% set p = u.progress %}{% set ro = u.rollout or {} %}
+{%- set active = p.state in ('waiting', 'running', 'rebooting') or ro.state == 'running' %}
+{%- set target = (ro.version if ro.state == 'running' else p.to) if active else (u.latest if u.efa_update else '') %}{% set ucmd = commands['update-system'] %}
 <div class="card upd" id="update-system"><h2>{{ _('Update') }}{{ info('update-system', help_text('update-system')) }}
-<span class="badge{{ ' on' if active }}">{% if p.state == 'waiting' %}{{ _('waiting') }}{% elif p.state == 'running' %}{{ _('running') }}{% elif p.state == 'rebooting' %}{{ _('restarting') }}
+<span class="badge{{ ' on' if active }}">{% if ro.state == 'running' %}{{ _('staged rollout') }}{% elif p.state == 'waiting' %}{{ _('waiting') }}{% elif p.state == 'running' %}{{ _('running') }}{% elif p.state == 'rebooting' %}{{ _('restarting') }}
 {%- elif u.security_update %}{{ _('Security update') }}{% elif u.efa_update or u.os_pending %}{{ _('Update available') }}{% elif u.last_check %}{{ _('Up to date') }}{% else %}{{ _('not checked yet') }}{% endif %}</span></h2>
 <div class="upd-ver"><span><small>{{ _('Installed') }}</small>{{ u.installed or '?' }}</span>{% if target %}<span class="arrow" aria-hidden="true">&rarr;</span><span><small>{{ _('Available') }}</small>{{ target }}</span>{% endif %}</div>
 {% if active %}<div id="update-live" data-url="{{ url_for('update_live') }}">{{ update_live_html|safe }}</div>
+{% if ro.state == 'running' and not ro.urgent and u.urgent_possible and 'cluster-update-urgent' in commands %}<p class="h upd-urgent">{{ _('A security fix cannot wait for the health windows?') }} <a class="btn" href="{{ url_for('show_page', slug='cluster', view='expert') }}#cluster-update-urgent">{{ _('Update at once (security)') }}</a></p>{% endif %}
 <p class="h">{{ _('You can close this page: the result also goes to the admin by mail.') }}{% if p.backup %} {{ _('Backup: {}').format(p.backup) }}{% endif %}</p>
 {% else %}<div class="facts">
 <div class="fact">eFa-next<b>{% if u.efa_update %}{{ _('{} available').format(u.latest) }}{% elif u.last_check %}{{ _('up to date') }}{% else %}{{ _('not checked yet') }}{% endif %}</b></div>
@@ -2368,6 +2391,10 @@ time left (UPDATE_LIVE, renewed by copy.js), afterwards its result. The form is 
 <div class="fact">{{ _('Automatic updates') }}<b>{{ {'off': _('Off'), 'notify': _('Check and report only'), 'auto': _('Install by itself')}.get(u.mode, u.mode) }}</b>{% if 'autoupdate-set' in commands %}<a class="btn" href="{{ url_for('show_page', slug='maint', view='expert') }}#autoupdate-set">{{ _('Adjust') }}</a>{% endif %}</div></div>
 {% set held = u.os_held %}{% if held %}<p class="warnbox upd-held" role="status"><b>{{ _('Held back') }}</b>: {{ _('dnf cannot resolve their dependencies now; the next update tries again.') }}
 {% for h in held %}{{ ', ' if not loop.first }}{{ h.package }}{% if h.security %} <span class="badge bad">{{ _('security update') }}</span>{% endif %}{% if h.efa %} <span class="badge">{{ _('needed by eFa-next') }}</span>{% endif %}{% endfor %}</p>{% endif %}
+{% if u.urgent_possible and 'cluster-update-urgent' in commands %}<p class="{{ 'warnbox' if u.security_update else 'h' }} upd-urgent"><b>{{ _('Urgent update') }}</b>: {{ _('eFa-next {} at once on all members, one after the other and the master last, without health window. A member that is not healthy gets its version back and stops the rollout.').format(u.latest) }}
+<a class="btn{{ ' p' if u.security_update }}" href="{{ url_for('show_page', slug='cluster', view='expert') }}#cluster-update-urgent">{{ _('Update at once (security)') }}</a></p>{% endif %}
+{% if ro.state in ('done', 'stopped') %}<div class="last {{ 'ok' if ro.state == 'done' else 'bad' }}" role="status"><b>{{ _('Urgent update of the cluster') if ro.urgent else _('Staged update of the cluster') }}{% if ro.since_text %} {{ ro.since_text }}{% endif %}</b> &middot;
+{% if ro.state == 'done' %}{{ _('done on all {} members').format(ro.count) }}{% else %}{{ _('stopped at {}').format(_('this master') if ro.current == 'master' else ro.current) }}{% if ro.reason %}: {{ ro.reason|rt }}{% endif %}{% endif %}</div>{% endif %}
 {% if p.state in ('done', 'failed') %}<div class="last {{ 'ok' if p.state == 'done' else 'bad' }}" role="status"><b>{{ _('Last update') }}: {{ (p.finished or '')[:16] }}{% if p.took %} ({{ _('{} min').format(((p.took + 59) // 60)|int) }}){% endif %}</b> &middot; {{ (p.result or '')|rt }}
 {%- if p.state == 'done' and u.rollback and 'update-rollback' in commands %} <a class="btn" href="#update-rollback">{{ _('Back to the version before') }}</a>{% endif %}</div>{% endif %}
 <p class="h">{{ _('Installs eFa-next and the operating system packages in one go. A backup comes first; if the health check fails, eFa-next goes back by itself. Operating system updates cannot be rolled back automatically.') }}</p>
@@ -2893,7 +2920,7 @@ staged updates, operation without internet, the views over all nodes. One line o
 {%- elif hj.hosts %}{{ harden_table(hj.hosts) }}{% endif %}
 <p>{{ go('cluster-harden', _('Preview and harden')) }}</p></div>{% endif %}
 <div class="card task" id="cluster-upd"><h2>{{ _('Staged updates') }}<span class="badge{{ ' on' if cu.enabled }}">{{ _('On') if cu.enabled else _('Off') }}</span></h2>
-{% if cu.enabled %}{{ sec_line(_('Health window'), (cu.window or 1) ~ ' h') }}{{ sec_line(_('First node'), cu.first or _('the first by name')) }}
+{% if cu.enabled %}{% set wm = cu.window_minutes or ((cu.window|float * 60)|int if cu.window else 60) %}{{ sec_line(_('Health window'), _('{} min').format(wm) if wm < 60 else (wm // 60) ~ ' h') }}{{ sec_line(_('First node'), cu.first or _('the first by name')) }}
 {%- else %}<p class="h">{{ _('Off: every node installs an update by itself.') }}</p>{% endif %}
 <p>{{ go('cluster-update-set', _('Settings')) }}</p></div>
 <div class="card task" id="cluster-offline"><h2>{{ _('Operation without internet') }}</h2>
@@ -3107,13 +3134,24 @@ def system_language():
     return found if found in efa_i18n.LANGUAGES else 'auto'
 
 
+# The translation of the request (a page calls translate about a thousand times; g costs a context lookup each time). Set at
+# the first text of a request, cleared at its start and end, so a thread never takes the language of an earlier request.
+request_translate = contextvars.ContextVar('request_translate', default=None)
+
+
 def translate(text):
     """A text of the interface in the language of the reader. Texts without a translation stay English."""
-    if not text or not has_request_context():
+    if not text:
         return text
-    if 'lang' not in g:
-        g.lang = reader_language()
-    return efa_i18n.catalog(g.lang).gettext(text) if g.lang != 'en' else text
+    lookup = request_translate.get()
+    if lookup is None:
+        if not has_request_context():
+            return text
+        if 'lang' not in g:
+            g.lang = reader_language()
+        lookup = efa_i18n.catalog(g.lang).gettext if g.lang != 'en' else (lambda same: same)
+        request_translate.set(lookup)
+    return lookup(text)
 
 
 def runtime_text(text):
@@ -3449,8 +3487,30 @@ READ_CACHE_SECONDS = {'flow-status': 30, 'schema': 300, 'bayes-status': 600, 'ss
                       # empty the cache).
                       'autoupdate-status': 30, 'environment-status': 30, 'os-check-status': 30, 'web-http2-status': 30, 'legal-status': 30,
                       'email-recovery-status': 30, 'cluster-snapshot': 30, 'outbound-hold-status': 30}
+# 6.0.0.10 (Hans 2026-12-15: 100 ms stay, the pages get faster): the reads without a cache of the pages over
+# the budget in the CI, 20 to 105 ms each and up to 11 on one page (Files). Status and settings only; not
+# whoami, totp-status, passkey-status, breakglass-status, admin-idle-status and fim-status (a change on the
+# console or an alarm must show at once), not the update state, the queues, the outage mode and the cluster
+# status (they follow what runs now). Read when a page needs them, not at the start of efa-web: 55 more reads at once
+# made every start of efa-web about a second slower (web-restart of the CI).
+READ_CACHE_LATER = {'mitigation-status': 30, 'mitigation-list': 30, 'emergency-login-status': 30,
+                    'cdr-list': 30, 'tracking-status': 30, 'attachment-status': 30, 'scanner-status': 30, 'lookalike-status': 30,
+                    'phish-status': 30, 'links-status': 30, 'clam-source-status': 30, 'sanesecurity-status': 30, 'banner-status': 30,
+                    'yara-community-status': 30, 'threat-status': 30, 'login-banner-status': 30,
+                    'trap-status': 30, 'greylisting-status': 30, 'outbreak-status': 30, 'ml-settings': 30, 'neural-settings': 30,
+                    'subject-get': 30, 'community-status': 30, 'fuzzy-status': 30, 'content-rules-status': 30,
+                    'backup-restore-test-status': 30, 'backup-target-list': 30, 'backup-key-show': 300, 'report-status': 30,
+                    'mailreport-today': 30, 'mailreport-yesterday': 300, 'mailreport-week': 300, 'geoip-status': 60,
+                    'my-settings': 30, 'account-show': 30, 'retention-status': 30, 'pseudonymise-status': 30,
+                    'wazuh-status': 30, 'otlp-status': 30, 'siem-status': 30, 'cluster-join-status': 30, 'offline-status': 30,
+                    'cluster-harden-status': 60, 'cluster-mx-check': 60, 'postscreen-status': 30, 'blocklist-show': 30, 'feed-status': 30,
+                    'domain-pending-list': 30, 'ldap-status': 30, 'api-status': 30, 'oidc-status': 30, 'standards-show': 60,
+                    'role-status': 30, 'eu-relation-status': 60, 'application-status': 30, 'domain-check-status': 60}
+READ_CACHE_SECONDS.update(READ_CACHE_LATER)
 read_cache = {}
 read_cache_lock = threading.Lock()
+# The threads of the parallel reads of a page, started once (8 new threads per page took about 5 ms); shared by the pages at once.
+READ_POOL = concurrent.futures.ThreadPoolExecutor(max_workers=16, thread_name_prefix='efa-read')
 
 
 # Reads of seconds (rspamd answers rspamc stat in about 4 s): a page never waits for them. They show from the cache when it
@@ -3918,10 +3978,16 @@ def admin_address_ok(client):
 
 @app.before_request
 def forget_reads():
+    request_translate.set(None)
     # Every form and button posts: what was read before may be out of date now.
     if request.method == 'POST' and request.endpoint not in ('search', 'advanced_search', 'advanced_search_live'):
         with read_cache_lock:
             read_cache.clear()
+
+
+@app.teardown_request
+def forget_translation(_error=None):
+    request_translate.set(None)
 
 
 # Werkzeug 2.0 of EL9 parses multipart bodies without a limit on their parts (CVE-2023-25577, CVE-2023-46136, CVE-2024-49767):
@@ -5039,13 +5105,11 @@ def page_view(slug, result=None, result_title=None, error=None, result_name=None
     # All at once: each is its own efactl call, the page waits for the slowest instead of the sum.
     if PORTAL:
         who = portal_who()
-        with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
-            loaded = dict(zip(wanted, pool.map(lambda name: portal_read(name, who), wanted)))
+        loaded = dict(zip(wanted, READ_POOL.map(lambda name: portal_read(name, who), wanted)))
     else:
         who = acting_as()
-        with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
-            futures = [pool.submit(efactl_read, name, who, name in ON_DEMAND) for name in wanted]
-            loaded = {name: future.result() for name, future in zip(wanted, futures) if future.result() is not None}
+        futures = [READ_POOL.submit(efactl_read, name, who, name in ON_DEMAND) for name in wanted]
+        loaded = {name: future.result() for name, future in zip(wanted, futures) if future.result() is not None}
     if not loaded['settings'][0] and slug != USER_PAGE:
         error = error or loaded['settings'][1].get('error')
     values = {}
@@ -5121,7 +5185,9 @@ def left_text(seconds):
 
 
 def update_live_view(output):
-    return render_template_string(UPDATE_LIVE, u=output, left=left_text(output.get('progress', {}).get('seconds_left')))
+    rollout = output.get('rollout') if isinstance(output.get('rollout'), dict) else {}
+    return render_template_string(UPDATE_LIVE, u=output, left=left_text(output.get('progress', {}).get('seconds_left')),
+                                  ro_left=left_text(rollout.get('health_left')))
 
 
 # The same macro as on the page, taken from it: one drawing of the bar.
@@ -5152,7 +5218,8 @@ def cluster_join_live():
 @app.route('/update-live')
 def update_live():
     """The moving part of the Update card, for the page to renew it while an update runs and the page is seen."""
-    ok, output = efactl('update-progress')
+    # live: during a staged rollout the master also asks the node of the step (3 s at most); the page itself never does.
+    ok, output = efactl('update-progress', '--live=yes')
     if not ok:
         abort(502)
     return update_live_view(output)
@@ -8438,6 +8505,70 @@ def self_test():
                                                                         'finished_text': '2026-11-15 10:33:01', 'result': 'Updated, health check ok.'}, {}, 800)}
     maint = client.get('/p/maint', **https).get_data(as_text=True)
     assert 'Last update: 2026-11-15 10:33 (12 min)</b>' in maint and 'class="last ok"' in maint and 'action="/run/update-system"' in maint
+    # Hans 2026-12-08: on the master of a cluster, Update system starts the staged rollout. No static dialog: the card shows one
+    # bar over all members, the member of now with its own step, the master last; the bar is renewed with the node asked (live).
+    rollout = {'job': 'r-acc8d3fe82e1', 'version': 'v6.0.0.9', 'os': 'security', 'phase': 'running', 'order': ['node-a', 'node-b'], 'index': 0,
+               'started': 1000, 'healthy_since': None, 'since': 1000}
+    node_answer = {'update': {'job': 'r-acc8d3fe82e1', 'state': 'running'}, 'progress': {**record, 'step_started': 1000}}
+    idle_done = {**idle, 'progress': efa_update_progress.view({}, {}, 0)}
+    outputs['update-progress'] = {**idle_done, 'rollout': {**efa_update_progress.rollout_view(rollout, 1, node_answer, None, 1100), 'since_text': '2026-12-08 09:14'}}
+    calls_before = len(calls)
+    maint = client.get('/p/maint', **https).get_data(as_text=True)
+    card = maint[maint.index('<div class="card upd" id="update-system">'):]
+    assert 'id="update-live" data-url="/update-live"' in card and 'class="upd-live upd-ro" data-state="running"' in card and 'staged rollout</span>' in card
+    assert 'Staged update of the cluster' in card and 'eFa-next v6.0.0.9' in card and 'security updates' in card and 'started 2026-12-08 09:14' in card
+    assert 'Step 1 of 3: node-a' in card and 'installs: Operating system (' in card and 'class="now">node-a' in card and 'class="todo">this master' in card
+    assert 'action="/run/update-system"' not in card, 'no second start while the rollout runs'
+    assert ('update-progress',) in calls[calls_before:] and ('update-progress', '--live=yes') not in calls[calls_before:], 'the page asks no node'
+    assert efa_a11y.page_problems(maint) == [], efa_a11y.page_problems(maint)
+    live = client.get('/update-live', **https).get_data(as_text=True)
+    assert calls[-1] == ('update-progress', '--live=yes') and live.startswith('<div class="upd-live upd-ro" data-state="running">') and '<html' not in live
+    health = efa_update_progress.rollout_view({**rollout, 'healthy_since': 2000}, 1, None, None, 3800)
+    outputs['update-progress'] = {**idle_done, 'rollout': health}
+    live = client.get('/update-live', **https).get_data(as_text=True)
+    assert 'health window, about 30 minutes left' in live and 'aria-valuenow="25"' in live, live
+    outputs['update-progress'] = {**idle_done, 'rollout': efa_update_progress.rollout_view({**rollout, 'healthy_since': 2000}, 0.25, None, None, 2300)}
+    live = client.get('/update-live', **https).get_data(as_text=True)
+    assert 'health window ({} min)'.format(15) in live and 'health window, about 10 minutes left' in live, live
+    outputs['update-progress'] = {**idle_done, 'rollout': {**efa_update_progress.rollout_view({**rollout, 'phase': 'stopped', 'reason': 'node-a: the update failed (dnf)'}, 1, None, None, 2000),
+                                                           'since_text': '2026-12-08 09:14'}}
+    live = client.get('/update-live', **https).get_data(as_text=True)
+    assert 'data-state="idle"' in live, 'an ended rollout: the page loads again with its result'
+    maint = client.get('/p/maint', **https).get_data(as_text=True)
+    assert 'class="last bad"' in maint and 'stopped at node-a: node-a: the update failed (dnf)' in maint and 'action="/run/update-system"' in maint
+    outputs['update-progress'] = {**idle_done, 'rollout': efa_update_progress.rollout_view({**rollout, 'phase': 'done', 'index': 2, 'self_done': True}, 1, None,
+                                                                                          efa_update_progress.view({**record, 'state': 'done', 'step': None}, {}, 2000), 2000)}
+    assert 'done on all 3 members' in client.get('/p/maint', **https).get_data(as_text=True)
+    with client.session_transaction(**https) as sess:
+        sid_now = sess.get('sid')
+    results['rollout-test'] = (sid_now, time.time(), {'result': {'update': 'staged rollout started', 'rollout': rollout, 'progress': 'efactl update-progress', 'live': 'rollout'},
+                                                      'result_name': 'update-system'})
+    shown = client.get('/p/maint?r=rollout-test', **https).get_data(as_text=True)
+    assert '<dialog class="resultdlg"' not in shown and 'The staged update of the cluster has started: its progress is on the Update card.' in shown
+    assert 'HEALTHY SINCE' not in shown.upper().replace('HEALTHY_SINCE', ''), 'no raw dump of the rollout record'
+    # Hans 2026-12-08 (card 'Ja, Knopf + automatisch'): the urgent update. The master offers it on the Update card for an eFa-next
+    # release (also while a staged rollout runs), the form is on the Cluster page with password and 2FA; its bar says urgent.
+    assert 'cluster-update-urgent' in REAUTH_COMMANDS
+    outputs['schema']['cluster-update-urgent'] = {'title': 'Urgent update: eFa-next at once on all members (security fix)', 'writes': True,
+                                                  'args': [{'name': 'confirm', 'label': 'Type yes to confirm', 'required': True}]}
+    outputs['update-progress'] = {**idle, 'urgent_possible': True, 'security_update': True}
+    maint = client.get('/p/maint', **https).get_data(as_text=True)
+    assert 'Update at once (security)' in maint and '/p/cluster?view=expert#cluster-update-urgent' in maint and 'class="warnbox upd-urgent"' in maint
+    assert efa_a11y.page_problems(maint) == [], efa_a11y.page_problems(maint)
+    outputs['update-progress'] = {**idle_done, 'urgent_possible': True, 'rollout': efa_update_progress.rollout_view(rollout, 1, node_answer, None, 1100)}
+    assert 'A security fix cannot wait for the health windows?' in client.get('/p/maint', **https).get_data(as_text=True)
+    urgent = efa_update_progress.rollout_view({**rollout, 'urgent': True, 'healthy_since': 2000}, 90 / 3600, None, None, 2030)
+    outputs['update-progress'] = {**idle_done, 'urgent_possible': True, 'rollout': urgent}
+    live = client.get('/update-live', **https).get_data(as_text=True)
+    assert 'Urgent update of the cluster' in live and 'checks: healthy twice in a row' in live and 'without health window' in live, live
+    assert 'A security fix cannot wait' not in client.get('/p/maint', **https).get_data(as_text=True), 'already urgent'
+    results['rollout-test'] = (sid_now, time.time(), {'result': {'update': 'urgent rollout started', 'rollout': {**rollout, 'urgent': True},
+                                                                 'progress': 'efactl update-progress', 'live': 'rollout'}, 'result_name': 'cluster-update-urgent'})
+    shown = client.get('/p/cluster?r=rollout-test', **https).get_data(as_text=True)
+    assert 'The urgent update of the cluster runs: its progress is on the Update card.' in shown and '/p/maint#update-system' in shown
+    results['rollout-test'] = (sid_now, time.time(), {'result': {'update': 'nothing to install', 'rollout': {}, 'progress': 'efactl update-progress'},
+                                                      'result_name': 'update-system'})
+    assert '<dialog class="resultdlg"' in client.get('/p/maint?r=rollout-test', **https).get_data(as_text=True), 'nothing started: the dialog as before'
     expert_maint = None
     with client.session_transaction(**https) as sess:
         sess['view'] = 'expert'
@@ -8691,5 +8822,5 @@ if __name__ == '__main__':
         threading.Thread(target=load_loop, daemon=True).start()
         # The slow reads of the main admin once at the start, so the first dashboard does not wait for them.
         threading.Thread(target=lambda: concurrent.futures.ThreadPoolExecutor(max_workers=4).map(
-            lambda name: efactl_read(name, []), [name for name in READ_CACHE_SECONDS if name not in ON_DEMAND]), daemon=True).start()
+            lambda name: efactl_read(name, []), [name for name in READ_CACHE_SECONDS if name not in ON_DEMAND and name not in READ_CACHE_LATER]), daemon=True).start()
     serve(app, host='127.0.0.1', port=8081 if PORTAL else 8080, threads=8)

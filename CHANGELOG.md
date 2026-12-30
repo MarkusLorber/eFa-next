@@ -1,5 +1,172 @@
 # Changelog
 
+## 6.0.0.10 (2026-12-30)
+
+rspamd 4.3.5 (EFA-2026-010), ClamAV 1.4.7 on EL9, the staged update of a cluster (version check, progress bar, urgent update), the threat
+feed preset openphish, the hold reason in the mail queue, faster pages, mails to root and the admins only when needed,
+`dnf update` with eFa-next and the security contact without bug bounty.
+
+### Upgrade notes
+- eFa-next-base requires rspamd 4.3.5 or newer; dnf takes it along with this update, and the major lock of rspamd.repo keeps it
+  below 5. rspamd restarts once. 4.3.5 fixes a use after free in fuzzy learning by the controller, a 132-byte 7z archive that
+  hung a worker for good (rspamd no longer unpacks 7z), and limits the PDF work per message.
+- Changed in rspamd 4.3.5 and checked against eFa-next: controller access without a password is only for local clients and
+  not for browser pages of other sites, `X-Forwarded-For` must be fully in `secure_ip`, and learning needs the enable password
+  or a local client. eFa-next learns and adds fuzzy hashes with `rspamc` on the host itself; check own scripts that reach
+  the controller from elsewhere.
+- The read-only rspamd view through eFa-next sends rspamd the name 127.0.0.1:11334 instead of the name in the browser: rspamd
+  4.3.5 lets a browser in without a password only for a name it knows. Pages of other sites stay refused (Sec-Fetch-Site).
+- On EL9 eFa-next-base requires ClamAV 1.4.7 or newer (clamav, clamd, clamav-freshclam from stable EPEL): it fixes
+  CVE-2026-76421 (heap write via a crafted CHM/LZX file), CVE-2026-76430 (UPX) and 8 more flaws of 1.4.6 and older. EPEL for
+  EL10.3 has only 1.4.6 so far; there dnf takes 1.4.7 once it is stable, and clamd without network stays the mitigation.
+- Base packages checked on 2026-12-30 against the repositories (minor and patch only, the major locks stay): see
+  *Base packages* below.
+- rspamd since 4.3.3 has its hang blacklist on by default (a message that made workers hang is recognised and not scanned again).
+  eFa-next keeps this default and does not set `hang_blacklist_strikes` (0 would switch it off).
+- Changed in rspamd 4.3.2 and checked against the settings of eFa-next: a worker that loses its heartbeats is terminated after
+  about 4.3 minutes and started again (eFa-next does not set `heartbeats_loss_max`; a mail on that worker gets a soft reject and
+  is retried); the HTTP parser takes only well-formed HTTP/1.x, and methods other than GET and POST get 405. The Lua rules of
+  eFa-next send only GET and POST to the local services of eFa-next, which answer in plain HTTP/1.1, so nothing changes there.
+- Staged update: the fix works on the master. A cluster whose rollout stopped after the first node: update the master, then
+  the nodes catch up with the journal by themselves.
+- After the upgrade to 6.0.0.10 `dnf repolist` shows `efa-next`. A plain `dnf update` on a single host may then install the next
+  eFa-next release outside the maintenance window, with backup and health check; use `dnf update --exclude='eFa-next*'` to keep
+  to the window.
+
+- rspamd 4.3.4 takes `File`, `Path` and `Shm` only as request headers (as query arguments: HTTP 400) and ignores
+  `message_rewrite` in the settings of a client. eFa-next uses neither; check own scripts that ask rspamd.
+
+### Base packages
+- Newest versions in the repositories on 2026-12-30 (EL9 / EL10), which a host gets with this update or with its system
+  updates: rspamd 4.3.5 / 4.3.5, ClamAV 1.4.7 / 1.4.6, nginx 1.26.3-10 (stream 1.26) / 1.26.3-16.el10_3.3, MariaDB 10.5.29 /
+  10.11.19, Redis 6.2.24 / Valkey 8.1.13, Postfix 3.5.25 / 3.8.5, Unbound 1.26.3 / 1.26.3, Dovecot 2.3.16 / 2.3.21,
+  Fail2Ban 1.1.0 / 1.1.0, OpenSSL 3.5.10 / 3.5.10, OpenSSH 9.9p1 / 9.9p1, Python 3.9.25 / 3.12.16. Only rspamd and (on EL9)
+  ClamAV get a higher minimum version; the others come from the base repositories without a pin.
+
+### Updates: dnf update takes eFa-next
+- `dnf update` also updates eFa-next (Hans 2026-12-09). Setup, upgrade, migration and a new mirror write
+  `/etc/yum.repos.d/efa-next.repo` (`efactl efa-repo-heal`): on, `gpgcheck` and `repo_gpgcheck` with the pinned key file,
+  `includepkgs=eFa-next eFa-next-base`, the repository of the release of the host. An older file (`enabled=0`, the key as an
+  address, a testing section of another release) is written over.
+- The dnf plugin `efa_guard` keeps the safety steps of the updater: before the transaction the checks of the updater, the
+  verified packages of the installed version for the way back and a backup (`efactl update-dnf-before`, a failure stops dnf);
+  after dnf the health check of the updater (`efactl update-dnf-after`), then the record for *Back to the version before*, or
+  back to the version before and a mail to the admins. Success sends nothing.
+- In a cluster `dnf update` leaves eFa-next out with a note: on the master `efactl update-install --confirm yes` starts the staged
+  rollout, on a node the master leads. `dnf-automatic` never installs eFa-next. The updater and its button work as before; both
+  share the steps after the install (`_update_after`).
+- The release upgrade leaves the repository of eFa-next on after leapp.
+
+### Mails to root and to the admins
+- Routine jobs mail root only when they fail. The renewal cron line of Let's Encrypt (`/etc/cron.d/certbotrenew`) keeps the
+  output of certbot and its deploy hook and prints it only when certbot exits non-zero, so cron mails a failed renewal and
+  nothing after a good one. The upgrade (`efactl cron-quiet-heal`) rewrites the line eFa-next wrote up to 6.0.0.9; a line
+  the admin changed stays as it is.
+- Cron jobs of eFa 5 that a migration left behind (`learn_new_spam`, `eFa-SAClean`, `trim-txrep`, `cron-dccd`, the DMARC
+  reports of eFa 5 and the others efa-migrate removes) and that no package owns move to `/var/lib/eFa/efa5-cron/<date>/`
+  at the upgrade, with an audit entry; copied back, they run again. Lines in the crontab of root stay untouched: the dashboard
+  names broken ones (check after package updates).
+- A test checks that no cron line eFa-next ships or writes can mail on success (MAILTO="", output sent away, or printed only
+  on failure). The jobs of eFa-next under systemd timers write to the journal and send no cron mail.
+- Admin mails only when action is needed (Hans 2026-12-08): no mail after a good system update, a good reboot after an
+  update (a mail still when there are problems or held packages) or a release upgrade whose checks all passed. Failures and
+  the mail about a new eFa-next version stay; a good run is in the update log, the audit and on the dashboard.
+
+### Cluster: staged updates
+- A staged rollout of eFa-next stopped after the first node with "is not healthy after the update (done)", and the master
+  was never updated: it compared the release name ("v6.0.0.9") with the text the node reports ("eFa-6.0.0.9"). It now compares
+  the version numbers. When it stops for a wrong version, the reason names both ("version eFa-6.0.0.6.7, expected v6.0.0.9").
+- Install on the master (button or `efactl update-install --confirm yes`) after such a stop goes on with the stopped rollout of
+  the same release, where it stopped: the nodes already done are not installed again, the master still comes last.
+- A node that already runs the newer release series waits for its master before it takes the journal again (as before). The
+  dashboard of the master now says so ("journal entries wait: ... finish the staged update") instead of "entries behind".
+
+### Update: progress bar of the staged rollout in a cluster
+- "Update system" (and "Install") on the master of a cluster starts the staged rollout. Until now the page showed only a static
+  dialog with the raw rollout record. Now the Update card of the master shows one progress bar over the whole rollout: each
+  node one part (its install, then its health window), the master last with its own steps. It names the member of now and
+  what it does (installs with its step and percentage, restarts, health window with the time left, waits for the hourly
+  update check), and lists the members as done, running or to come. The bar is renewed every few seconds while the page is
+  seen, like the bar of a single host. A rollout that ends shows its result on the card for a day (done on all members, or
+  stopped at which member and why).
+- A node now also reports the progress of its rollout step to the master (`/v1/status`, field `progress`, without log lines or
+  result texts). An older node without it moves the bar by the time since its step began.
+- `efactl update-progress` has `rollout` on the master. `--live=yes` also asks the node of a running step for its progress (at
+  most 3 seconds); the page itself reads only local files, the renewed bar asks with `--live=yes`.
+- No dialog when a rollout started; "nothing to install" keeps the dialog as before.
+- Faster rollout: until now a rollout went one step on only with the hourly update job, so each node waited up to an hour
+  before its health window began and up to an hour after it. While a rollout runs, the new `efa-cluster-update-tick.timer`
+  now moves it on every 2 minutes (same steps and checks as the hourly job, the same lock, never a new rollout). The health
+  window itself stays (see the next point). Without a running rollout the job is not even started (`ConditionPathExists` on
+  `/var/lib/eFa/cluster-update.running`, written by the master only while its rollout runs).
+- Health window: also 15 or 30 minutes (Hans 2026-12-08), next to 1, 2 and 4 hours (`efactl cluster-update-set --mode on
+  --window 15m`, pulldown under Cluster, Staged updates). Default stays 1 hour. A shorter window gives each node less time under
+  real mail before the next one installs.
+- Urgent update for security fixes (Hans 2026-12-08, "Ja, Knopf + automatisch"): `efactl cluster-update-urgent` and the
+  button *Update at once (security)* on the Update card of the master (password and 2FA again). The eFa-next release goes to
+  all members at once, also outside the maintenance window and the minutes 20 to 50, without health window; still one member
+  after the other, the master last, a backup before each install. Healthy = update done, new version, nothing down, at two
+  checks of the 2-minute tick in a row; otherwise (or after an hour) eFa-next goes back on that member (new node command
+  `update-staged-rollback`, only for the job and the version of the rollout, through `update-rollback` with the backup of the
+  update), the rollout stops, alarm and mail to the admins. Each start: audit entry, event `cluster_update_urgent`, mail.
+  The bar of the rollout says *Urgent update* and shows the two checks instead of the health window.
+- `efactl cluster-update-set --urgent on` (default off): a release marked as security update starts the urgent update by
+  itself when eFa-next updates are on *auto*; the master then checks for releases hourly. Once per release: a stopped urgent
+  rollout waits for an admin.
+- Both parts work from the rollout after the master runs this version: the rollout is led by the code of the master, which
+  installs last. A node of an older version takes part in the urgent update too, but starts its install only in the minutes
+  20 to 50 of the hour (it does not know `--urgent` yet); after its install it runs the new version, which can be taken back.
+
+### Threat feeds
+- New preset *openphish* (Hans 2026-12-09): the free community feed of OpenPhish, phishing URLs, as a threat feed. Off on new
+  installs, upgrades and migrations; added only with its terms accepted. The free feed is for non-commercial use only, a
+  company needs the paid feed of OpenPhish. Hits count as EFA_FEED_URL like the other feeds and show in the mail log; the
+  hourly job fetches the list only when it changed, in a cluster on the master only.
+
+### Mail queue
+- The hold reason of a mail held by the eFa quarantine: Postfix logs a HOLD of milter_header_checks as `milter-header-hold`,
+  not `hold`, and 6.0.0.9 read only the second, so every such mail showed "no hold line in the mail log". Both are read now.
+  `efactl queue-list` always returns the counts of active, deferred and hold, also when they are 0.
+
+### Web interface: faster pages
+- Every page stays within 100 ms on the server (Hans 2026-12-15: the budget stays). The language of the reader is looked up
+  once per request instead of at each of about a thousand texts of a page; the threads of the parallel reads of a page are
+  started once; more status reads are kept for 30 to 300 s per login like the others (a change through the interface empties
+  the cache at once). Not kept: who is logged in with which rights, 2FA and passkeys, break-glass, the idle time of the admin,
+  the file integrity check, the update state, the queues, the outage mode and the cluster status.
+- The self-test as root (`efactl --self-test`, in its sandbox) has its own time limit of 30 minutes instead of 60 seconds; it
+  takes about 70 seconds now and ended with a timeout although every check passed.
+
+### Security
+- Virus scan: ClamAV gets the whole mail as before, and in a second scan the parts as rspamd decoded them, all in one tar (one
+  more scan per mail, however many attachments). ClamAV decodes some forms of a mail in another way than mail clients (padding
+  inside base64, a bare CR as line end, a blank before a soft line break), so a virus in such a mail was not found. The scan
+  limits, open or closed on a failed scan, the YARA rules of tenants and the count of viruses are as for the first scan.
+- rspamd before 4.3.4: parts of a mail were split or decoded in another way than mail clients do (a bare CR as line break, the
+  boundary in other letter case, parameters after the transfer encoding, `uue`, padding inside base64), so a rule could miss
+  what the user gets; a text in ISO-2022-CN-CNS crashed a worker with ICU before 78.1; crafted headers held a worker for
+  seconds in Lua patterns; a request to the local rspamd could name a file of the host in the address.
+- rspamd before 4.3.3: a comment in a MIME address (nested or one after the other) changed the mailbox that DMARC and the
+  rules saw, so a sender could get DMARC checked on another domain; a comment after the transfer encoding (`base64 (x)`) left
+  a part undecoded for the content rules; a comment in Content-Type or Content-Disposition lost the boundary or the file name;
+  a quoted local part was misread. ClamAV decodes the mail itself and finds a virus after such a transfer encoding; the live
+  mail test now checks the addresses, the decoding and this virus mail.
+- rspamd before 4.3.2: read of freed memory when two HTTP requests came in one TCP segment, request smuggling through ambiguous
+  Content-Length and Transfer-Encoding, out-of-bounds reads of the HTTP parser before authentication, query arguments turned into
+  privileged ones by the proxy, worker crashes in Lua coroutines and async callbacks, and crafted PDFs that held a worker (many
+  fonts) or hid JavaScript and launch actions. eFa-next-base now requires 4.3.4 by its arch-bound name; the major lock stays in
+  rspamd.repo. The CVE watch of hosts before 6.0.0.10 names EFA-2026-010.
+
+### Security contact
+- `SECURITY.md` and `/.well-known/security.txt`: the contact is security-cra-report@it-status.org; eFa-next has no bug bounty
+  program, and requests for a reward are not answered.
+
+### Compliance file: changes against 6.0.0.9
+- No status changed, no control added or removed. Scope reworded with new evidence: NIS2 Art. 21(2)(e) (6 -> 10, `dnf update`
+  with eFa-next through the signed repository and the steps of the updater, the staged update of a cluster).
+- Now 143 covered, 9 partial, 0 not covered, 12 out of scope. Made with `scripts/compliance_diff.py` against
+  `compliance/eFa-next-6.0.0.9.compliance.json`. No legally binding statement; see DISCLAIMER.md.
+
 ## 6.0.0.9 (2026-12-07)
 
 ### Upgrade notes

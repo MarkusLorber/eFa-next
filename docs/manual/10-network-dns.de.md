@@ -94,6 +94,9 @@ Beim ersten Start hat der Host einen selbstsignierten Platzhalter. *DNS und Zert
 für den Hostnamen und erneuert es selbst; Weboberfläche, Portal und Postfix nutzen es. Ein vorhandenes gültiges
 Let's-Encrypt-Zertifikat (etwa nach einer Migration) lässt sich übernehmen (`letsencrypt-takeover`).
 
+Die Verlängerung läuft zweimal am Tag aus `/etc/cron.d/certbotrenew`. Ein erfolgreicher Lauf schickt keine Mail; ein
+fehlgeschlagener schickt root die Ausgabe von certbot.
+
 ```bash
 sudo efactl letsencrypt-set --domain mx1.example.com --email admin@example.com --accept_tos yes
 ```

@@ -13,7 +13,7 @@
 Name:           eFa-next-base
 # Epoch 1 as in eFa-base 1:6.0.0.2: without it, 6.0.0.3 counts as a downgrade.
 Epoch:          1
-Version:        6.0.0.9
+Version:        6.0.0.10
 Release:        1%{?dist}
 Summary:        eFa-next base: service configuration for the mail filter
 License:        AGPL-3.0-or-later
@@ -46,14 +46,34 @@ Requires:       redis
 # 4.3.0: fixes of crashes of the workers and of the milter, ARC and Authentication-Results (CVE-4); the major lock stays in rspamd.repo.
 # 4.3.1 (EFA-2026-009): DMARC reject kept for a malformed SPF domain, DKIM results not hidden by one bad signature, a clamd reply
 # without a verdict is a scan failure, worker crashes in lua_tcp, timers and html/mime fixed.
+# 4.3.2 (EFA-2026-010): HTTP parser hardened (read of freed memory, request smuggling, out-of-bounds reads before authentication),
+# proxy query injection, Lua coroutine crashes, crafted PDFs; stuck workers are terminated after about 4.3 minutes.
+# 4.3.3 (EFA-2026-010): comments in a MIME address no longer change the mailbox (DMARC on another domain), a comment after the
+# transfer encoding no longer leaves a part undecoded, boundary and filename kept after a comment; the hang blacklist is on by
+# default (a message that hung a worker is not scanned again), eFa-next keeps that default. No EL packages of 4.3.3 came out.
+# 4.3.4 (EFA-2026-010): MIME parts split and decoded as mail clients do, worker crash in ICU (ISO-2022-CN-CNS), Lua patterns over
+# sender data in linear time, File/Path/Shm only as request headers (eFa-next sends none of them).
+# 4.3.5 (EFA-2026-010): use after free in fuzzy learning, a 132-byte 7z archive that hung a worker for good, controller access
+# without a password only for local clients (rspamc of eFa-next runs local), PDF limits per message.
 Requires:       rspamd
-# rspamd 4.3.1 at least (EFA-2026-009, before EFA-2026-005). Its packages also provide a plain "rspamd" without a version, which meets any
-# "rspamd >= x": only the arch-bound name carries the version, so dnf really takes 4.3.1 along with this update.
-Requires:       (rspamd(x86-64) >= 4.3.1 or rspamd(aarch-64) >= 4.3.1)
+# rspamd 4.3.5 at least (EFA-2026-010, before EFA-2026-009); below 5 through the major lock of rspamd.repo, never a pin here.
+# Its packages also provide a plain "rspamd" without a version, which
+# meets any "rspamd >= x": only the arch-bound name carries the version, so dnf really takes 4.3.5 along with this update.
+Requires:       (rspamd(x86-64) >= 4.3.5 or rspamd(aarch-64) >= 4.3.5)
 Requires:       nginx
+# ClamAV 1.4.7 fixes CVE-2026-76421 (CHM/LZX), CVE-2026-76430 (UPX) and 8 more of 1.4.6 and older. Stable EPEL has it for EL9;
+# EPEL 10.3 still has 1.4.6 only (1.4.7 for 10.4), so EL10 takes it through dnf as soon as it is stable there.
+%if 0%{?rhel} == 9
+Requires:       (clamav(x86-64) >= 1.4.7 or clamav(aarch-64) >= 1.4.7)
+Requires:       (clamd(x86-64) >= 1.4.7 or clamd(aarch-64) >= 1.4.7)
+# clamav-update is only a name that clamav-freshclam provides, without an arch-bound form: the version goes on clamav-freshclam.
+Requires:       clamav-update
+Requires:       (clamav-freshclam(x86-64) >= 1.4.7 or clamav-freshclam(aarch-64) >= 1.4.7)
+%else
 Requires:       clamav
 Requires:       clamd
 Requires:       clamav-update
+%endif
 Requires:       unbound
 Requires:       fail2ban-server
 Requires:       fail2ban-firewalld
@@ -172,6 +192,9 @@ fi
 %dir %attr(0750,root,root) /var/lib/eFa
 
 %changelog
+* Wed Dec 30 2026 Markus Lorber - 6.0.0.10-1
+- 6.0.0.10: requires rspamd 4.3.5 or newer (EFA-2026-010), on EL9 ClamAV 1.4.7 or newer; see CHANGELOG.md.
+
 * Mon Dec 07 2026 Markus Lorber - 6.0.0.9-1
 - 6.0.0.9: with eFa-next 6.0.0.9; the platform layer reads the Environment of a unit; see CHANGELOG.md.
 

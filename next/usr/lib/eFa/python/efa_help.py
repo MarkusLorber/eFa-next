@@ -124,6 +124,7 @@ CARD = {
     'cluster-unban': 'Lifts a Fail2Ban ban on all nodes and keeps the address out of the shared bans for an hour.',
     'cluster-update-set': 'Updates one node first, waits a health window, then the rest and the master last. A problem stops the rollout.',
     'cluster-update-status': 'Shows the staged updates and the current rollout.',
+    'cluster-update-urgent': 'For a security fix: installs the eFa-next update on all members at once, one after the other and the master last, without health window. A member that is not healthy at two checks 2 minutes apart gets its eFa-next version back and stops the rollout. Needs your password and 2FA; the admins get a mail.',
     'community-set': 'Asks a fuzzy store shared by several operators, and shares fingerprints of approved spam if you want. No mail content is sent.',
     'community-status': 'The community fuzzy store: its address, whether this host shares, and the score of a hit.',
     'console-2fa-set': 'Asks the console admin for a second factor at SSH login. In the guided setup it stays on.',
@@ -854,7 +855,11 @@ FIELD = {
     'cluster-update-set': {
         'first': 'The node that goes first; empty for the first by name.',
         'mode': 'Switches staged updates on or off.',
-        'window': 'How long the first node must stay healthy.',
+        'window': 'How long each node must stay healthy before the next one installs: 15 or 30 minutes, 1, 2 or 4 hours.',
+        'urgent': 'On: an eFa-next release marked as security update starts the urgent update by itself (only with automatic updates on Install by itself). The master then looks for releases every hour.',
+    },
+    'cluster-update-urgent': {
+        'confirm': 'Tick it: every member installs now, also outside the maintenance window.',
     },
     'community-set': {
         'key': 'The public key the operator of the store gives you.',
@@ -1153,7 +1158,7 @@ FIELD = {
     'feed-set': {
         'action': 'Add or switch on, switch off, or remove the feed.',
         'kind': 'The format of your own feed; presets know their format.',
-        'name': 'urlhaus or threatfox for the presets, or a name of your own.',
+        'name': 'urlhaus, threatfox or openphish (non-commercial use only) for the presets, or a name of your own.',
         'url': 'The https address of your own feed.',
     },
     'firewall-guard-set': {

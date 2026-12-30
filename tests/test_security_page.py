@@ -8,6 +8,8 @@ import re
 import time
 import unittest
 
+import page_budget
+
 from test_bec_page import SCHEMA, load_web
 
 import efa_i18n  # noqa: E402  (path set by test_bec_page)
@@ -73,7 +75,7 @@ class SecurityPage(unittest.TestCase):
             self.page(view=view)
             start = time.perf_counter()
             self.page(view=view)
-            self.assertLess(time.perf_counter() - start, 0.1, view)
+            self.assertLess(time.perf_counter() - start, page_budget.SECONDS, view)
 
     def test_harvesting_moved_to_the_spam_filter(self):
         spam = [name for section in efa_nav.PAGES['spam']['sections'] for name in section[1]]

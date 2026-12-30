@@ -45,6 +45,10 @@ their content. To mark such mail as spam instead: *Protection > Viruses, attachm
   expired or names another host, the report says so and nothing changes: get a new one with `efactl letsencrypt-set`. A
   host migrated before this shows a notice on the dashboard; `efactl letsencrypt-takeover` takes the certificate over then.
   A new key (ECDSA) comes only with `efactl letsencrypt-rollover`, which shows the new TLSA record to publish first.
+- **Cron jobs:** efa-migrate removes the cron jobs of eFa 5 (in `/etc/cron.d`, `cron.daily` and `cron.weekly`, for example
+  `learn_new_spam` and `eFa-SAClean`). On a host migrated earlier, the next upgrade moves those still there to
+  `/var/lib/eFa/efa5-cron/<date>/`. Lines in the crontab of root stay; the report lists the cron jobs eFa-next did not bring.
+  eFa-next mails root only when one of its own jobs fails.
 - **A test run on a clone:** block outgoing mail first (ports 25, 465 and 587), otherwise the clone delivers mail from its
   queue to real recipients.
 - **Several MX hosts or a cluster:** migrate one host after the other. Start the next one only when the one before accepts
