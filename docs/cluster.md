@@ -8,7 +8,7 @@ One master, any number of nodes. What is set on the master applies to all nodes,
 |---|---|---|
 | Single host | not in a cluster (default) | – |
 | `master-client` | only on the master; a client refuses a change and shows "Managed by &lt;master&gt;" | the clients filter on with the last settings |
-| `ha` | on every node: a node hands the change to the master, which runs it and hands it to all; the order of the master decides, so the last change wins, each one in the audit log of the master with the node and user | the nodes filter on with the last settings; changes wait until the master is back |
+| `ha` | on every node: a node hands the change to the master, which runs it and hands it to all; the order of the master decides, so the last change wins, each one in the audit log of the master with the node and user; the master runs it as that login, with its rights and scope, and takes the login only with its own ticket (6.0.0.11) | the nodes filter on with the last settings; changes wait until the master is back |
 
 In both modes bans, the overview of mail log, queues and quarantine, and the actions on a mail of a node go through the master; in
 `ha` a node shows them too. Set the mode with `efactl cluster-init --mode ha` or later on the master:

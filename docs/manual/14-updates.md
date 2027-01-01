@@ -35,7 +35,12 @@ when its checksums carry a valid signature of the eFa-next key (fingerprint in c
 system updates (`enabled=0`), so `dnf upgrade` alone never changes eFa-next.
 
 - **Automatic eFa-next updates:** *off*, *notify* (default) or *auto*, with maintenance days and time. *auto* installs in the
-  window, with a backup first and a health check after it.
+  window, with a backup first and a health check after it. Security releases are installed at once, except in mode off: a
+  release whose notes name a CVE, an eFa-next advisory (EFA-2026-010) or a security fix installs in *notify* and *auto*,
+  outside the window, with the same backup, health check and rollback, once per version; the admins get a mail. Security
+  releases are detected within 15 minutes: efa-update-check.timer asks the release source every 15 minutes in these modes
+  (with the ETag of the last answer, no telemetry) and does nothing else. In a cluster the master starts the urgent rollout for it,
+  and members that are older than a security release the master runs follow at once (only those members).
 - **Mails:** the admin gets a mail only when something needs action: a failed update, a reboot with problems or held
   packages, a failed release upgrade, a new eFa-next version to install. A good run is in the log and on the dashboard.
 - **Operating system updates:** *off*, *security updates only* or *all updates*. On a host alone dnf-automatic installs them
@@ -152,9 +157,12 @@ raises an alarm. With *operating system off* the rollout installs only eFa-next 
   backup of the update), the rollout stops and the admins get an alarm and a mail. Each start is in the audit log and mailed
   to the admins. A staged rollout of the same release that runs goes on without its windows; one of another update gives
   way, unless a member installs at that moment.
-- By itself (`efactl cluster-update-set --mode on --urgent on`, default off): a release marked as security update starts the
-  urgent update without a click, when eFa-next updates are on *Install by itself*. The master then looks for releases every
-  hour instead of once a day. A stopped urgent rollout waits for an admin; it does not start again by itself.
+- By itself (`efactl cluster-update-set --mode on --urgent on`, default on; `--urgent off` switches it off): a release marked
+  as security update starts the urgent update without a click, when eFa-next updates are on *Install by itself*. Open security
+  updates of the operating system on any member start it too, unless the operating system is off: only the security updates
+  (also with the policy all; the rest waits for the window), once per set of errata. Every member checks its security updates
+  every hour with repository metadata at most an hour old. The master then looks for releases every hour instead of once a
+  day. A stopped urgent rollout waits for an admin; it does not start again by itself.
 
 - A node holds a lease of 6 hours while its step runs; a second step waits for it, a lease of a dead node expires.
 - Without its master for 48 hours plus 6 hours per place in the list of nodes (the first after 48 h, the second after 54 h

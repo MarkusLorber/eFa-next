@@ -14,6 +14,11 @@ Ein Master, beliebig viele Knoten. Was auf dem Master eingestellt wird, gilt fü
 | `master-client` | nur auf dem Master; ein Knoten lehnt eine Änderung ab und zeigt „Verwaltet von …" | die Knoten filtern mit den letzten Einstellungen weiter |
 | `ha` | auf jedem Knoten: ein Knoten gibt die Änderung an den Master, der sie ausführt und an alle weitergibt | die Knoten filtern weiter; Änderungen warten, bis der Master zurück ist |
 
+Im Modus `ha` führt der Master die Änderung eines Knotens als die Anmeldung aus, die sie gemacht hat, mit deren Rechten und
+Bereich (6.0.0.11). Diese Anmeldung übernimmt er nur mit seinem eigenen Ticket, das ein Knoten bekommt, wenn sich die Anmeldung
+dort mit Passwort anmeldet. Eine Änderung von root auf der Konsole eines Knotens, per Single Sign-on oder von einem Knoten vor
+6.0.0.11 wird abgelehnt: auf dem Master ändern.
+
 Einrichten:
 
 ```bash

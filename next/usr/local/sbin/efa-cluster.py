@@ -582,7 +582,7 @@ def run_for_master(body, run=subprocess.run):
         value = str(value)
         if not name.isidentifier() or len(value) > 200 or not set(value) <= ARG_CHARS:
             raise ValueError(f'argument {name} not allowed')
-        line += [f'--{name}', value]
+        line.append(f'--{name}={value}')  # audit 2026-12-31: a value that starts with - stays a value
     done = run(line, capture_output=True, text=True, timeout=120, env={**os.environ, 'EFA_ETC': ETC})
     try:
         return json.loads(done.stdout)
@@ -590,17 +590,25 @@ def run_for_master(body, run=subprocess.run):
         return {'error': (done.stderr or done.stdout)[-300:]}
 
 
-def forwarded_line(body, who):
-    """The efactl call for a change a node hands on in HA mode. efactl itself refuses commands that are not shared."""
+def forwarded_line(body, who, key=None, now=None):
+    """The efactl call for a change a node hands on in HA mode. efactl itself refuses commands that are not shared.
+    V2 (audit 2026-12-31): the change runs as the login that made it on the node (--as), with its rights and scope checked here
+    again; the master takes that login only with its own ticket (F4), never on the word of the node. Without a login efactl
+    takes no change (only reads and the jobs of the timers)."""
     command, args = str(body.get('command', '')), body.get('args', {})
-    if not re.fullmatch(r'[a-z0-9][a-z0-9-]{1,40}', command) or not isinstance(args, dict) or not isinstance(body.get('stdin', ''), str):
+    login, limit = str(body.get('as', '') or ''), str(body.get('limit_tenant', '') or '')
+    if not re.fullmatch(r'[a-z0-9][a-z0-9-]{1,40}', command) or not isinstance(args, dict) or not isinstance(body.get('stdin', ''), str) \
+            or (login and not UQ_LOGIN.fullmatch(login)) or (limit and not limit.isdigit()):
         raise ValueError('not a command')
-    line = [EFACTL, '--client', f'cluster-node {who} ({str(body.get("user", ""))[:60]})', command]
+    if login and not efa_cluster.ticket_ok(uq_ticket_key() if key is None else key, body.get('ticket'), login, who, now):
+        raise PermissionError('a ticket of the master is needed for this login (log in with the password again)')
+    line = [EFACTL, *([f'--as={login}'] if login else []), *([f'--limit-tenant={limit}'] if limit else []),
+            '--client', f'cluster-node {who} ({str(body.get("user", ""))[:60]})', command]
     for name, value in sorted(args.items()):
         value = str(value)
         if not name.isidentifier() or len(value) > 4000 or '\x00' in value:
             raise ValueError(f'argument {name} not allowed')
-        line += [f'--{name}', value]
+        line.append(f'--{name}={value}')  # audit 2026-12-31: a value that starts with - stays a value
     return line
 
 
@@ -775,7 +783,9 @@ def node_status():
             'update': {'job': system.get('job'), 'state': system.get('state'), 'result': str(system.get('result') or '')[:200]},
             # Hans 2026-12-08: and how far that step is, for the progress bar of the rollout on the master
             'progress': progress_part(read_json(UPDATE_PROGRESS)),
-            'os_pending': read_json(UPDATE_PENDING).get('policy_count'), 'busy': update_busy()}
+            'os_pending': read_json(UPDATE_PENDING).get('policy_count'), 'busy': update_busy(),
+            # Hans 2026-12-31: the security updates of the operating system here, for the urgent rollout of the master
+            'os_security': read_json(UPDATE_PENDING).get('security_count'), 'os_security_key': read_json(UPDATE_PENDING).get('security_key') or ''}
 
 
 UPDATE_PENDING = '/var/lib/eFa/update-pending.json'
@@ -948,6 +958,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.answer(403, {'error': 'changes from the nodes only in HA mode, on the master'})
             try:
                 return self.answer(200, run_forwarded(body, who))
+            except PermissionError as err:
+                return self.answer(403, {'error': str(err)})
             except ValueError as err:
                 return self.answer(400, {'error': str(err)})
         if self.path == '/v1/bans':
@@ -1150,17 +1162,34 @@ class TLSServer(ThreadingHTTPServer):
     """The TLS handshake of each connection in its own thread and with a time limit, which stays for the request: a client
     that connects and says nothing cannot stop the accept loop, nor keep a thread."""
     ssl_context = None
+    # Audit 2026-12-31: the time limit holds for each read, so a client that sends a byte now and then keeps its thread; this
+    # many connections per address and in all, the rest is closed at once (no thread, no memory without end).
+    per_source, total = 16, 256
+    open_count, count_lock = {}, threading.Lock()
 
     def finish_request(self, request, client_address):
-        request.settimeout(CONNECTION_SECONDS)
+        source = str(client_address[0])
+        with self.count_lock:
+            if self.open_count.get(source, 0) >= self.per_source or sum(self.open_count.values()) >= self.total:
+                return
+            self.open_count[source] = self.open_count.get(source, 0) + 1
         try:
-            connection = self.ssl_context.wrap_socket(request, server_side=True)
-        except OSError:  # no TLS, a failed handshake or the time limit
-            return
-        try:
-            self.RequestHandlerClass(connection, client_address, self)
+            request.settimeout(CONNECTION_SECONDS)
+            try:
+                connection = self.ssl_context.wrap_socket(request, server_side=True)
+            except OSError:  # no TLS, a failed handshake or the time limit
+                return
+            try:
+                self.RequestHandlerClass(connection, client_address, self)
+            finally:
+                connection.close()
         finally:
-            connection.close()
+            with self.count_lock:
+                left = self.open_count.get(source, 1) - 1
+                if left > 0:
+                    self.open_count[source] = left
+                else:
+                    self.open_count.pop(source, None)
 
 
 def main(port):
@@ -1254,7 +1283,8 @@ def self_test():
         efa_cluster.f2b_ban, efa_cluster.f2b_unban = kept_ban, kept_unban
         assert lifted == ['198.51.100.4'], lifted
         line = forwarded_line({'command': 'subject-set', 'args': {'text': '[A B]; rm -rf /'}, 'user': 'admin'}, 'mx-2')
-        assert line[-3:] == ['subject-set', '--text', '[A B]; rm -rf /'] and 'mx-2' in line[2], 'values are arguments, never a shell'
+        assert line[-2:] == ['subject-set', '--text=[A B]; rm -rf /'] and 'mx-2' in line[2], 'values are arguments, never a shell'
+        assert forwarded_line({'command': 'subject-set', 'args': {'text': '-x'}}, 'mx-2')[-1] == '--text=-x', 'a value with a leading - stays a value'
         for bad in ({'command': '--self-test'}, {'command': 'x y'}, {'command': 'subject-set', 'args': {'te xt': '1'}}, {'command': 'subject-set', 'args': []}):
             try:
                 forwarded_line(bad, 'mx-2')
@@ -1267,6 +1297,18 @@ def self_test():
             return subprocess.CompletedProcess(line, 0, '{"ok": 1}', '')
         assert run_forwarded({'command': 'subject-set', 'args': {}, 'stdin': 'pw\n'}, 'mx-2', fake_run) == {'ok': 1}
         assert seen['input'] == 'pw\n' and seen['env']['EFA_CLUSTER_FORWARDED'] == 'mx-2'
+        # V2: the login of the node with a ticket of the master, else no --as and no change (efactl refuses it).
+        key, now = b'k' * 32, 1000.0
+        ticket = efa_cluster.ticket_make(key, 'anna@kunde.example', 'mx-2', now)
+        line = forwarded_line({'command': 'subject-set', 'args': {}, 'as': 'anna@kunde.example', 'limit_tenant': '7', 'ticket': ticket}, 'mx-2', key, now + 1)
+        assert line[1:3] == ['--as=anna@kunde.example', '--limit-tenant=7'], line
+        for bad_ticket, node in ((ticket, 'mx-3'), ('forged', 'mx-2'), ('', 'mx-2')):
+            try:
+                forwarded_line({'command': 'subject-set', 'args': {}, 'as': 'anna@kunde.example', 'ticket': bad_ticket}, node, key, now + 1)
+                raise AssertionError('no login on the word of the node')
+            except PermissionError:
+                pass
+        assert not any(part.startswith('--as') for part in forwarded_line({'command': 'subject-set', 'args': {}}, 'mx-2', key, now))
         two = {'nodes': {'a': {'applied': 4}, 'b': {'applied': 2}}}
         changed, everyone = confirm(two, 'b', 5)
         assert changed['nodes']['b']['applied'] == 5 and everyone == 4 and confirm(changed, 'b', 3)[0]['nodes']['b']['applied'] == 5

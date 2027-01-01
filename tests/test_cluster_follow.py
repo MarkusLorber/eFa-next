@@ -142,6 +142,27 @@ class ForwardedChange(unittest.TestCase):
             os.environ.pop('SUDO_USER', None)
             self.assertEqual(efactl._dmarc_who(), 'console (root)')
 
+    def test_v2_the_login_goes_with_its_ticket_and_the_master_takes_no_change_without_one(self):
+        """V2 (audit 2026-12-31): the node names the login and sends the ticket of the master; root on a node sends none, and
+        the master refuses a handed-on change without a login (no rights of root for a node, also not for an older one)."""
+        efactl = self.efactl
+        args = type('A', (), {'command': 'geoip-set', 'mode': 'on', 'accept_terms': 'yes'})()
+        cluster = mock.Mock()
+        cluster.call.return_value = {'active': True}
+        parts = lambda: (cluster, '/base', {'master': {'name': 'node-m', 'host': '192.0.2.2', 'port': 8460}})
+        with mock.patch.object(efactl, '_cluster_parts', parts), mock.patch.object(efactl, 'acting_user', 'anna@kunde.example'), \
+                mock.patch.object(efactl, 'acting_limit', '7'), mock.patch.object(efactl, 'uq_ticket_for', lambda login: 'T.' + login), \
+                mock.patch.object(efactl, '_dmarc_who', lambda: 'anna@kunde.example'):
+            efactl._cluster_forward(args)
+        body = cluster.call.call_args[0][4]
+        self.assertEqual((body['as'], body['limit_tenant'], body['ticket']), ('anna@kunde.example', '7', 'T.anna@kunde.example'))
+        with mock.patch.object(efactl, 'acting_user', None):
+            self.assertEqual(efactl._forward_login(), {})
+        with open(os.path.join(ROOT, 'next', 'usr', 'sbin', 'efactl'), encoding='utf-8') as f:
+            source = f.read()
+        guard = source.index("if forwarded and writes and identity_now is None and args.command not in BACKGROUND_JOBS:")
+        self.assertLess(guard, source.index('result = args.func(args)', guard), 'refused before the change runs')
+
 
 if __name__ == '__main__':
     unittest.main()

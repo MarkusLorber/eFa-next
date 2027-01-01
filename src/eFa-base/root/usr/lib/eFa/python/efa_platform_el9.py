@@ -118,7 +118,8 @@ class EL9(Platform):
                     "efa-events.service", "efa-cve-watch.service", "efa-outbound-hold.service",
                     "efa-time-sync.service", "efa-release-upgrade.service", "efa-release-upgrade-finish.service",
                     "efa-os-check.service", "efa-geoip.service", "efa-uplink-watch.service",
-                    "efa-continuity-watch.service", "efa-cluster-update-tick.service")
+                    "efa-continuity-watch.service", "efa-cluster-update-tick.service",
+                    "efa-update-check.service")
     # Pyzor (G7-5) is off by default and needs its settings as a credential: enabled by the setup it failed again and again.
     EFA_OPT_IN = ("efa-pyzor.service",)
     ACCOUNTS = {

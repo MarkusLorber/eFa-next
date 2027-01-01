@@ -46,6 +46,11 @@ meine Mail*. Zurückgehaltene Mail kann je Mandant verschlüsselt gespeichert we
 *Header* erscheinen in der Zeile unter der Maus; alle Aktionen stehen im Menü „…" der Zeile. Mehrere Zeilen ankreuzen, um sie auf
 einmal zuzustellen, zu löschen oder ihre Absender zu sperren; jede Sammelaktion fragt vorher.
 
+Ein auf Mandanten oder Domains beschränkter Admin sieht nur die eigenen Empfänger einer zurückgehaltenen Mail. *Zustellen* und
+*Löschen* wirken nur für sie (6.0.0.11); eine Mail, die auch an einen anderen Kunden dieses Servers ging, bleibt für dessen
+Empfänger in Quarantäne. Sind alle Empfänger erledigt, verlässt die Mail die Warteschlange. Ein Super-Admin stellt für alle
+übrigen Empfänger zu oder löscht für sie. Das Audit-Log nennt die erledigten und die weiter zurückgehaltenen Empfänger.
+
 ![Quarantäne](../images/manual/quar.png)
 
 <img src="../images/manual/phone-quar-dark.png" alt="Quarantäne auf dem Telefon, dunkles Farbschema" width="300">
@@ -180,6 +185,31 @@ Mail der eigenen Domains.
 
 *Header exportieren*, *Daten einer Person (DSGVO)* und *Speicherung & Datenschutz* sind auf der Seite *Datenschutz & Compliance*
 (Kapitel 12).
+
+### Warum abgelehnt? Schritt für Schritt
+
+*Warum abgelehnt? Der Weg einer Mail Schritt für Schritt* auf der Seite des Mail-Logs zeigt, warum eFa-next eine Mail abgelehnt
+hat oder warum es sie angenommen und zur Zustellung übergeben hat, Schritt für Schritt: der Verbindungstest (postscreen), der
+SMTP-Dialog, die Inhaltsprüfung von rspamd mit der Punktzahl gegen die Grenzen, das Entschärfen durch efa-cdr, die Quarantäne
+und die Zustellung an jeden Empfänger mit der Antwort des nächsten Servers. Jeder Schritt hat seinen Zustand (grün bestanden,
+rot abgelehnt, gelb zurückgehalten, verschoben oder Hinweis, grau zur Information), einen klaren Satz auf Deutsch oder Englisch,
+bei einer Ablehnung die genaue Antwort an den Absender und die Rohzeile des Mail-Logs eingeklappt unter *Logzeile*. Ein Satz
+oben sagt, wo die Mail geendet hat, zum Beispiel *Abgelehnt in Schritt 3: Den Empfänger gibt es hier nicht* oder *Angenommen
+(Punktzahl 2.1 unter 6), übergeben an mail.example.com, Antwort: 250 2.0.0 Ok*.
+
+Die Karte sucht nach Absender, Empfänger (je eine volle Adresse oder `@domain`), IP-Adresse des sendenden Servers und Tag, oder
+nach der Queue-ID. Sie findet auch Mail, die vor jeder Prüfung abgelehnt wurde und deshalb nicht in der Tabelle des Mail-Logs
+steht: Blocklisten (RBL), unbekannte Empfänger, Relay verweigert, Absenderdomain unbekannt, ungültiges HELO, TLS Pflicht. Ein
+Ablehnungstext, den eFa-next nicht kennt, erscheint so, wie er ist (*Postfix-Regel: ...*); nichts wird versteckt. Die Details
+einer Mail (*Warum? Schritt für Schritt* ganz oben) zeigen dasselbe für diese Mail.
+
+Grenzen: die Schritte kommen aus dem Mail-Log des Servers (`/var/log/maillog`) und dem davor rotierten, also etwa der letzten ein
+bis zwei Wochen; bei älterer Mail zeigt die Seite nur die Inhaltsprüfung, mit Hinweis. Mit Pseudonymen (Kapitel 12) erscheinen
+Logzeilen, die älter als deren Tage sind, nicht. Im Cluster hat jeder Knoten sein eigenes Mail-Log: die Seite nennt diesen
+Server, wenn ein anderer Knoten die Mail angenommen hat. Ein Domain-Admin sieht nur Mail der eigenen Domains und keine Zeilen
+über andere Empfänger. Jede Suche nach Adresse oder IP-Adresse steht im Audit-Log, mit dem Pseudonym der Adresse. Auf der
+Konsole: `efactl mail-trace --rcpt office@example.com --date 2026-12-31`, `efactl mail-trace --qid <Queue-ID>`,
+`efactl mail-trace --id <Nummer im Mail-Log>`.
 
 ### Live-Log
 

@@ -1666,6 +1666,21 @@ msgstr "Nummer im Mail-Log"
 msgid "Empty, raw for the header file, evidence for the DNS evidence"
 msgstr "Leer, raw für die Header-Datei, evidence für den DNS-Nachweis"
 
+msgid "Why rejected? The way of a mail step by step"
+msgstr "Warum abgelehnt? Der Weg einer Mail Schritt für Schritt"
+
+msgid "Sender, a mail address or @domain"
+msgstr "Absender, eine Mailadresse oder @domain"
+
+msgid "Recipient, a mail address or @domain"
+msgstr "Empfänger, eine Mailadresse oder @domain"
+
+msgid "IP address of the sending server"
+msgstr "IP-Adresse des sendenden Servers"
+
+msgid "Day, like 2026-12-31; empty is today"
+msgstr "Tag, etwa 2026-12-31; leer ist heute"
+
 msgid "Headers of all mail"
 msgstr "Header aller Mails"
 
@@ -3838,8 +3853,8 @@ msgstr "Prüffenster"
 msgid "The node that goes first (empty: the first by name)"
 msgstr "Der Knoten, der zuerst kommt (leer: der erste nach Namen)"
 
-msgid "Security release: urgent update by itself"
-msgstr "Sicherheits-Release: Sofort-Update von selbst"
+msgid "Security release or security updates of the operating system: urgent update by itself (default on)"
+msgstr "Sicherheits-Release oder Sicherheitsupdates des Betriebssystems: Sofort-Update von selbst (Standard an)"
 
 msgid "Urgent update: eFa-next at once on all members (security fix)"
 msgstr "Sofort-Update: eFa-next sofort auf allen Mitgliedern (Sicherheitskorrektur)"
@@ -4864,6 +4879,9 @@ msgstr "Updates des Betriebssystems: off, security oder all"
 msgid "Staged update: the next step of a running rollout (timer)"
 msgstr "Gestaffeltes Update: der nächste Schritt eines laufenden Rollouts (Timer)"
 
+msgid "Security releases: the check every 15 minutes (timer)"
+msgstr "Sicherheitsreleases: die Prüfung alle 15 Minuten (Timer)"
+
 msgid "Staged update: one step on this node (from the master)"
 msgstr "Gestaffeltes Update: ein Schritt auf diesem Knoten (vom Master)"
 
@@ -4992,9 +5010,6 @@ msgstr "Absender, Empfänger, Betreff, Queue-ID oder IP"
 
 msgid "Domain of the sender or of a recipient"
 msgstr "Domain des Absenders oder eines Empfängers"
-
-msgid "IP address of the sending server"
-msgstr "IP-Adresse des sendenden Servers"
 
 msgid "Mail log: live"
 msgstr "Mail-Log: live"
@@ -6028,8 +6043,59 @@ msgstr "Die Rechtstexte dieser Version sind noch nicht bestätigt. Die Admin-Sei
 msgid "Confirm"
 msgstr "Bestätigen"
 
+msgid "passed"
+msgstr "bestanden"
+
+msgid "rejected"
+msgstr "abgewiesen"
+
+msgid "held"
+msgstr "zurückgehalten"
+
+msgid "deferred"
+msgstr "vorläufig abgewiesen"
+
+msgid "notice"
+msgstr "Hinweis"
+
+msgid "info"
+msgstr "Info"
+
+msgid "Connection"
+msgstr "Verbindung"
+
+msgid "SMTP dialog"
+msgstr "SMTP-Dialog"
+
+msgid "Accepted"
+msgstr "Akzeptiert"
+
+msgid "Content check"
+msgstr "Inhaltsprüfung"
+
+msgid "Disarming (CDR)"
+msgstr "Entschärfen (CDR)"
+
+msgid "eFa-next result"
+msgstr "Ergebnis von eFa-next"
+
+msgid "Delivery"
+msgstr "Zustellung"
+
+msgid "The sender got:"
+msgstr "Der Absender bekam:"
+
+msgid "Log line"
+msgstr "Logzeile"
+
+msgid "Open the mail"
+msgstr "Mail öffnen"
+
 msgid "Back"
 msgstr "Zurück"
+
+msgid "Why? Step by step"
+msgstr "Warum? Schritt für Schritt"
 
 msgid "Overview"
 msgstr "Übersicht"
@@ -6075,12 +6141,6 @@ msgstr "Betreff umgeschrieben"
 
 msgid "greylisted"
 msgstr "Greylisting"
-
-msgid "deferred"
-msgstr "vorläufig abgewiesen"
-
-msgid "rejected"
-msgstr "abgewiesen"
 
 msgid "virus"
 msgstr "Virus"
@@ -7627,9 +7687,6 @@ msgstr "nichts offen"
 msgid "Files"
 msgstr "Dateien"
 
-msgid "Accepted"
-msgstr "Akzeptiert"
-
 msgid "Save"
 msgstr "Speichern"
 
@@ -8088,9 +8145,6 @@ msgstr "Ziel"
 
 msgid "Logs and events to your SIEM over syslog, with TLS."
 msgstr "Logs und Ereignisse per Syslog an Ihr SIEM, mit TLS."
-
-msgid "Connection"
-msgstr "Verbindung"
 
 msgid "connected"
 msgstr "verbunden"
@@ -10096,6 +10150,12 @@ msgstr "Systemupdate"
 msgid "Up to 1 MB of text"
 msgstr "Bis zu 1 MB Text"
 
+msgid "Day, like 2026-12-31"
+msgstr "Tag, etwa 2026-12-31"
+
+msgid "Empty is today"
+msgstr "Leer ist heute"
+
 msgid "Store the headers of all mail"
 msgstr "Header aller Mails speichern"
 
@@ -11767,8 +11827,8 @@ msgstr "Ob der strenge Audit-Modus an ist, seine Dateien und der Zustand der sig
 msgid "Checks the strict audit log: every entry, the chain between them and the signature of each file."
 msgstr "Prüft das strenge Audit-Log: jeden Eintrag, die Kette dazwischen und die Signatur jeder Datei."
 
-msgid "Whether eFa-next updates only notify you or install by themselves in the maintenance window, with backup, health check and rollback on failure."
-msgstr "Ob eFa-next-Updates nur melden oder sich im Wartungsfenster selbst installieren, mit Sicherung, Gesundheitsprüfung und Rücknahme bei Fehler."
+msgid "Whether eFa-next updates only notify you or install by themselves in the maintenance window, with backup, health check and rollback on failure. Security releases are installed at once, except in mode off."
+msgstr "Ob eFa-next-Updates nur melden oder sich im Wartungsfenster selbst installieren, mit Sicherung, Gesundheitsprüfung und Rücknahme bei Fehler. Sicherheitsreleases werden sofort installiert, außer bei Modus aus."
 
 msgid "The state of eFa-next updates and the update policy of the operating system (dnf-automatic on a host alone; in a cluster the staged rollout of the master)."
 msgstr "Der Zustand der eFa-next-Updates und die Update-Richtlinie des Betriebssystems (dnf-automatic auf einem Host allein; im Cluster die gestaffelte Verteilung des Masters)."
@@ -12528,6 +12588,9 @@ msgstr "Im Wartungsmodus startet die Dienstüberwachung gestoppte Dienste nicht 
 
 msgid "Repairs and optimizes all databases. Mail stays queued meanwhile."
 msgstr "Repariert und optimiert alle Datenbanken. Mail wartet währenddessen in der Warteschlange."
+
+msgid "Why was a mail rejected, or why was it accepted and handed on? Shows the way of a mail step by step: the connection test, the SMTP dialog, the content check, the quarantine and the delivery, each with its reason. Finds also mail that was rejected before any check and is therefore not in the mail log; reads the mail log of the last days."
+msgstr "Warum wurde eine Mail abgelehnt, oder warum wurde sie angenommen und zur Zustellung übergeben? Zeigt den Weg einer Mail Schritt für Schritt: den Verbindungstest, den SMTP-Dialog, die Inhaltsprüfung, die Quarantäne und die Zustellung, jeweils mit dem Grund. Findet auch Mail, die vor jeder Prüfung abgelehnt wurde und deshalb nicht im Mail-Log steht; liest das Mail-Log der letzten Tage."
 
 msgid "Searches all mail in the log with several filters at once, on the page or as a CSV or JSON file."
 msgstr "Durchsucht alle Mail im Protokoll mit mehreren Filtern zugleich, auf der Seite oder als CSV- oder JSON-Datei."
@@ -13852,8 +13915,8 @@ msgstr "Schaltet gestaffelte Updates ein oder aus."
 msgid "How long each node must stay healthy before the next one installs: 15 or 30 minutes, 1, 2 or 4 hours."
 msgstr "Wie lange jeder Knoten gesund bleiben muss, bevor der nächste installiert: 15 oder 30 Minuten, 1, 2 oder 4 Stunden."
 
-msgid "On: an eFa-next release marked as security update starts the urgent update by itself (only with automatic updates on Install by itself). The master then looks for releases every hour."
-msgstr "Ein: ein eFa-next-Release, das als Sicherheitsupdate markiert ist, startet das Sofort-Update von selbst (nur wenn die automatischen Updates auf Selbst installieren stehen). Der Master sucht dann jede Stunde nach Releases."
+msgid "On (the default): an eFa-next release marked as security update (not with eFa-next updates off), or open security updates of the operating system on a member (unless the operating system is off), start the urgent update by itself, also outside the maintenance window; of the packages only the security updates, once per set of errata. Security releases are found within 15 minutes."
+msgstr "An (Standard): ein eFa-next-Release mit Sicherheitsmarke (nicht bei eFa-next-Updates aus) oder offene Sicherheitsupdates des Betriebssystems auf einem Mitglied (außer das Betriebssystem steht auf aus) starten das Sofort-Update von selbst, auch außerhalb des Wartungsfensters; von den Paketen nur die Sicherheitsupdates, einmal je Satz von Errata. Sicherheitsreleases werden spätestens nach 15 Minuten erkannt."
 
 msgid "Tick it: every member installs now, also outside the maintenance window."
 msgstr "Ankreuzen: jedes Mitglied installiert jetzt, auch außerhalb des Wartungsfensters."
@@ -14736,6 +14799,21 @@ msgstr "Schaltet die tägliche Mail ein oder aus."
 
 msgid "Switches maintenance mode on or off."
 msgstr "Schaltet den Wartungsmodus ein oder aus."
+
+msgid "The envelope sender, such as anna@example.org, or @example.org for the whole domain."
+msgstr "Der Absender im Umschlag, etwa anna@example.org, oder @example.org für die ganze Domain."
+
+msgid "The recipient, such as office@example.com, or @example.com for the whole domain."
+msgstr "Der Empfänger, etwa office@example.com, oder @example.com für die ganze Domain."
+
+msgid "The address of the sending server, as an exact IPv4 or IPv6 address."
+msgstr "Die Adresse des sendenden Servers, als genaue IPv4- oder IPv6-Adresse."
+
+msgid "The day of the mail; the search covers one day."
+msgstr "Der Tag der Mail; die Suche umfasst einen Tag."
+
+msgid "The queue ID of a mail, from a header, a bounce or the mail log."
+msgstr "Die Queue-ID einer Mail, aus einer Kopfzeile, einer Unzustellbarkeitsmeldung oder dem Mail-Log."
 
 msgid "All: a mail must meet every condition. Any: one of them is enough; the time span and your domains always apply."
 msgstr "Alle: eine Mail muss jede Bedingung erfüllen. Eine davon: eine reicht; der Zeitraum und Ihre Domains gelten immer."
@@ -16350,3 +16428,9 @@ msgstr "Pakete prüfen"
 
 msgid "Health check"
 msgstr "Gesundheitscheck"
+
+msgid "The master waits: {}"
+msgstr "Der Master wartet: {}"
+
+msgid "Too many failed logins, try again later."
+msgstr "Zu viele fehlgeschlagene Anmeldungen, bitte später erneut versuchen."

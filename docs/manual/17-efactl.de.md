@@ -126,6 +126,7 @@ Befehle mit *ändert* ändern das System, die anderen lesen nur. Titel ohne deut
 | `search-delete` | Gespeicherte Suchen: eine löschen *(ändert)* |
 | `maillog-search` | Mail-Log: suchen |
 | `maillog-live` | Mail-Log: live |
+| `mail-trace` | Warum abgelehnt? Der Weg einer Mail Schritt für Schritt |
 | `sender-action-check` | Absender einer Mail: was Erlauben oder Sperren tun würde |
 | `sender-action` | Absender einer Mail: erlauben oder sperren *(ändert)* |
 | `gdpr-export` | DSGVO: alles zu einer Mailadresse (Art. 15) |

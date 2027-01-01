@@ -312,7 +312,7 @@ class WriteCommandTests(unittest.TestCase):
         self.assertEqual(self.run_cmd('queue-flush', '--confirm', 'yes'), {'flushed': True})
         self.assertTrue(self.system.ran('postqueue', '-f'))
         with mock.patch.object(efactl, '_held_mail', lambda: [{'id': '4XyZ1k2LmNz'}]):
-            self.assertEqual(self.run_cmd('quarantine-delete', '--id', '4XyZ1k2LmNz', '--confirm', 'yes'), {'deleted': '4XyZ1k2LmNz'})
+            self.assertEqual(self.run_cmd('quarantine-delete', '--id', '4XyZ1k2LmNz', '--confirm', 'yes'), {'deleted': '4XyZ1k2LmNz', 'deleted_for': [], 'still_held_for': 0})
             self.assertTrue(self.system.ran('postsuper', '-d', '4XyZ1k2LmNz'))
             self.refused('quarantine-delete', '--id', '4AbC', '--confirm', 'yes')
             self.refused('quarantine-delete', '--id', '-d ALL', '--confirm', 'yes')

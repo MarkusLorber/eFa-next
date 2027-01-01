@@ -228,17 +228,34 @@ class TLSServer(ThreadingHTTPServer):
     """The TLS handshake of each connection in its own thread and with a time limit, which stays for the request: a client
     that connects and says nothing cannot stop the accept loop, nor keep a thread."""
     ssl_context = None
+    # Audit 2026-12-31: the time limit holds for each read, so a client that sends a byte now and then keeps its thread; this
+    # many connections per address and in all, the rest is closed at once (no thread, no memory without end).
+    per_source, total = 16, 256
+    open_count, count_lock = {}, threading.Lock()
 
     def finish_request(self, request, client_address):
-        request.settimeout(CONNECTION_SECONDS)
+        source = str(client_address[0])
+        with self.count_lock:
+            if self.open_count.get(source, 0) >= self.per_source or sum(self.open_count.values()) >= self.total:
+                return
+            self.open_count[source] = self.open_count.get(source, 0) + 1
         try:
-            connection = self.ssl_context.wrap_socket(request, server_side=True)
-        except OSError:  # no TLS, a failed handshake or the time limit
-            return
-        try:
-            self.RequestHandlerClass(connection, client_address, self)
+            request.settimeout(CONNECTION_SECONDS)
+            try:
+                connection = self.ssl_context.wrap_socket(request, server_side=True)
+            except OSError:  # no TLS, a failed handshake or the time limit
+                return
+            try:
+                self.RequestHandlerClass(connection, client_address, self)
+            finally:
+                connection.close()
         finally:
-            connection.close()
+            with self.count_lock:
+                left = self.open_count.get(source, 1) - 1
+                if left > 0:
+                    self.open_count[source] = left
+                else:
+                    self.open_count.pop(source, None)
 
 
 class Server(TLSServer):
@@ -300,6 +317,14 @@ def tls_self_test(server_class):
             except OSError:
                 pass
         assert time.time() - started < 4, 'the second client waited for the silent one'
+        # Audit 2026-12-31: at most per_source connections of one address; one more is closed at once.
+        saved_limit, server_class.per_source = server_class.per_source, 1
+        try:
+            with socket.create_connection(server.server_address, timeout=5) as third:
+                third.sendall(b'x')
+                assert third.recv(100) == b'', 'a connection over the limit is closed at once'
+        finally:
+            server_class.per_source = saved_limit
     finally:
         silent.close()
         server.shutdown()

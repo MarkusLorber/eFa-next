@@ -112,6 +112,26 @@ class Rollout(Base):
             now += 600
         self.assertEqual((action, installs), ('self', ['n1', 'n2', 'n3']), 'the master goes last')
 
+    def test_an_older_master_the_version_file_and_a_record_without_started(self):
+        """2026-12-31: a master on 6.0.0.9, its first node done on eFa-6.0.0.10; the record stayed at index 0 without healthy_since."""
+        e = self.efactl
+        nodes = {'node-a': {}}
+        status = {'node-a': {'version': 'eFa-6.0.0.10', 'down': [], 'status': 'ok', 'update': {'job': 'r-0c59', 'state': 'done'}}}
+        for record in ({'job': 'r-0c59', 'phase': 'running', 'order': ['node-a'], 'index': 0, 'healthy_since': None, 'version': 'v6.0.0.10', 'started': 0},
+                       {'job': 'r-0c59', 'phase': 'running', 'order': ['node-a'], 'index': 0, 'healthy_since': None, 'version': 'v6.0.0.10'}):
+            state = dict(record)
+            self.assertEqual(e.cluster_update_next(state, nodes, status, 100, 1), ('wait', 'node-a'), 'healthy: its window, no second install')
+            self.assertIsNone(state['waiting'])
+            self.assertEqual(e.cluster_update_next(state, nodes, status, 100 + HOUR, 1), ('self', None), 'after the window the master')
+        state = {'job': 'r-1', 'phase': 'running', 'order': ['node-a'], 'index': 0, 'version': 'v6.0.0.10', 'started': 0}
+        older = {'node-a': {**status['node-a'], 'version': 'eFa-6.0.0.9', 'update': {'job': 'r-1', 'state': 'done'}}}
+        self.assertEqual(e.cluster_update_next(state, nodes, older, 60, 1), ('wait', 'node-a'))
+        self.assertEqual(state['waiting'], 'node-a: version eFa-6.0.0.9, expected v6.0.0.10', 'a hang is not silent')
+        e.cluster_update_next(state, nodes, {'node-a': None}, 60, 1)
+        self.assertEqual(state['waiting'], 'node-a: not reachable')
+        self.assertEqual(e.cluster_update_next({'job': 'r-2', 'order': ['node-a'], 'index': 0, 'version': 'v6.0.0.10'}, nodes, status, 60, 1),
+                         ('install', 'node-a'), 'another job: install')
+
     def test_a_failed_step_or_no_answer_stops_it(self):
         e = self.efactl
         nodes = {'n1': {}, 'n2': {}}
@@ -133,6 +153,123 @@ class Rollout(Base):
             self.assertIsNone(e._rollout_due({}, update, {**policy, 'os': 'security'}, lambda: [0, 0], 0, True), 'nothing to install')
             self.assertIsNone(e._rollout_due({}, update, {**policy, 'os': 'all'}, lambda: [1], 0, False), 'only in the maintenance window')
             self.assertIsNone(e._rollout_due({'since': 0}, update, {**policy, 'os': 'all'}, lambda: [1], 10 * HOUR, True), 'once a day')
+
+
+class SecurityAtOnce(Base):
+    """Hans 2026-12-31: a release that fixes a CVE installs at once (not in off), and members behind a security release of
+    the master follow it at once."""
+
+    def setUp(self):
+        super().setUp()
+        e = self.efactl
+        for name, value in (('CLUSTER_UPDATE_FILE', 'cluster-update.json'), ('CLUSTER_UPDATE_STATE', 'cluster-update-state.json')):
+            patcher = mock.patch.object(e, name, os.path.join(self.folder, value))
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        for name, value in (('_update_available', lambda update, verified_only=True: bool(update.get('latest'))),
+                            ('_rollout_mark', lambda running: None)):
+            patcher = mock.patch.object(e, name, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def test_the_release_notes_name_it(self):
+        e = self.efactl
+        self.assertTrue(e.release_info({'tag_name': 'v6.0.0.11', 'body': 'rspamd 4.3.5 (EFA-2026-010)'})['security'])
+        self.assertTrue(e.release_info({'tag_name': 'v6.0.0.11', 'body': 'fixes CVE-2026-76421'})['security'])
+        self.assertFalse(e.release_info({'tag_name': 'v6.0.0.11', 'body': 'Faster pages.'})['security'])
+
+    def test_a_single_server_skips_the_window_only_for_security(self):
+        e = self.efactl
+        self.assertEqual(e.SECURITY_AUTO_MODES, ('auto', 'notify'), 'Hans 2026-12-31: notify too')
+        release = {'latest': 'v6.0.0.11', 'security': True}
+        self.assertTrue(e.security_install_now({**release, 'mode': 'auto'}))
+        self.assertTrue(e.security_install_now({**release, 'mode': 'notify'}))
+        self.assertFalse(e.security_install_now({**release, 'mode': 'off'}), 'off stays manual')
+        self.assertFalse(e.security_install_now({**release, 'security': False, 'mode': 'auto'}), 'a plain release waits for the window')
+        self.assertFalse(e.security_install_now({**release, 'mode': 'auto', 'security_tried': 'v6.0.0.11'}), 'once per version')
+        self.assertFalse(e.security_install_now({**release, 'mode': 'auto'}, force=True), 'a forced run installs anyway')
+        with mock.patch.object(e, 'SECURITY_AUTO_MODES', ('auto',)):
+            self.assertFalse(e.security_install_now({**release, 'mode': 'notify'}), 'one constant decides notify')
+
+    def test_members_behind_a_security_release(self):
+        e = self.efactl
+        statuses = {'n1': {'version': 'eFa-6.0.0.10'}, 'n2': {'version': 'eFa-6.0.0.11'}, 'n3': None, 'n4': {'version': ''}}
+        self.assertEqual(e.security_behind('eFa-6.0.0.11', statuses, ['v6.0.0.11']), ['n1'])
+        self.assertEqual(e.security_behind('eFa-6.0.0.12', statuses, ['v6.0.0.11']), ['n1'], 'a fix in the span counts')
+        self.assertEqual(e.security_behind('eFa-6.0.0.12', {'n1': {'version': 'eFa-6.0.0.11'}}, ['v6.0.0.11']), [], 'already past the fix')
+        self.assertEqual(e.security_behind('eFa-6.0.0.11', statuses, []), [], 'no security release: the staged way')
+
+    def test_the_urgent_rollout_only_for_the_members_behind(self):
+        e = self.efactl
+        steps = []
+        statuses = lambda: {'n1': {'version': 'eFa-6.0.0.10'}, 'n2': {'version': 'eFa-6.0.0.11'}}
+        update = {'latest': 'v6.0.0.11', 'security': True}
+        with self.role('master'), mock.patch.object(e, '_update_installed', lambda: 'eFa-6.0.0.11'), \
+                mock.patch.object(e, 'cluster_update_step', lambda start=None: steps.append(start)):
+            self.assertIsNone(e._behind_rollout(update, {'mode': 'off'}, statuses, now=10 * HOUR), 'off: nothing')
+            self.assertIsNone(e._behind_rollout({**update, 'security': False}, {'mode': 'auto'}, statuses, now=10 * HOUR), 'no security release')
+            self.assertEqual(e._behind_rollout(update, {'mode': 'notify'}, statuses, now=10 * HOUR)['members'], ['n1'])
+            state = e._json_read(e.CLUSTER_UPDATE_STATE, {})
+            self.assertEqual((state['order'], state['nodes_only'], state['self_done'], state['urgent'], state['version']),
+                             (['n1'], True, True, True, 'eFa-6.0.0.11'))
+            self.assertIsNone(e._behind_rollout(update, {'mode': 'auto'}, statuses, now=10 * HOUR + 60), 'one runs already')
+            e._json_write(e.CLUSTER_UPDATE_STATE, {**state, 'phase': 'stopped'})
+            self.assertIsNone(e._behind_rollout(update, {'mode': 'auto'}, statuses, now=20 * HOUR), 'a stopped one waits for an admin')
+            e._json_write(e.CLUSTER_UPDATE_STATE, {})
+            e._json_write(e.CLUSTER_UPDATE_FILE, {'urgent_auto': False, 'urgent_explicit': True})
+            self.assertIsNone(e._behind_rollout(update, {'mode': 'auto'}, statuses, now=20 * HOUR), 'the switch off')
+        nodes = {'n1': {}}
+        done = {'job': 'r-1', 'version': 'eFa-6.0.0.11', 'order': ['n1'], 'index': 0, 'started': 0, 'self_done': True, 'nodes_only': True,
+                'urgent': True, 'phase': 'running'}
+        healthy = {'n1': {'version': 'eFa-6.0.0.11', 'update': {'job': 'r-1', 'state': 'done'}}}
+        self.assertEqual(e.cluster_update_next(done, nodes, healthy, 10, 1), ('wait', 'n1'))
+        self.assertEqual(e.cluster_update_next(done, nodes, healthy, 200, 1), ('done', None), 'no step and no check of the master')
+        self.assertEqual(done['phase'], 'done')
+
+
+class SecurityCheckTimer(Base):
+    """Hans 2026-12-31 ("bei einem release mit cve ist das in 15 minuten zu prüfen"): efa-update-check, every 15 minutes."""
+
+    def setUp(self):
+        super().setUp()
+        e = self.efactl
+        patcher = mock.patch.object(e, 'UPDATE_LOCK', os.path.join(self.folder, 'update.lock'))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.calls = []
+        for name in ('_update_fetch_latest', '_update_verify', '_update_note'):
+            patcher = mock.patch.object(e, name, lambda state, name=name: self.calls.append(name))
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def run_as(self, role, mode, security=True):
+        e = self.efactl
+        state = {'mode': mode, 'latest': 'v6.0.0.11', 'security': security, 'days': ['sun'], 'time': '03:00', 'last_check': '', 'notified': ''}
+        installed = []
+        with self.role(role), mock.patch.object(e, '_update_state', lambda: dict(state)), mock.patch.object(e, '_update_policy', lambda: {'mode': mode, 'os': 'security'}), \
+                mock.patch.object(e, '_update_available', lambda update, verified_only=True: True), mock.patch.object(e, 'update_staged', lambda: False), \
+                mock.patch.object(e, '_security_install', lambda st: installed.append(st['latest']) or 'Installed'), \
+                mock.patch.object(e, '_urgent_auto', lambda *a: {'update': 'urgent rollout started'}), mock.patch.object(e, '_behind_rollout', lambda *a: None):
+            return e.update_check_security(None), installed
+
+    def test_the_timer_unit(self):
+        timer = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'next', 'usr', 'lib', 'systemd', 'system', 'efa-update-check.timer')
+        with open(timer, encoding='utf-8') as f:
+            text = f.read()
+        self.assertIn('OnCalendar=*:0/15', text)
+
+    def test_off_and_members_do_nothing(self):
+        self.assertEqual(self.run_as('none', 'off'), ({'check': 'nothing to do here'}, []))
+        self.assertEqual(self.run_as('client', 'auto'), ({'check': 'nothing to do here'}, []))
+        self.assertEqual(self.calls, [], 'not even a request to the release source')
+
+    def test_a_single_server_installs_a_security_release(self):
+        self.assertEqual(self.run_as('none', 'notify')[1], ['v6.0.0.11'])
+        self.assertEqual(self.calls[:3], ['_update_fetch_latest', '_update_verify', '_update_note'])
+        self.assertEqual(self.run_as('none', 'auto', security=False), ({'check': 'no security release to install'}, []), 'a plain release waits for the window')
+
+    def test_the_master_starts_the_urgent_rollout(self):
+        self.assertEqual(self.run_as('master', 'auto'), ({'check': 'urgent rollout started'}, []))
 
 
 class Lease(Base):

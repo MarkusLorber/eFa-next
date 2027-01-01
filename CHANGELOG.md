@@ -1,5 +1,73 @@
 # Changelog
 
+## 6.0.0.11 (2027-01-01)
+
+Security update (EFA-2026-011): content disarm of active PDFs, HTML links and macros in zips, tenant separation of the mail
+log, the search and the quarantine, a change of an HA node only as its login, a wait per login name after failed logins,
+security releases installed at once (found within 15 minutes), and the way of a mail step by step (mail-trace).
+
+### Upgrade notes
+- Security releases are installed at once, except in mode off: in *notify* (the default) and *auto* a release that fixes a
+  CVE or names an eFa-next advisory (EFA-yyyy-nnn) installs at once, outside the maintenance window, with backup, health check
+  and rollback, once per version. Set the mode to off to keep every install manual.
+- New timer `efa-update-check.timer`: asks the release source every 15 minutes (ETag, no telemetry) and does nothing else;
+  in mode off and on members of a cluster it does nothing. The setup enables it.
+- Cluster: the urgent rollout is on after the update, also where it was stored as off by the old default; an off set by an
+  admin with `--urgent off` stays off. Switch it off with `efactl cluster-update-set --mode on --urgent off`. Security updates
+  of the operating system start it too, and members behind a security release the master runs follow it at once.
+- Cluster in HA mode: the master runs a change of a node as the login that made it, with its rights and scope, and takes that
+  login only with its own ticket (given at the password login on the node). A change by root on the console of a node, by
+  single sign-on or from a node older than 6.0.0.11 is refused: make it on the master, and update the nodes soon after it.
+- Limited admins (tenants, domains) see in the mail log, the search, the live log, the header export, the mail page and the
+  trace only mail of their own: a mail with a sender of their domain to another customer of this server no longer counts as
+  theirs (a sender is forgeable). Without the right to see subjects the search does not search them either.
+- A limited admin releases or deletes a held mail only for the own recipients; a mail that also went to another customer of
+  this server stays held for that customer. The super admin acts for all recipients left.
+- Failed logins of the web interface and the portal are counted per login name in the database: from the 5th failure in a row
+  each further try waits 2^n seconds, at most 15 minutes, from any address and over a restart; unlocking the user ends it.
+- efa-cdr: an unencrypted zip attachment is cleaned one level deep (Office macros removed, active PDFs cleaned, files that
+  cannot be cleaned replaced by a note); encrypted zips and archives in archives are only noted in the CDR header.
+- `efactl web-harden` (run by the update) writes the nginx include of the rspamd view again (A8 below).
+
+### Security
+- Content disarm (A1, high): active PDFs passed uncleaned when a name hid its letters as `#xx` (`/J#61vaScript`), a `%`, `{`
+  or `}` followed the name, or the header was not at the very start (readers look in the first 1024 bytes). Every PDF with
+  such names, object streams or an active name now goes through qpdf.
+- Content disarm (V4): the HTML of a mail is read with html.parser: `&#106;avascript:`, a tab inside the scheme, `ONCLICK`
+  and `xlink:href` are disarmed as a mail program reads them; every other byte of the part stays as it was.
+- Content disarm (V5): a `.docm` in a zip kept its macros; plain zips are cleaned one level deep (see the upgrade notes).
+- Zip bomb (A4): an Office file with macros unpacks to at most 256 MB and 10,000 parts; more is replaced, never let through.
+- Tenant separation (A2, A5, V1): see the upgrade notes; the SQL filter of a domain matched `x@a.example-shop.net` of another
+  customer, and the limit of the search counted foreign rows before they were left out.
+- Subjects (A3): without the right to see subjects a search by words of the subject showed which mails matched.
+- Complaint reports (A6): an ARF report counted only with exactly one Authentication-Results header of this host; a second
+  forged one put any recipient on the list of bulk mail.
+- Cluster port and DKIM API (A7): at most 16 connections per address and 256 in all (a slow client held a thread for ever).
+- Admin allowlist (A8): without the proxy key of nginx efa-web counted every browser as 127.0.0.1; it now fails closed, and
+  the auth location of the rspamd view has the include too.
+- Offline update (A9): a bundle is unpacked within its limit (4 GB) already while it is read.
+- Export (A10): a finished export is handed out only while the login still has the right to export.
+- HA mode (V2): a node handed changes to the master with the rights of root; see the upgrade notes.
+- Logins (V3): password guessing spread over many addresses is slowed per name; see the upgrade notes.
+
+### New and fixed
+- Mail trace, the way of a mail step by step: `efactl mail-trace` (a mail by `--id` or `--qid`, or a search by sender,
+  recipient, @domain, IP or day; also mail rejected before any check), the section *Why? Step by step* on the page of a mail
+  and the card *Why rejected?* on the mail log page. Each step: result, rule, the answer to the sender and the log line.
+  Limited admins see only their own domains, subjects only with the right, log lines only within the pseudonym days.
+- Staged rollout: a record of an older master without the time of its step installs no node twice, and the master writes
+  why it waits (not reachable, its update runs, version X expected Y); `cluster-update-status` and the Update card show it.
+- Cluster: a value with a leading `-` of a handed-on change or a command of the master is passed as `--name=value` (B1).
+- efa-unlock: a broken Content-Length ends as too large or empty instead of a traceback (B2).
+
+### Compliance file: changes against 6.0.0.10
+- No status changed, no control added or removed. Scope reworded with new evidence: CRA Annex I 2(2) (6 -> 7, security
+  releases at once), NIS2 Art. 21(2)(e) (10 -> 12, security releases within 15 minutes, urgent rollout of a cluster),
+  PCI DSS 8.3.4 (8 -> 9, wait per login name in the database), NIST SP 800-53 AC-3 (7 -> 9, release per recipient of a
+  limited admin, HA change as its login), NIST SP 800-53 SI-3 (scope only, CDR of HTML, zips and PDFs).
+- Now 143 covered, 9 partial, 0 not covered, 12 out of scope. Made with `scripts/compliance_diff.py` against
+  `compliance/eFa-next-6.0.0.10.compliance.json`. No legally binding statement; see DISCLAIMER.md.
+
 ## 6.0.0.10 (2026-12-30)
 
 rspamd 4.3.5 (EFA-2026-010), ClamAV 1.4.7 on EL9, the staged update of a cluster (version check, progress bar, urgent update), the threat

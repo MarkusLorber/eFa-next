@@ -41,11 +41,16 @@ def _known(domain):
 
 def trusted(message, host):
     """The signing domain of a known feedback loop that passed DKIM or DMARC, from the Authentication-Results this host wrote
-    (its authserv-id); '' otherwise."""
+    (its authserv-id); '' otherwise. Audit 2026-12-31: rspamd adds exactly one such header and removes only the first one a
+    sender brought along, so a second one in the mail is a forgery that survived: then nothing counts."""
+    own = []
     for value in message.get_all('Authentication-Results') or []:
         text = ' '.join(str(value).split())
-        if not host or text.split(';', 1)[0].strip().lower() != host:
-            continue
+        if host and text.split(';', 1)[0].strip().lower() == host:
+            own.append(text)
+    if len(own) != 1:
+        return ''
+    for text in own:
         for method, domain in re.findall(r'\b(dkim|dmarc)=pass\b[^;]*?\b(?:header\.d|header\.from)=([A-Za-z0-9.-]+)', text, re.I):
             if _known(domain):
                 return domain.lower()
@@ -128,6 +133,9 @@ def self_test():
     assert report(auth.replace(b'hotmail.com', b'evil.example') + bare, host) is None, 'not a known feedback loop'
     assert report(auth.replace(b'dkim=pass', b'dkim=fail').replace(b'dmarc=pass', b'dmarc=fail') + bare, host) is None, 'no pass'
     assert report(b'Authentication-Results: mx.own.example; dkim=pass header.d=fbl.mail.yahoo.com\r\n' + bare, host)[0] == 'abuse'
+    # Audit 2026-12-31: a forged header of this host next to the real one (rspamd removes only the first): nothing counts.
+    forged = b'Authentication-Results: mx.own.example; dkim=fail header.d=evil.example\r\n'
+    assert report(forged + auth + bare, host) is None and report(auth + auth + bare, host) is None, 'two results of this host'
     store = efa_redis.Memory()
     count(report(raw, host), store, now=0)
     assert store.data['efa:arf:days'] == {'1970-01-01': 1} and store.data[SENDERS] == {'own.example': 1}

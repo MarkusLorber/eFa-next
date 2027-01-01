@@ -33,7 +33,7 @@ CARD = {
     'audit-search': 'Every change on this server: who, what, when, the old and the new value.',
     'audit-strict-status': 'Whether the strict audit mode is on, its files and the state of the signed chain.',
     'audit-verify': 'Checks the strict audit log: every entry, the chain between them and the signature of each file.',
-    'autoupdate-set': 'Whether eFa-next updates only notify you or install by themselves in the maintenance window, with backup, health check and rollback on failure.',
+    'autoupdate-set': 'Whether eFa-next updates only notify you or install by themselves in the maintenance window, with backup, health check and rollback on failure. Security releases are installed at once, except in mode off.',
     'autoupdate-status': 'The state of eFa-next updates and the update policy of the operating system (dnf-automatic on a host alone; in a cluster the staged rollout of the master).',
     'backup-hsm-set': 'Signs the backups with a key in a hardware security module (PKCS#11) instead of a software key.',
     'fim-status': 'The file check: the files of the configuration changed outside efactl (an editor, another program) that no admin accepted yet.',
@@ -287,6 +287,9 @@ CARD = {
     'mailreport-yesterday': 'The mail figures of yesterday.',
     'maintenance-set': 'In maintenance mode the service monitor does not restart stopped services. Switch it off when you are done.',
     'mariadb-repair': 'Repairs and optimizes all databases. Mail stays queued meanwhile.',
+    'mail-trace': ('Why was a mail rejected, or why was it accepted and handed on? Shows the way of a mail step by step: the connection test, '
+                   'the SMTP dialog, the content check, the quarantine and the delivery, each with its reason. Finds also mail that was '
+                   'rejected before any check and is therefore not in the mail log; reads the mail log of the last days.'),
     'message-search': 'Searches all mail in the log with several filters at once, on the page or as a CSV or JSON file.',
     'message-size-set': 'The largest mail this server accepts, in both directions. Larger mail is refused with a clear message to the sender.',
     'milter-chain-set': 'The order of the milters by port, for site-specific milters. rspamd (11332) and the health milter (8999) must stay in.',
@@ -856,7 +859,7 @@ FIELD = {
         'first': 'The node that goes first; empty for the first by name.',
         'mode': 'Switches staged updates on or off.',
         'window': 'How long each node must stay healthy before the next one installs: 15 or 30 minutes, 1, 2 or 4 hours.',
-        'urgent': 'On: an eFa-next release marked as security update starts the urgent update by itself (only with automatic updates on Install by itself). The master then looks for releases every hour.',
+        'urgent': 'On (the default): an eFa-next release marked as security update (not with eFa-next updates off), or open security updates of the operating system on a member (unless the operating system is off), start the urgent update by itself, also outside the maintenance window; of the packages only the security updates, once per set of errata. Security releases are found within 15 minutes.',
     },
     'cluster-update-urgent': {
         'confirm': 'Tick it: every member installs now, also outside the maintenance window.',
@@ -1405,6 +1408,13 @@ FIELD = {
     },
     'maintenance-set': {
         'mode': 'Switches maintenance mode on or off.',
+    },
+    'mail-trace': {
+        'sender': 'The envelope sender, such as anna@example.org, or @example.org for the whole domain.',
+        'rcpt': 'The recipient, such as office@example.com, or @example.com for the whole domain.',
+        'ip': 'The address of the sending server, as an exact IPv4 or IPv6 address.',
+        'date': 'The day of the mail; the search covers one day.',
+        'qid': 'The queue ID of a mail, from a header, a bounce or the mail log.',
     },
     'message-search': {
         'match': 'All: a mail must meet every condition. Any: one of them is enough; the time span and your domains always apply.',

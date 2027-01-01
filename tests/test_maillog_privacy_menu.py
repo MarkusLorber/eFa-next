@@ -136,8 +136,8 @@ class LiveFilter(unittest.TestCase):
         found, seen = self.search(rows, identity, after_id='41')
         sql, params = seen[0]
         self.assertIn('id > %s', sql)
-        self.assertIn('(rcpt LIKE %s OR sender LIKE %s)', sql)
-        self.assertEqual(params, ('%@tenant.example%', '%@tenant.example%', 41, 100))
+        self.assertIn('(rcpt LIKE %s OR rcpt LIKE %s OR sender LIKE %s)', sql)
+        self.assertEqual(params, ('%@tenant.example', '%@tenant.example,%', '%@tenant.example', 41, 100))
         self.assertEqual([mail['id'] for mail in found['mails']], [50])
 
     def test_not_shown_in_the_web_form(self):

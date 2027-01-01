@@ -15,6 +15,11 @@ it on.
 - Never banned: localhost, the relay networks, the allowlist of the firewall, the cluster nodes and the own list of the
   address-harvesting ban. Save the lockout again after you change these.
 - There is no lockout per account on purpose: anybody could then keep the admin out by guessing wrong with the admin name.
+  Instead each login name waits after failed logins (6.0.0.11): from the 5th failure in a row each further try of that name
+  waits 2, 4, 8 ... seconds, at most 15 minutes, from any address and also after a restart; a try within the wait is refused
+  with "Too many failed logins, try again later." and not counted. An unknown name waits the same, so the answer tells
+  nothing about which names exist; the database keeps only a hash of the name, for a day. A good login sets it back, and
+  so does unlocking the user (Users, lock or unlock: on). The 5th failure in a row is noted in the audit log.
   The web interface also blocks an address after 5 failed logins for 5 minutes and answers every failed login after a fixed
   second; efa-sasl (port 587) also stops a login name after 5 failures in 10 minutes, from any address. Every admin has 2FA
   (6.0.0.6.7). The compensating control for PCI DSS 8.3.4 and NIST AC-7: docs/compliance/compensating-controls.md.

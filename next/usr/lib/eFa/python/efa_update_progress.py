@@ -209,7 +209,9 @@ def rollout_view(state, window_hours, node, own, now):
             'version': state.get('version'), 'os': state.get('os'), 'since': state.get('since'), 'current': current, 'step': step,
             'number': (len(order) + 1 if current == 'master' else index + 1) if current else None, 'count': parts,
             'members': members, 'node_percent': node_percent, 'node_label': node_label, 'health_left': health_left,
-            'window_hours': window_hours, 'reason': (str(reason)[:300] if reason else None), 'urgent': bool(state.get('urgent'))}
+            'window_hours': window_hours, 'reason': (str(reason)[:300] if reason else None), 'urgent': bool(state.get('urgent')),
+            # Why the master waits for the member of now (not reachable, its update runs, another version), or None.
+            'waiting': (str(state['waiting'])[:300] if result == 'running' and state.get('waiting') else None)}
 
 
 def durations_after(progress):

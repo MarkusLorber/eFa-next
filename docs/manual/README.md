@@ -1,4 +1,4 @@
-# eFa-next manual (6.0.0.6)
+# eFa-next manual (6.0.0.11)
 
 [Deutsch](README.de.md)
 

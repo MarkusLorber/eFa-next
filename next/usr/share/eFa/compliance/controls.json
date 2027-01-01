@@ -648,8 +648,8 @@
      "title_de": "Schwachstellen behandeln und beheben",
      "status": "covered",
      "owner": "efa-next",
-     "scope": "CVE watch every 15 minutes, signed advisories, security updates; until a fixed package exists, pre-patch mitigations of a signed hotfix with a fixed lift condition.",
-     "scope_de": "CVE-Überwachung alle 15 Minuten, signierte Advisories, Sicherheitsupdates; bis ein korrigiertes Paket existiert, Vorab-Abschwächungen durch einen signierten Hotfix mit fester Aufhebungsbedingung.",
+     "scope": "CVE watch every 15 minutes, signed advisories, security updates; until a fixed package exists, pre-patch mitigations of a signed hotfix with a fixed lift condition. 6.0.0.11: security releases of eFa-next are found within 15 minutes and installed at once unless updates are off.",
+     "scope_de": "CVE-Überwachung alle 15 Minuten, signierte Advisories, Sicherheitsupdates; bis ein korrigiertes Paket existiert, Vorab-Abschwächungen durch einen signierten Hotfix mit fester Aufhebungsbedingung. 6.0.0.11: Sicherheitsreleases von eFa-next werden innerhalb von 15 Minuten gefunden und sofort installiert, außer Updates sind aus.",
      "limits": "Fixes of packages of the distribution come from the distribution.",
      "limits_de": "Korrekturen für Pakete der Distribution kommen von der Distribution.",
      "evidence": [
@@ -678,6 +678,10 @@
       {
        "type": "file",
        "ref": "docs/security/pre-patch-mitigation.md"
+      },
+      {
+       "type": "test",
+       "ref": "test_update_policy.SecurityCheckTimer.test_a_single_server_installs_a_security_release"
       }
      ]
     },
@@ -877,8 +881,8 @@
      "title_de": "Sicherheit bei der Wartung, Umgang mit Schwachstellen",
      "status": "covered",
      "owner": "efa-next",
-     "scope": "CVE watch, update policy with staged rollout, config history; 6.0.0.10: a staged update of a cluster checks the version of each member, shows its progress and stops with the versions named. dnf update takes eFa-next only from its signed repository and with the checks, backup and health check of the updater.",
-     "scope_de": "CVE-Überwachung, Update-Richtlinie mit gestaffeltem Rollout, Konfigurationsverlauf; 6.0.0.10: ein gestaffeltes Update eines Clusters prüft die Version jedes Mitglieds, zeigt den Fortschritt und stoppt mit Nennung der Versionen. dnf update holt eFa-next nur aus dem signierten Repository und mit den Prüfungen, der Sicherung und dem Gesundheitstest des Updaters.",
+     "scope": "CVE watch, update policy with staged rollout, config history; 6.0.0.10: a staged cluster update checks the version of each member, shows its progress and stops with the versions named; dnf update takes eFa-next only from its signed repository with the steps of the updater. 6.0.0.11: a security release is found within 15 minutes and installed at once in auto and notify (backup, health check, rollback); in a cluster the urgent rollout is on by default and members behind follow the master at once.",
+     "scope_de": "CVE-Überwachung, Update-Richtlinie mit gestaffeltem Rollout, Konfigurationsverlauf; 6.0.0.10: ein gestaffeltes Cluster-Update prüft die Version jedes Mitglieds, zeigt den Fortschritt und stoppt mit Nennung der Versionen; dnf update holt eFa-next nur signiert und mit den Schritten des Updaters. 6.0.0.11: ein Sicherheitsrelease wird in 15 Minuten gefunden und in auto und notify sofort installiert (Sicherung, Gesundheitstest, Rückweg); im Cluster ist der Sofort-Rollout standardmäßig an, Mitglieder dahinter folgen dem Master sofort.",
      "limits": "",
      "evidence": [
       {
@@ -922,6 +926,14 @@
       {
        "type": "test",
        "ref": "test_dnf_update.Steps.test_failed_health_goes_back_and_mails"
+      },
+      {
+       "type": "test",
+       "ref": "test_update_policy.SecurityAtOnce.test_a_single_server_skips_the_window_only_for_security"
+      },
+      {
+       "type": "test",
+       "ref": "test_update_policy.SecurityCheckTimer.test_the_master_starts_the_urgent_rollout"
       }
      ]
     },
@@ -1689,8 +1701,8 @@
      "title_de": "Sperre nach fehlgeschlagenen Anmeldungen",
      "status": "partial",
      "owner": "efa-next",
-     "scope": "Lockout per address of web, portal, API and port 587; slowdown per name.",
-     "scope_de": "Sperre je Adresse für Web, Portal, API und Port 587; Verlangsamung je Name.",
+     "scope": "Lockout per address of web, portal, API and port 587; slowdown per name. 6.0.0.11: the slowdown per name is kept in the database (any address, over a restart): from the 5th failure in a row each try waits 2^n seconds, at most 15 minutes, the same for unknown names.",
+     "scope_de": "Sperre je Adresse für Web, Portal, API und Port 587; Verlangsamung je Name. 6.0.0.11: die Verlangsamung je Name steht in der Datenbank (jede Adresse, über einen Neustart): ab dem 5. Fehlversuch in Folge wartet jeder Versuch 2^n Sekunden, höchstens 15 Minuten, ebenso für unbekannte Namen.",
      "limits": "Compensating control documented: no lockout per account on purpose (docs/compliance/compensating-controls.md).",
      "limits_de": "Kompensierende Kontrolle dokumentiert: bewusst keine Sperre je Konto (docs/compliance/compensating-controls.md).",
      "evidence": [
@@ -1727,6 +1739,10 @@
       {
        "type": "file",
        "ref": "docs/compliance/compensating-controls.md"
+      },
+      {
+       "type": "test",
+       "ref": "test_login_delay.LoginDelay.test_waits_grow_per_name_and_a_good_login_sets_back"
       }
      ]
     },
@@ -2298,8 +2314,8 @@
      "title_de": "Durchsetzung des Zugriffs",
      "status": "covered",
      "owner": "efa-next",
-     "scope": "Every efactl command checks the right of the login; the portal is a separate program. 6.0.0.7: the held mail of a cluster; the node that holds a mail checks the rights of the login itself, and the master acts for a login a node names only with a ticket it signed after its own password check (security review F4).",
-     "scope_de": "Jeder efactl-Befehl prüft das Recht der Anmeldung; das Portal ist ein eigenes Programm. 6.0.0.7: die Quarantäne eines Clusters; der Knoten, der eine Mail hält, prüft die Rechte der Anmeldung selbst, und der Master handelt für eine Anmeldung, die ein Knoten nennt, nur mit einem Ticket, das er nach seiner eigenen Passwortprüfung signiert hat (Sicherheitsreview F4).",
+     "scope": "Every efactl command checks the right of the login; the portal is a separate program. 6.0.0.7: the held mail of a cluster; the node that holds a mail checks the rights of the login itself, and the master acts for a login a node names only with a ticket it signed after its own password check (security review F4). 6.0.0.11: a limited admin releases or deletes a held mail only for the own recipients, the others keep it held; in HA mode the master runs a change of a node as the login that made it, only with its own ticket for that login.",
+     "scope_de": "Jeder efactl-Befehl prüft das Recht der Anmeldung; das Portal ist ein eigenes Programm. 6.0.0.7: die Quarantäne eines Clusters; der Knoten, der eine Mail hält, prüft die Rechte der Anmeldung selbst, und der Master handelt für eine Anmeldung, die ein Knoten nennt, nur mit einem Ticket, das er nach seiner eigenen Passwortprüfung signiert hat (Sicherheitsreview F4). 6.0.0.11: ein eingeschränkter Admin gibt eine Mail nur für die eigenen Empfänger frei oder löscht sie nur für sie; im HA-Modus führt der Master die Änderung eines Knotens als deren Anmeldung aus, nur mit seinem Ticket.",
      "limits": "",
      "evidence": [
       {
@@ -2329,6 +2345,14 @@
       {
        "type": "test",
        "ref": "test_cluster_quarantine.Daemon.test_ticket_only_after_the_masters_own_password_check"
+      },
+      {
+       "type": "test",
+       "ref": "test_quarantine_scope_release.ScopedRelease.test_the_admin_of_a_releases_only_for_a"
+      },
+      {
+       "type": "test",
+       "ref": "test_cluster_follow.ForwardedChange.test_v2_the_login_goes_with_its_ticket_and_the_master_takes_no_change_without_one"
       }
      ]
     },
@@ -3297,8 +3321,8 @@
      "title_de": "Schutz vor Schadcode",
      "status": "covered",
      "owner": "efa-next",
-     "scope": "ClamAV, rspamd, CDR. 6.0.0.7 (G7-23): signed YARA rules of the community, loaded only after a test load, a timed load of the final set and a scan of built-in clean mails with no hit; an older or expired bundle is refused (security review F6).",
-     "scope_de": "ClamAV, rspamd, CDR. 6.0.0.7 (G7-23): signierte YARA-Regeln der Community, geladen erst nach einem Testladen, einem zeitgemessenen Laden des endgültigen Satzes und einem Scan eingebauter sauberer Mails ohne Treffer; ein älteres oder abgelaufenes Paket wird abgelehnt (Sicherheitsprüfung F6).",
+     "scope": "ClamAV, rspamd, CDR. 6.0.0.7 (G7-23): signed YARA rules of the community, loaded only after a test load, a timed load of the final set and a scan of built-in clean mails with no hit; an older or expired bundle is refused (security review F6). 6.0.0.11: CDR reads HTML attributes as a mail program does (entities, case, control characters) and cleans plain zips one level deep; active PDFs with escaped names go through qpdf.",
+     "scope_de": "ClamAV, rspamd, CDR. 6.0.0.7 (G7-23): signierte YARA-Regeln der Community, geladen erst nach einem Testladen, einem zeitgemessenen Laden des endgültigen Satzes und einem Scan eingebauter sauberer Mails ohne Treffer; ein älteres oder abgelaufenes Paket wird abgelehnt (Sicherheitsprüfung F6). 6.0.0.11: CDR liest HTML-Attribute wie ein Mailprogramm (Entities, Groß/Klein, Steuerzeichen) und säubert einfache ZIPs eine Ebene tief; aktive PDFs mit maskierten Namen gehen durch qpdf.",
      "limits": "",
      "evidence": [
       {

@@ -13,7 +13,7 @@
 Name:           eFa-next-base
 # Epoch 1 as in eFa-base 1:6.0.0.2: without it, 6.0.0.3 counts as a downgrade.
 Epoch:          1
-Version:        6.0.0.10
+Version:        6.0.0.11
 Release:        1%{?dist}
 Summary:        eFa-next base: service configuration for the mail filter
 License:        AGPL-3.0-or-later
@@ -192,6 +192,9 @@ fi
 %dir %attr(0750,root,root) /var/lib/eFa
 
 %changelog
+* Fri Jan 01 2027 Markus Lorber - 6.0.0.11-1
+- 6.0.0.11: no change of the base packages; see CHANGELOG.md.
+
 * Wed Dec 30 2026 Markus Lorber - 6.0.0.10-1
 - 6.0.0.10: requires rspamd 4.3.5 or newer (EFA-2026-010), on EL9 ClamAV 1.4.7 or newer; see CHANGELOG.md.
 

@@ -8,6 +8,8 @@ Content disarm: Office files lose their macros, PDF files their active content
 The original mail is kept for the admin, who can still deliver it. Mail it cannot read passes unchanged: mail flow first."""
 import base64
 import email
+import html
+import html.parser
 import email.policy
 import email.utils
 import io
@@ -166,7 +168,15 @@ RENAMED = {'docm': 'docx', 'dotm': 'dotx', 'xlsm': 'xlsx', 'xltm': 'xltx', 'pptm
 OLE_MAGIC = b'\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1'
 OLE_VBA = '_VBA_PROJECT'.encode('utf-16-le')
 # The names of active PDF content; renamed to a name of the same length, so no offset in the file moves.
-PDF_ACTIVE = re.compile(rb'/(JavaScript|JS|OpenAction|AA|Launch|EmbeddedFiles|EmbeddedFile|RichMedia|XFA|SubmitForm|ImportData)(?=[\s/<>\[\]()])')
+PDF_ACTIVE = re.compile(rb'/(JavaScript|JS|OpenAction|AA|Launch|EmbeddedFiles|EmbeddedFile|RichMedia|XFA|SubmitForm|ImportData)(?=[\s/<>\[\]()%{}]|$)')
+# Audit 2026-12-31: a name may hide its letters as #xx (/J#61vaScript is /JavaScript to a reader), so any name with #xx goes
+# through qpdf too, which writes every name plainly; % { } end a name as well. Readers find the header in the first 1024 bytes.
+PDF_ESCAPED_NAME = re.compile(rb'/[^\s/<>\[\]()%{}]*#[0-9A-Fa-f]{2}')
+PDF_HEADER_WITHIN = 1024
+
+
+OOXML_MAX_PARTS = 10000
+OOXML_MAX_UNPACKED = 256 * 1024 * 1024
 
 
 class Uncleanable(ValueError):
@@ -191,9 +201,14 @@ def clean_ooxml(data):
 
 
 def _clean_ooxml(source):
+    # Audit 2026-12-31: a zip bomb with a macro part must not fill the memory of the milter. zipfile stops each part at its
+    # stated size (a longer one fails its CRC), so the stated sizes are the limit; more is replaced, never let through.
+    infos = source.infolist()
+    if len(infos) > OOXML_MAX_PARTS or sum(info.file_size for info in infos) > OOXML_MAX_UNPACKED:
+        raise Uncleanable('the Office file unpacks to too much')
     out = io.BytesIO()
     with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as target:
-        for info in source.infolist():
+        for info in infos:
             if VBA_PARTS.search(info.filename):
                 continue
             content = source.read(info.filename)
@@ -210,18 +225,107 @@ def _clean_ooxml(source):
     return out.getvalue()
 
 
+ARCHIVE_ENDINGS = ('zip', '7z', 'rar', 'gz', 'tgz', 'tar', 'bz2', 'xz', 'cab', 'arj', 'lzh', 'iso', 'jar')
+
+
+def clean_zip(data, name, qpdf='qpdf'):
+    """V5 (audit 2026-12-31): a plain zip one level deep: Office files with macros and PDFs with active content in it are
+    cleaned as outside, the zip packed again. An encrypted zip, a nested archive or one beyond the limits of an Office file
+    is only noted, never unpacked. (new zip or None, notes)."""
+    try:
+        source = zipfile.ZipFile(io.BytesIO(data))
+        infos = source.infolist()
+    except (zipfile.BadZipFile, ValueError, NotImplementedError, RuntimeError, EOFError, OSError, zlib.error):
+        return None, []
+    if _office_zip(data):
+        return None, []  # an Office, OpenDocument or Java file is no archive of files
+    if any(info.flag_bits & 0x1 for info in infos):
+        return None, [f'{name}: encrypted archive, not checked']
+    if len(infos) > OOXML_MAX_PARTS or sum(info.file_size for info in infos) > OOXML_MAX_UNPACKED:
+        return None, [f'{name}: archive too large to check']
+    notes, members, changed = [], [], False
+    for info in infos:
+        inner = info.filename.rsplit('/', 1)[-1]
+        ending = inner.rsplit('.', 1)[-1].lower() if '.' in inner else ''
+        if info.is_dir():
+            members.append((info, None))
+            continue
+        try:
+            content = source.read(info)
+        except (zipfile.BadZipFile, zlib.error, EOFError, OSError, NotImplementedError, RuntimeError, ValueError):
+            return None, [f'{name}: archive cannot be read, not checked']
+        new, note = None, None
+        try:
+            if content[:2] == b'PK':
+                new = clean_ooxml(content)
+                if new is not None:
+                    note = f'macros removed from {name}/{inner}'
+                    if ending in RENAMED:
+                        info = _renamed(info, info.filename[:-len(ending)] + RENAMED[ending])
+                elif not _office_zip(content):
+                    note = f'{name}/{inner}: nested archive, not checked'
+            elif ole_macros(content):
+                raise Uncleanable('an Office file with macros that cannot be cleaned')
+            elif pdf_needs_clean(content):
+                new = clean_pdf(content, qpdf)
+                note = f'active content removed from {name}/{inner}' if new is not None else None
+            elif ending in ARCHIVE_ENDINGS:
+                note = f'{name}/{inner}: nested archive, not checked'
+        except (Uncleanable, OSError) as err:
+            info = _renamed(info, info.filename + '.removed.txt')
+            new = f'eFa-next removed {inner}: it had active content that could not be cleaned. Ask your admin for the original.\n'.encode()
+            note = f'{name}/{inner} replaced: active content that cannot be cleaned ({str(err)[:80]})'
+        if note:
+            notes.append(note)
+        changed = changed or new is not None
+        members.append((info, content if new is None else new))
+    if not changed:
+        return None, notes
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as target:
+        for info, content in members:
+            if content is None:
+                target.writestr(info, b'')
+            else:
+                target.writestr(info, content, compress_type=zipfile.ZIP_DEFLATED)
+    return out.getvalue(), notes
+
+
+def _office_zip(data):
+    try:
+        names = zipfile.ZipFile(io.BytesIO(data)).namelist()
+    except (zipfile.BadZipFile, ValueError, NotImplementedError, RuntimeError, EOFError, OSError, zlib.error):
+        return False
+    return '[Content_Types].xml' in names or 'mimetype' in names or 'META-INF/MANIFEST.MF' in names
+
+
+def _renamed(info, filename):
+    copy = zipfile.ZipInfo(filename, info.date_time)
+    copy.external_attr, copy.compress_type = info.external_attr, zipfile.ZIP_DEFLATED
+    return copy
+
+
 def ole_macros(data):
     return data[:8] == OLE_MAGIC and OLE_VBA in data
 
 
+def is_pdf(data):
+    return b'%PDF-' in data[:PDF_HEADER_WITHIN]
+
+
 def pdf_active(data):
-    return data[:5] == b'%PDF-' and bool(PDF_ACTIVE.search(data))
+    return is_pdf(data) and bool(PDF_ACTIVE.search(data))
+
+
+def pdf_needs_clean(data):
+    """Active content, object streams (names inside are compressed) or escaped names: qpdf opens and normalises the file."""
+    return is_pdf(data) and (bool(PDF_ACTIVE.search(data)) or b'/ObjStm' in data or bool(PDF_ESCAPED_NAME.search(data)))
 
 
 def clean_pdf(data, qpdf='qpdf'):
     """A PDF without active content: qpdf opens all object streams, the names are renamed, qpdf writes a clean file again.
     None if it had none, raises OSError if qpdf fails."""
-    if data[:5] != b'%PDF-':
+    if not is_pdf(data):
         return None
     with tempfile.TemporaryDirectory() as folder:
         source, open_copy, result = (os.path.join(folder, name) for name in ('in.pdf', 'open.pdf', 'out.pdf'))
@@ -274,7 +378,7 @@ def disarm(raw, qpdf='qpdf'):
         try:
             if data[:2] == b'PK':
                 cleaned = clean_ooxml(data)
-            elif data[:5] == b'%PDF-' and (pdf_active(data) or b'/ObjStm' in data):
+            elif pdf_needs_clean(data):
                 cleaned = clean_pdf(data, qpdf)
         except (Uncleanable, OSError) as err:
             note = f'{name} replaced: active content that cannot be cleaned ({str(err)[:80]})'
@@ -287,13 +391,19 @@ def disarm(raw, qpdf='qpdf'):
                 note = f'macros removed from {name}'
                 if ending in RENAMED:
                     name = name[:-len(ending)] + RENAMED[ending]
+            else:
+                inside, notes = clean_zip(data, name, qpdf)
+                if inside is not None:
+                    _replace(part, inside, maintype='application', subtype='zip', disposition='attachment', filename=name)
+                done.extend(notes)
+                continue
         elif ole_macros(data):
             note = f'{name} replaced: an Office file with macros that cannot be cleaned'
             _replace(part, f'eFa-next removed the attachment {name}: it contained macros. Ask your admin for the original.\n',
                      disposition='attachment', filename=name + '.removed.txt')
             done.append(note)
             continue
-        elif data[:5] == b'%PDF-' and (pdf_active(data) or b'/ObjStm' in data):
+        elif pdf_needs_clean(data):
             if cleaned is not None:
                 note = f'active content removed from {name}'
         if cleaned is not None:
@@ -313,20 +423,88 @@ def disarm(raw, qpdf='qpdf'):
 
 # 5v (e): active content in HTML mail: scripts, frames, plugins, forms, event handlers, script links and redirects. A mail client
 # should not run them; this takes them out for the domains that ask for it, after rspamd checked DKIM and ARC of the original.
-ACTIVE_BLOCKS = re.compile(r'<(script|iframe|object|embed|applet|frameset)\b.*?</\1\s*>', re.I | re.S)
-ACTIVE_TAGS = re.compile(r'<\s*/?\s*(script|iframe|object|embed|applet|frame|frameset|base|form|input|button|select|textarea)\b[^>]*>', re.I)
-EVENT_ATTRS = re.compile(r"""\s+on[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)""", re.I)
-SCRIPT_LINKS = re.compile(r"""((?:href|src|action|formaction|xlink:href)\s*=\s*)(["']?)\s*(?:javascript|vbscript|data\s*:\s*text/html)[^"'\s>]*\2""", re.I)
-META_REFRESH = re.compile(r"""<meta\b[^>]*http-equiv\s*=\s*["']?refresh[^>]*>""", re.I)
+# V4 (audit 2026-12-31): the HTML is read by html.parser, so attributes count as a mail program reads them: entities decoded
+# (&#106;avascript:), names in any case (ONCLICK), tabs and control characters in a scheme (java&#x09;script:). Only the tags
+# that carry active content are written anew; every other byte of the part stays as it was.
+ACTIVE_BLOCKS = ('script', 'iframe', 'object', 'embed', 'applet', 'frameset')  # gone with their content
+ACTIVE_TAGS = ('frame', 'base', 'form', 'input', 'button', 'select', 'textarea')  # the tag goes, its text stays
+URL_ATTRS = ('href', 'src', 'action', 'formaction', 'xlink:href')
+SCRIPT_SCHEMES = ('javascript:', 'vbscript:', 'data:text/html')
+
+
+class _Disarm(html.parser.HTMLParser):
+    def __init__(self, text):
+        super().__init__(convert_charrefs=False)
+        self.text, self.edits, self.skip, self.lines = text, [], None, [0]
+        for found in re.finditer('\n', text):
+            self.lines.append(found.end())
+
+    def _at(self):
+        line, column = self.getpos()
+        return self.lines[line - 1] + column
+
+    def _start(self, tag, attrs, empty):
+        start = self._at()
+        raw = self.get_starttag_text() or ''
+        end = start + len(raw)
+        if self.skip:
+            self.skip[2] += self.skip[1] == tag and not empty
+            return
+        if tag in ACTIVE_BLOCKS and not empty:
+            self.skip = [start, tag, 1, end]
+            return
+        if tag in ACTIVE_BLOCKS or tag in ACTIVE_TAGS or (tag == 'meta' and any(n == 'http-equiv' and (v or '').strip().lower() == 'refresh' for n, v in attrs)):
+            self.edits.append((start, end, ''))
+            return
+        kept, changed = [], False
+        for name, value in attrs:
+            if name.startswith('on'):
+                changed = True
+                continue
+            if name in URL_ATTRS and re.sub('[\x00-\x20]', '', value or '').lower().startswith(SCRIPT_SCHEMES):
+                value, changed = '#', True
+            kept.append(name if value is None else f'{name}="{html.escape(value, quote=True)}"')
+        if changed:
+            self.edits.append((start, end, '<' + ' '.join([tag, *kept]) + ('/>' if raw.rstrip().endswith('/>') else '>')))
+
+    def handle_starttag(self, tag, attrs):
+        self._start(tag, attrs, False)
+
+    def handle_startendtag(self, tag, attrs):
+        self._start(tag, attrs, True)
+
+    def handle_endtag(self, tag):
+        start = self._at()
+        close = self.text.find('>', start)
+        end = len(self.text) if close < 0 else close + 1
+        if self.skip:
+            if tag == self.skip[1]:
+                self.skip[2] -= 1
+                if not self.skip[2]:
+                    self.edits.append((self.skip[0], end, ''))
+                    self.skip = None
+            return
+        if tag in ACTIVE_BLOCKS or tag in ACTIVE_TAGS:
+            self.edits.append((start, end, ''))
 
 
 def html_disarmed(text):
     """HTML without active content, and whether something was taken out."""
-    new = ACTIVE_BLOCKS.sub('', text)
-    new = ACTIVE_TAGS.sub('', new)
-    new = EVENT_ATTRS.sub('', new)
-    new = SCRIPT_LINKS.sub(lambda m: m.group(1) + '"#"', new)
-    new = META_REFRESH.sub('', new)
+    reader = _Disarm(text)
+    try:
+        reader.feed(text)
+        reader.close()
+    except (AssertionError, ValueError):
+        return text, False
+    if reader.skip:  # an active block that is never closed: its tag goes, as a mail program ends it with the part
+        reader.edits.append((reader.skip[0], reader.skip[3], ''))
+    new, at = [], 0
+    for start, end, replacement in sorted(reader.edits):
+        if start < at:
+            continue
+        new.append(text[at:start] + replacement)
+        at = end
+    new = ''.join(new) + text[at:]
     return new, new != text
 
 
@@ -1007,6 +1185,31 @@ def self_test():
     assert clean_ooxml(b'PK broken') is None
     assert ole_macros(OLE_MAGIC + b'\x00' * 10 + OLE_VBA) and not ole_macros(OLE_MAGIC + b'\x00' * 10)
     assert pdf_active(b'%PDF-1.4\n1 0 obj << /OpenAction 2 0 R >>') and not pdf_active(b'%PDF-1.4\n1 0 obj << /OpenActions >>')
+    # Audit 2026-12-31: escaped names, % and { } after a name, and a header after some bytes are PDFs with active content too.
+    assert pdf_needs_clean(b'%PDF-1.4\n1 0 obj << /J#61vaScript (x) >>') and pdf_needs_clean(b'%PDF-1.4\n<< /JS%c\n(x) >>')
+    assert pdf_needs_clean(b'junk' * 50 + b'%PDF-1.4\n<< /OpenAction 2 0 R >>') and not pdf_needs_clean(b'%PDF-1.4\n<< /Type /Page >>')
+    assert not pdf_needs_clean(b'x' * 1100 + b'%PDF-1.4 /JS (x)'), 'a header after 1024 bytes is no PDF for a reader'
+    assert html_disarmed('<svg/onload=alert(1)><a href="https://x.example/online=1">a</a>')[0] == '<svg><a href="https://x.example/online=1">a</a>'
+    # V4: as a mail program reads the attributes.
+    assert html_disarmed('<a href="&#106;avascript:x()">a</a>')[0] == '<a href="#">a</a>'
+    assert html_disarmed('<a href="java&#x09;script:x()">a</a><a HREF=" JavaScript:y">b</a>')[0] == '<a href="#">a</a><a href="#">b</a>'
+    assert html_disarmed('<p ONCLICK="x()" class="c">t</p>')[0] == '<p class="c">t</p>'
+    assert html_disarmed('<svg><a xlink:href="javascript:x()">s</a></svg>')[0] == '<svg><a xlink:href="#">s</a></svg>'
+    assert html_disarmed('<a href="data:text/html;base64,PHNjcmlwdD4=">d</a>')[0] == '<a href="#">d</a>'
+    assert html_disarmed('<iframe src="x"><p>in</p></iframe><p>out</p><script>if (a<b) x()</script>')[0] == '<p>out</p>'
+    keep = '<!-- c --><p style="color:red">A &amp; B &nbsp;<br><a href="https://x.example/?a=1&b=2">x</a></p>'
+    assert html_disarmed(keep) == (keep, False), 'a harmless part stays byte for byte'
+    assert html_disarmed('<p>a</p>\n<script>x()\n</script>\n<p onclick=y>b</p>')[0] == '<p>a</p>\n\n<p>b</p>'
+    assert html_disarmed('<p>x</p><script>never closed')[0] == '<p>x</p>never closed'
+    bomb = io.BytesIO()
+    with zipfile.ZipFile(bomb, 'w', zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr('word/vbaProject.bin', b'x')
+        archive.writestr('big.xml', b'\0' * (OOXML_MAX_UNPACKED + 1))
+    try:
+        clean_ooxml(bomb.getvalue())
+        raise AssertionError('a zip bomb with macros must be replaced')
+    except Uncleanable:
+        pass
     assert PDF_ACTIVE.sub(lambda m: b'/' + m.group(1)[:-1] + b'_', b'<< /JS (x) /AA << >> /JavaScript 3 0 R >>') == b'<< /J_ (x) /A_ << >> /JavaScrip_ 3 0 R >>'
 
     message = email.message.EmailMessage()
@@ -1048,6 +1251,29 @@ def self_test():
         raise AssertionError('a hidden attachment must not pass')
     except Unwritable:
         pass
+    # V5: a zip one level deep: the docm in it loses its macros, an OLE macro file is replaced, a text stays; a nested or an
+    # encrypted archive is only noted.
+    packed = io.BytesIO()
+    with zipfile.ZipFile(packed, 'w') as archive:
+        archive.writestr('in/report.docm', docm)
+        archive.writestr('old.doc', OLE_MAGIC + b'\x00' * 10 + OLE_VBA)
+        archive.writestr('notes.txt', b'plain')
+        archive.writestr('deeper.zip', ooxml({'a.txt': 'x'}))
+    zipped = email.message.EmailMessage()
+    zipped['From'], zipped['To'], zipped['Subject'] = 'a@x.example', 'b@y.example', 'zip'
+    zipped.set_content('x')
+    zipped.add_attachment(packed.getvalue(), maintype='application', subtype='zip', filename='files.zip')
+    out, notes = disarm(zipped.as_bytes())
+    assert notes[0] == 'macros removed from files.zip/report.docm' and 'old.doc replaced' in notes[1] and 'deeper.zip: nested archive' in notes[2], notes
+    inner = zipfile.ZipFile(io.BytesIO(next(email.message_from_bytes(out, policy=email.policy.default).iter_attachments()).get_content()))
+    assert sorted(inner.namelist()) == ['deeper.zip', 'in/report.docx', 'notes.txt', 'old.doc.removed.txt'], inner.namelist()
+    assert 'word/vbaProject.bin' not in zipfile.ZipFile(io.BytesIO(inner.read('in/report.docx'))).namelist() and inner.read('notes.txt') == b'plain'
+    assert clean_zip(ooxml({'a.txt': 'x', 'b.pdf': '%PDF-1.4 plain'}), 'p.zip') == (None, [])
+    assert clean_zip(docm, 'r.docm') == (None, []), 'an Office file is no archive'
+    locked = bytearray(ooxml({'a.docm': docm}))
+    for at in (6, locked.rfind(b'PK\x01\x02') + 8):
+        locked[at] |= 1  # the encryption flag in the local and the central header
+    assert clean_zip(bytes(locked), 'l.zip') == (None, ['l.zip: encrypted archive, not checked'])
     pdf_mail = email.message.EmailMessage()
     pdf_mail.set_content('x')
     pdf_mail.add_attachment(b'%PDF-1.4 /OpenAction 1 0 R /JavaScript (x)', maintype='application', subtype='pdf', filename='a.pdf')

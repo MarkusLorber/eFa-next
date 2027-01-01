@@ -11,7 +11,7 @@
 %global __brp_python_bytecompile %{nil}
 
 Name:           eFa-next
-Version:        6.0.0.10
+Version:        6.0.0.11
 Release:        1%{?dist}
 Summary:        eFa-next email filter appliance
 License:        AGPL-3.0-or-later
@@ -162,6 +162,11 @@ fi
 %config(noreplace) /etc/cron.d/eFa-Backup.cron
 
 %changelog
+* Fri Jan 01 2027 Markus Lorber - 6.0.0.11-1
+- 6.0.0.11: security update (EFA-2026-011): content disarm of active PDFs, HTML and zips, tenant separation of the mail log
+  and the quarantine, a change of an HA node as its login, a wait per login name, security releases at once (within 15
+  minutes), the way of a mail step by step (mail-trace); see CHANGELOG.md.
+
 * Wed Dec 30 2026 Markus Lorber - 6.0.0.10-1
 - 6.0.0.10: rspamd 4.3.5 at least (EFA-2026-010), staged update of a cluster (version check, progress bar, urgent update),
   threat feed preset openphish, hold reason in the mail queue, faster pages, mails to root and the admins only when needed,

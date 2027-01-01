@@ -126,6 +126,7 @@ Commands marked *writes* change the system; the others only read.
 | `search-delete` | Saved searches: delete one *(writes)* |
 | `maillog-search` | Mail log: search |
 | `maillog-live` | Mail log: live |
+| `mail-trace` | Why rejected? The way of a mail step by step |
 | `sender-action-check` | Sender of a mail: what allow or block would do |
 | `sender-action` | Sender of a mail: allow or block *(writes)* |
 | `gdpr-export` | GDPR: everything about one mail address (Art. 15) |

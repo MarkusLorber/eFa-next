@@ -215,7 +215,8 @@ p.service_enable("efa-cve-watch.timer", start=True)
 p.service_enable("efa-cve-watch.path", start=True)
 p.service_enable("efa-os-check.path", start=True)
 p.service_enable("efa-floor-guard.path", start=True)
-p.service_enable("efa-outbound-hold.timer", start=True)'
+p.service_enable("efa-outbound-hold.timer", start=True)
+p.service_enable("efa-update-check.timer", start=True)'
 # Package 13: the files of this package and of the setup are the new baseline of the file check (only when it is on).
 step /usr/sbin/efactl fim-renew
 

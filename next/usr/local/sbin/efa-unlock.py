@@ -123,7 +123,8 @@ def ole_report(data):
 
 class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
-        length = int(self.headers.get('Content-Length', 0) or 0)
+        value = (self.headers.get('Content-Length') or '0').strip()
+        length = int(value) if value.isascii() and value.isdigit() else 0  # audit 2026-12-31: no traceback for a bad length
         if not 0 < length <= MAX_ARCHIVE * 2:
             self.send_error(413)
             return

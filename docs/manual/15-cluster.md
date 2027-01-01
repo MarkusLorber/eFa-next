@@ -14,6 +14,10 @@ One master, any number of nodes. What is set on the master applies to all nodes.
 | `master-client` | only on the master; a node refuses a change and shows "Managed by …" | the nodes filter on with the last settings |
 | `ha` | on every node: a node hands the change to the master, which runs it and hands it to all | the nodes filter on; changes wait until the master is back |
 
+In `ha` the master runs a change of a node as the login that made it, with its rights and scope (6.0.0.11). It takes that login
+only with its own ticket, which a node gets when the login signs in there with its password. A change by root on the console of
+a node, by single sign-on or from a node older than 6.0.0.11 is refused: make it on the master.
+
 Set it up:
 
 ```bash

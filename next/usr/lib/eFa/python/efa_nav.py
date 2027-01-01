@@ -13,7 +13,7 @@ NAV = [
                 # 6.0.0.6 (Hans): the quick search with Check a mail beside it, the message search with all filters in its own window
         # (Advanced search); what is about privacy is its own page, Privacy & Compliance.
         {'slug': 'log', 'title': 'Mail log', 'sub': 'Search delivered and rejected mail.', 'load': ['my-settings'],
-         'sections': [('', ['maillog-search', 'message-search', 'maillog-live', 'sender-action-check', 'sender-action'])]},
+         'sections': [('', ['maillog-search', 'message-search', 'maillog-live', 'mail-trace', 'sender-action-check', 'sender-action'])]},
                 {'slug': 'quar', 'title': 'Quarantine', 'sub': 'Spam held back in the mail queue instead of delivered.',
          'sections': [('Quarantine', ['quarantine-list', 'quarantine-show', 'quarantine-release', 'quarantine-delete']),
                       ('Settings', ['quarantine-set', 'quarantine-days-set', 'quarantine-purge'], 'advanced'),

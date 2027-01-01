@@ -498,6 +498,9 @@ dl.accgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))
 .upd .bar i{display:block;height:100%;background:var(--lime);transition:width .6s}.upd .upd-now{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;margin:4px 0}
 .upd .steps{display:flex;flex-wrap:wrap;gap:6px;list-style:none;padding:0;margin:8px 0}.upd .steps li{font-size:12.5px;padding:3px 9px;border-radius:12px;background:var(--soft);color:var(--muted)}
 .upd .steps li.done{background:var(--pill-g);color:var(--pill-g-ink)}.upd .steps li.now{background:var(--lime);color:#2b2f1a;font-weight:600}.upd .steps li.failed{background:var(--bad);color:#fff;font-weight:600}
+.trace{margin:0 0 14px}.trace .trace-sum{margin:0 0 4px}ol.trace-steps{padding-left:1.8em;margin:8px 0}ol.trace-steps>li{margin:7px 0;line-height:1.5}
+ol.trace-steps .trace-stage{color:var(--muted);font-size:12.5px;margin-right:4px}ol.trace-steps ul{margin:3px 0 0;padding-left:1.2em;font-size:13px}ol.trace-steps details{margin:2px 0}
+ol.trace-steps pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;margin:4px 0}
 .upd .upd-line{font-family:ui-monospace,monospace;font-size:12.5px;color:var(--muted);margin:4px 0;overflow-wrap:anywhere}.upd .last{border-radius:8px;padding:8px 12px;margin:0 0 12px}
 .upd .last.ok{background:var(--pill-g);color:var(--pill-g-ink)}.upd .last.bad{background:var(--note);color:var(--bad)}.upd pre.upd-log{max-height:24em;overflow:auto;font-size:12px}
 </style></head><body data-yes="{{ _('Yes, do it') }}" data-no="{{ _('Cancel') }}" data-close="{{ _('Close') }}"{% if mailpage is defined %} class="mailpage"{% endif %}><div class="wrap">{% block %}{% endblock %}</div>
@@ -1705,10 +1708,26 @@ LEGAL_PAGE = PAGE.replace(BLOCK, SOLO + """<div class="card"><h2>{{ _('Legal tex
 <p class="h">{{ _('The legal texts of this version are not confirmed yet. Admin pages open after the confirmation; the user portal and the mail flow are not affected.') }}</p>
 <div class="row"><label><input type="checkbox" name="confirm" value="yes" required> {{ legal.confirm.de if lang == 'de' else legal.confirm.en }}</label></div>
 <div class="btns"><button class="p">{{ _('Confirm') }}</button></div></form>{% endif %}</div></main>""")
-MAIL_PAGE = PAGE.replace(BLOCK, """{%- macro mail_download(href, label) -%}{% if reason %}<form method="post" action="{{ href }}" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}">
+# MT-1 (Hans 2026-12-31): the way of a mail step by step, in the mail page and in the result of the card on the Mail log page.
+TRACE_VIEW = """{%- macro trace_view(t, link=true) -%}{% set de = ui_lang() == 'de' %}
+{%- set colour = {'pass': 'g', 'reject': 'b', 'hold': 'w', 'defer': 'w', 'warn': 'w'} %}
+{%- set word = {'pass': _('passed'), 'reject': _('rejected'), 'hold': _('held'), 'defer': _('deferred'), 'warn': _('notice'), 'info': _('info')} %}
+{%- set stage = {'connection': _('Connection'), 'smtp': _('SMTP dialog'), 'accepted': _('Accepted'), 'content': _('Content check'), 'cdr': _('Disarming (CDR)'),
+                 'result': _('eFa-next result'), 'delivery': _('Delivery')} %}
+<div class="trace"><p class="trace-sum"><span class="st {{ colour.get(t.result, '') }}">{{ word.get(t.result, t.result) }}</span> <b>{{ t.summary_de if de else t.summary }}</b></p>
+<p class="h">{{ t.ts }}{% if t.sender %} &middot; {{ t.sender }}{% endif %}{% if t.rcpt %} &rarr; {{ t.rcpt }}{% endif %}{% if t.ip %} &middot; {{ t.ip }}{% endif %}{% if t.qid %} &middot; {{ _('Queue ID') }} <span class="mono">{{ t.qid }}</span>{% endif %}</p>
+<ol class="trace-steps">{% for s in t.steps %}<li><span class="st {{ colour.get(s.result, '') }}">{{ word.get(s.result, s.result) }}</span> <span class="trace-stage">{{ stage.get(s.stage, s.stage) }}</span> {{ s.text_de if de else s.text }}
+{%- if s.symbols %}<ul>{% for item in s.symbols %}<li><span class="mono">{{ item.symbol }}</span> {{ item.score }}{% set meaning = (item.text_de if de and item.text_de else item.text) %}{% if meaning %} &middot; {{ meaning }}{% endif %}</li>{% endfor %}</ul>{% endif %}
+{%- if s.sent %}<br><small>{{ _('The sender got:') }} <span class="mono">{{ s.sent }}</span></small>{% endif %}
+{%- if s.line %}<details><summary>{{ _('Log line') }}</summary><pre>{{ s.line }}</pre></details>{% endif %}</li>{% endfor %}</ol>
+{%- if link and t.maillog_id %}<p><a class="btn s" href="{{ url_for('mail_page', mail_id=t.maillog_id) }}">{{ _('Open the mail') }}</a></p>{% endif %}</div>
+{%- endmacro -%}"""
+MAIL_PAGE = PAGE.replace(BLOCK, TRACE_VIEW + """{%- macro mail_download(href, label) -%}{% if reason %}<form method="post" action="{{ href }}" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}">
 <input type="hidden" name="reason" value="{{ reason }}"><button>{{ label }}</button></form>{% else %}<a class="btn" href="{{ href }}">{{ label }}</a>{% endif %}{%- endmacro -%}
 <script src="{{ url_for('copy_js') }}"></script><main><p class="mback"><a class="btn s" href="{{ back }}">{{ _('Back') }}</a></p>
 <h1>Mail {{ view.mail.id }}</h1><p class="sub">{{ view.mail.ts }} · {{ view.mail.sender }} → {{ view.mail.rcpt }}</p>
+{% if trace %}<details class="section" open><summary>{{ _('Why? Step by step') }}</summary><div class="card" id="mail-trace">{% for t in trace.traces %}{{ trace_view(t, false) }}{% endfor %}
+{% for note in trace.notes %}<p class="h">{{ note.text_de if ui_lang() == 'de' else note.text }}</p>{% endfor %}</div></details>{% endif %}
 <div class="card"><h2>{{ _('Overview') }}</h2><table>{% for key, label in (('subject', _('Subject')), ('action', _('Result')), ('score', _('Score')), ('spf', _('SPF')), ('dkim', _('DKIM')), ('dmarc', _('DMARC')), ('ip', _('Client IP')),
                       ('qid', _('Queue ID')), ('message_id', _('Message-ID')), ('header_from', _('From header')), ('reply_to', _('Reply-To')), ('return_path', _('Return-Path')), ('x_mailer', _('X-Mailer'))) %}
 <tr><td>{{ label }}</td><td>{% if key == 'action' and view.mail.action %}{{ {'no action': _('no action'), 'add header': _('header added'), 'rewrite subject': _('subject rewritten'), 'greylist': _('greylisted'), 'soft reject': _('deferred'), 'reject': _('rejected'), 'virus': _('virus')}.get(view.mail.action, view.mail.action) }}{% else %}{{ view.mail[key] if view.mail[key] is not none else '' }}{% endif %}</td></tr>{% endfor %}
@@ -1791,6 +1810,7 @@ UPDATE_LIVE = """{% set p = u.progress %}{% set ro = u.rollout if u.rollout and 
                  'installing': (_('installs: {}').format(ro.node_label|t) if ro.node_label else _('installs')) ~ (' (' ~ ro.node_percent ~ ' %)' if ro.node_percent is not none else ''),
                  'health': _('checks: healthy twice in a row') if ro.urgent else _('health window')}.get(ro.step, '') %}
 <p class="upd-now" aria-live="polite"><b>{{ ro.percent }} % &middot; {{ _('Step {} of {}: {}').format(ro.number, ro.count, who) }}</b><span>{{ doing }}{% if ro.step == 'health' and ro_left %}, {{ ro_left }}{% endif %}</span></p>
+{% if ro.waiting %}<p class="h upd-wait">{{ _('The master waits: {}').format(ro.waiting) }}</p>{% endif %}
 <ol class="steps">{% for m in ro.members %}<li class="{{ m.state }}">{{ _('this master') if m.master else m.node }}<span class="sr"> ({{ {'done': _('done'), 'now': _('running'), 'failed': _('failed'), 'todo': _('to come')}[m.state] }})</span></li>{% endfor %}</ol>
 {%- set wm = ((ro.window_hours or 1) * 60)|round|int %}
 {% if ro.urgent %}<p class="h">{{ _('Urgent update (security): one member after the other at once, without health window; this master goes last. A member that is not healthy at two checks 2 minutes apart gets its eFa-next version back and stops the rollout.') }}</p>
@@ -1933,7 +1953,7 @@ table.flow td,table.flow th{padding:6px 8px}table.flow td.mono{word-break:break-
 {% elif ['header-privacy-status', 'header-privacy-set', 'tls-partner-list', 'tls-partner-set']|select('in', commands)|list %}<p class="h expert-note">{{ _('More on this page in the expert view:') }} {{ ['header-privacy-status', 'tls-partner-list']|select('in', commands)|list|length or 1 }} {{ viewform('expert', _('Show')) }}</p>{% endif %}
 {%- endmacro -%}
 """
-MAIN = PAGE.replace(BLOCK, FLOW_VIEW + """
+MAIN = PAGE.replace(BLOCK, FLOW_VIEW + TRACE_VIEW + """
 {%- macro show(value, key='') -%}
   {%- if value is none or value == '' -%}<span class="pill">{{ _('none') }}</span>
   {%- elif value is sameas true -%}<span class="pill g">{{ _('yes') }}</span>
@@ -2275,6 +2295,8 @@ data-texts='{{ {'groups': {'mail': _('Mail search'), 'page': _('Pages'), 'action
 {% if not wizard %}
 {% if result is not none and result_name in short_results %}<div class="card done" role="status"><p>{{ short_results[result_name]|t }}</p></div>
 {% elif result is not none and page.slug == 'flow' and result_name in commands and commands[result_name].writes %}<div class="card done" role="status"><p>{{ _('Saved. The lists below show the new state.') }}</p></div>
+{% elif result is not none and result_name == 'mail-trace' %}<div class="card" id="mail-trace-result"><div class="live-head"><h2>{{ _('Why? Step by step') }}</h2><span>{{ result.traces|length }} {{ _('mails') }}</span></div>
+{% for t in result.traces %}{{ trace_view(t) }}{% endfor %}{% for note in result.notes %}<p class="h">{{ note.text_de if ui_lang() == 'de' else note.text }}</p>{% endfor %}</div>
 {% elif result is not none and result_name == 'maillog-search' %}<div class="card" id="log-result" data-q="{{ result.query or '' }}"><div class="live-head"><h2>{{ _('Mail log') }}</h2>
 <span>{{ result.mails|length }} {{ _('mails') }}</span></div>{% if result.filters %}<div class="chips filters" aria-label="{{ _('Filters') }}">{% for item in result.filters %}<span class="chip">{{ item }}</span>{% endfor %}</div>{% endif %}
 {% if result.mails %}<div class="tablewrap"><table class="log"><thead><tr><th>{{ _('Time') }}</th><th>{{ _('Sender') }}</th><th>{{ _('Recipient') }}</th><th>{{ _('Subject') }}</th><th>{{ _('Result') }}</th>
@@ -3092,9 +3114,19 @@ PROXY_KEY = _proxy_key()
 
 def client_address():
     """The address of the browser: X-Real-IP only from nginx (its key in X-Efa-Proxy), else the peer of the socket."""
+    global PROXY_KEY
+    if not PROXY_KEY:
+        # Audit 2026-12-31: a key written after the start (efactl web-harden) counts without a restart.
+        PROXY_KEY = _proxy_key()
     sent = request.headers.get('X-Efa-Proxy', '').encode()
     if PROXY_KEY and hmac.compare_digest(sent, PROXY_KEY):
         return request.headers.get('X-Real-IP', request.remote_addr or '')
+    if sent or request.headers.get('X-Real-IP'):
+        # A request through nginx whose key cannot be checked (key file unreadable, include of nginx missing) or a forged
+        # header: the address of the browser is unknown, never the 127.0.0.1 of nginx, which the admin allowlist lets through
+        # (fail closed; efactl web-harden writes both again).
+        app.logger.error('efa-web proxy key missing or wrong (%s): browser address unknown, efactl web-harden', PROXY_KEY_FILE)
+        return ''
     return request.remote_addr or ''
 
 
@@ -4273,7 +4305,7 @@ def login():
         client = client_address()
         count, since = login_failures.get(client, (0, 0))
         if count >= MAX_LOGIN_FAILURES and time.time() - since < LOCKOUT_SECONDS:
-            error = 'Too many failed logins, try again later.'
+            error = _('Too many failed logins, try again later.')
         else:
             try:
                 with open(PASSWORD_FILE) as f:
@@ -4328,6 +4360,8 @@ def login():
                 # A wrong password: the failed login below (log line for Fail2Ban, the lockout, the audit).
             elif username:
                 ok, who = efactl('user-verify', f'--username={username}', secrets_in=[request.form.get('password', ''), code, assertion])
+                # V3: the wait of this name after failed logins (efactl counts them per name, for known and unknown names alike).
+                g.login_delayed = not ok and who.get('error') == 'Too many failed logins, try again later.'
                 if ok and not PORTAL and who['role'] == 'user':
                     # Users have their own portal, in a process without rights: the admin interface takes no user login.
                     return render_template_string(LOGIN, csrf=csrf_token(), error=None, sso=False, tenant_sso=False, portal=True)
@@ -4362,7 +4396,7 @@ def login():
             # Fail2Ban reads this line.
             app.logger.warning('efa-web login failed from %s', client)
             g.audit_action, g.audit_object = 'login_failed', 'user ' + (username or 'admin')
-            error = _('Wrong password or 2FA code. With 2FA set up, enter the code of the app too.')
+            error = _('Too many failed logins, try again later.') if g.get('login_delayed') else _('Wrong password or 2FA code. With 2FA set up, enter the code of the app too.')
             # Every failed login takes as long, whoever it was (a break-glass name with a wrong code or from outside, an
             # unknown user, a wrong password): the answer tells nothing about the name (2026-11-18).
             time.sleep(max(0.0, LOGIN_FAIL_SECONDS - (time.monotonic() - started)))
@@ -5550,8 +5584,10 @@ def mail_page(mail_id):
     ok, commands = efactl('schema')
     can_download = ok and bool(view.get('headers')) and efactl('whoami')[1].get('permissions', {}).get('export') is not None
     lang = reader_language()
+    # MT-1: the way of the mail from the Postfix lines; without them (or without the right) the page shows the rest as before.
+    traced, trace = efactl('mail-trace', f'--id={mail_id}') if ok and 'mail-trace' in commands else (False, None)
     return render_template_string(MAIL_PAGE, view=view, back=url_for('show_page', slug='log'), can_download=can_download, lang=lang, mailpage=True,
-                                  reason=reason, csrf=csrf_token(), can_search=ok and 'message-search' in commands)
+                                  reason=reason, csrf=csrf_token(), can_search=ok and 'message-search' in commands, trace=trace if traced else None)
 
 
 def mail_reason_args():
@@ -5583,6 +5619,9 @@ def export_file(job):
     """A finished export, only for the login that made it."""
     if not re.fullmatch(r'[0-9a-f]{32}', job):
         abort(404)
+    ok, who = efactl('whoami')
+    if not ok or not isinstance(who, dict) or who.get('permissions', {}).get('export') is None:
+        abort(403)
     try:
         with open(f'/var/lib/efa-exports/{job}.json') as f:
             meta = json.load(f)
@@ -8708,6 +8747,32 @@ def self_test():
     assert 'Mails from this server' not in client.get('/mail/7', **https).get_data(as_text=True), 'no search button without the search permission'
     if had_search:
         outputs['schema']['message-search'] = had_search
+    # MT-1: the way of the mail on top of the mail page, each step with its state, every value escaped, the log line folded away,
+    # in the language of the reader; the card on the Mail log page lists what it found, with the button to the mail in the log.
+    outputs['schema']['mail-trace'] = {'title': 'Why rejected? The way of a mail step by step', 'writes': False, 'args': []}
+    outputs['mail-trace'] = {'notes': [{'text': 'A note <n>', 'text_de': 'Ein Hinweis'}], 'traces': [{
+        'qid': 'ABC123', 'ts': '2026-11-05 21:00:00', 'sender': 'a@x.example', 'rcpt': 'b@y.example', 'ip': '192.0.2.5', 'maillog_id': 7, 'result': 'pass',
+        'summary': 'Accepted (score 2.1 below 6), handed to <mx>', 'summary_de': 'Angenommen (Punktzahl 2.1 unter 6), übergeben an mx',
+        'steps': [{'stage': 'connection', 'result': 'pass', 'rule': 'postscreen', 'text': 'Connection test passed.', 'text_de': 'Verbindungstest bestanden.',
+                   'line': 'postscreen <PASS>', 'sent': ''},
+                  {'stage': 'smtp', 'result': 'reject', 'rule': 'user_unknown', 'text': 'The recipient does not exist here.', 'text_de': 'Den Empfänger gibt es hier nicht.',
+                   'line': '', 'sent': '550 5.1.1 <x>'},
+                  {'stage': 'content', 'result': 'pass', 'rule': 'rspamd', 'text': 'Content check: no spam.', 'text_de': 'Inhaltsprüfung: kein Spam.', 'line': '', 'sent': '',
+                   'symbols': [{'symbol': 'BAYES_HAM', 'score': -3, 'text': 'Message probably ham', 'text_de': 'Bayes: kein Spam.'}]}]}]}
+    traced = client.get('/mail/7', **https).get_data(as_text=True)
+    assert 'Why? Step by step' in traced and traced.index('id="mail-trace"') < traced.index('Why this result') and 'handed to &lt;mx&gt;' in traced, traced[:3000]
+    assert '<span class="st g">passed</span>' in traced and '<span class="st b">rejected</span>' in traced and '<pre>postscreen &lt;PASS&gt;</pre>' in traced
+    assert '<span class="mono">550 5.1.1 &lt;x&gt;</span>' in traced and 'Message probably ham' in traced and 'A note &lt;n&gt;' in traced and 'Open the mail' not in traced
+    assert ['mail-trace', '--id=7'] == list([c for c in calls if c[0] == 'mail-trace'][-1])
+    traced_de = client.get('/mail/7', headers={'Accept-Language': 'de-AT,de;q=0.9'}, **https).get_data(as_text=True)
+    assert 'Den Empfänger gibt es hier nicht.' in traced_de and 'Ein Hinweis' in traced_de and 'Bayes: kein Spam.' in traced_de and 'übergeben an mx' in traced_de
+    found_trace = client.post('/run/mail-trace', data={'csrf': 'token'}, follow_redirects=True, **https).get_data(as_text=True)
+    assert 'id="mail-trace-result"' in found_trace and 'class="btn s" href="/mail/7"' in found_trace and 'Open the mail' in found_trace, found_trace[-3000:]
+    failing.append('mail-trace')
+    assert 'Why this result' in client.get('/mail/7', **https).get_data(as_text=True), 'without the Postfix lines the mail page shows the rest'
+    failing.remove('mail-trace')
+    outputs['schema'].pop('mail-trace')
+    outputs.pop('mail-trace')
     outputs['mail-show'] = {'raw': 'Subject: x\r\n', 'filename': '2026-11-05_ABC.headers.txt'}
     raw = client.get('/mail/7/headers.txt', **https)
     assert raw.get_data() == b'Subject: x\r\n' and 'ABC.headers.txt' in raw.headers['Content-Disposition']

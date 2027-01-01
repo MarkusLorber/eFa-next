@@ -673,7 +673,7 @@ SEARCH_COLUMNS = ('ts', 'qid', 'message_id', 'sender', 'rcpt', 'ip', 'action', '
 ROLES = ('super', 'tenant', 'domain', 'helpdesk', 'user', 'readonly', 'auditor')
 # Timers, not admins: the file log has them, and a settings snapshot every few minutes would only cost.
 BACKGROUND_JOBS = {'geoip-run', 'blocklist-run', 'events-run', 'threat-run', 'update-run', 'rotation-run', 'firewall-guard-run', 'sanesecurity-run', 'mailreport-run', 'update-post-boot',
-                   'os-check-run'}
+                   'os-check-run', 'update-check-security'}
 QUARANTINE_WORK = {'quarantine-list', 'quarantine-show', 'quarantine-release', 'quarantine-delete'}
 PERMISSIONS = {
     'status.view': 'See the status and the main settings',
@@ -779,7 +779,7 @@ COMMAND_PERMISSIONS = {
     'quarantine-list': 'quarantine.view', 'quarantine-show': 'mail.view_content', 'quarantine-content': 'mail.view_content', 'uq-content': 'mail.view_content', 'quarantine-release': 'quarantine.release', 'quarantine-delete': 'quarantine.release',
     'uq-list': 'quarantine.self', 'uq-show': 'quarantine.self', 'uq-release': 'quarantine.self', 'uq-request': 'quarantine.self',
     'uq-delete': 'quarantine.self', 'uq-sender': 'quarantine.self', 'sender-action': 'domain.lists', 'sender-action-check': 'domain.lists',
-    'maillog-search': 'search', 'maillog-live': 'search', 'message-search': 'search', 'search-saved': 'search', 'search-save': None, 'search-delete': None, 'report-show': 'reports.view', 'mail-history': 'reports.view', 'geoip-report': 'reports.view', 'settings-export': 'settings.edit', 'settings-import': 'settings.edit', 'geoip-lookup': 'search', 'geoip-status': 'settings.view', 'geoip-set': 'settings.edit', 'geoip-import': 'settings.edit', 'mail-show': 'mail.view_headers',
+    'maillog-search': 'search', 'maillog-live': 'search', 'message-search': 'search', 'search-saved': 'search', 'search-save': None, 'search-delete': None, 'report-show': 'reports.view', 'mail-history': 'reports.view', 'geoip-report': 'reports.view', 'settings-export': 'settings.edit', 'settings-import': 'settings.edit', 'geoip-lookup': 'search', 'geoip-status': 'settings.view', 'geoip-set': 'settings.edit', 'geoip-import': 'settings.edit', 'mail-show': 'mail.view_headers', 'mail-trace': 'search',
     'headers-export': 'mail.view_headers',
     'user-list': 'users.view', 'user-show': 'users.view', 'group-list': 'users.view', 'user-set': 'users.manage', 'user-state': 'users.manage',
     'group-set': 'groups.manage', 'group-state': 'groups.manage', 'group-remove': 'groups.manage', 'group-map-list': 'settings.view', 'group-map-set': 'groups.manage',
@@ -999,6 +999,8 @@ CREATE TABLE IF NOT EXISTS efa.tenant_alerts (
 CREATE TABLE IF NOT EXISTS efa.web_sessions (
   sid_sha256 CHAR(64) PRIMARY KEY, username VARCHAR(100) NOT NULL DEFAULT '', client VARCHAR(64) NOT NULL DEFAULT '', agent VARCHAR(200) NOT NULL DEFAULT '',
   started DATETIME NOT NULL DEFAULT NOW(), last_seen DATETIME NOT NULL DEFAULT NOW(), ended DATETIME NULL, ended_by VARCHAR(120) NULL, KEY username (username));
+CREATE TABLE IF NOT EXISTS efa.login_delay (
+  name_sha256 CHAR(64) PRIMARY KEY, fails INT UNSIGNED NOT NULL DEFAULT 0, wait_until DOUBLE NOT NULL DEFAULT 0, last_fail DATETIME NOT NULL DEFAULT NOW(), KEY last_fail (last_fail));
 '''
 # Set from the command line of the web interface: who is working, and from where.
 acting_user = None
@@ -3921,6 +3923,36 @@ def in_scope(identity, addresses):
     return bool(_mail_domains(' '.join(addresses)) & set(identity['domains']))
 
 
+def mail_in_scope(identity, rcpt, sender):
+    """A mail of the log for a limited login (audit 2026-12-31): one of its recipients is in the own domains, or it came from an
+    own domain and goes to no domain of another customer on this server. The sender alone is forgeable: a mail with a forged
+    sender of the own domain to another customer here showed that customer's recipients, subject and headers."""
+    if identity is None or identity['domains'] is None:
+        return True
+    own = set(identity['domains'])
+    to = _mail_domains(rcpt or '')
+    if to & own:
+        return True
+    if not _mail_domains(sender or '') & own:
+        return False
+    return not (to & (_hosted_domains() - own))
+
+
+_hosted_cache = {}
+
+
+def _hosted_domains():
+    """The domains this server takes mail for (the transport map and the tenants), once per call of efactl."""
+    if 'domains' not in _hosted_cache:
+        found = set(_local_domains())
+        try:
+            found |= {domain.lower() for domains in _tenant_domains().values() for domain in domains}
+        except Exception:  # no database yet: the transport map is enough
+            pass
+        _hosted_cache['domains'] = found
+    return _hosted_cache['domains']
+
+
 DOMAIN_WORD_RE = re.compile(r'\b(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}\b', re.I)
 
 
@@ -3986,9 +4018,11 @@ def scoped_result(identity, name, result):
         # The global lists are for the whole system; a domain sees its own rules.
         return {'allow': [], 'block': [], 'rules': [rule for rule in result.get('rules', []) if rule.get('recipient', '').rsplit('@', 1)[-1] in identity['domains']]}
     if name == 'quarantine-list':
-        return {**result, 'quarantine': [m for m in result['quarantine'] if in_scope(identity, m['recipients'])]}
+        # V1: a limited admin sees only the own recipients of a held mail, and not a mail whose own recipients were all handled.
+        own = [{**m, 'recipients': [r for r in m['recipients'] if in_scope(identity, [r])]} for m in result['quarantine']]
+        return {**result, 'quarantine': [m for m in own if [r for r in m['recipients'] if r not in (m.get('handled') or {})]]}
     if name in ('maillog-search', 'maillog-live', 'message-search') and 'mails' in result:
-        return {**result, 'mails': [m for m in result['mails'] if in_scope(identity, [m.get('rcpt') or '', m.get('sender') or ''])]}
+        return {**result, 'mails': [m for m in result['mails'] if mail_in_scope(identity, m.get('rcpt'), m.get('sender'))]}
     return result
 
 
@@ -4408,6 +4442,8 @@ def user_state(args):
     target = _load_identity(username, allow_disabled=True)
     _check_user_change(username, target['grants'], target['grants'] if enabled else {}, not enabled, target['memberships'])
     _admin_query('UPDATE users SET disabled = %s WHERE username = %s', (int(not enabled), username))
+    if enabled:
+        login_delay_reset(username)  # V3: unlocking also ends the wait after failed logins
     if not enabled:
         # Locked means out now, not at the next login.
         _admin_query('UPDATE web_sessions SET ended = NOW(), ended_by = %s WHERE username = %s AND ended IS NULL', (_dmarc_who()[:120], username))
@@ -4866,8 +4902,58 @@ def tenant_delete(args):
     return {'deleted': name, 'domains': domains, 'users_kept_elsewhere': mixed, **done}
 
 
+# V3 (audit 2026-12-31): failed logins counted per name in the database, whatever the address, also over a restart. From the
+# 5th one each further try waits 2^n seconds, at most 15 minutes; no lock an admin has to lift. The key is a hash of the name, so
+# an unknown name waits the same, and the table holds no names. A good login, or unlocking the user, sets it back.
+LOGIN_DELAY_AFTER = 5
+LOGIN_DELAY_MAX = 900
+LOGIN_DELAYED = 'Too many failed logins, try again later.'
+
+
+def login_delay_seconds(fails):
+    """The wait after this many failed logins in a row."""
+    return 0 if fails < LOGIN_DELAY_AFTER else min(LOGIN_DELAY_MAX, 2 ** (fails - LOGIN_DELAY_AFTER + 1))
+
+
+def _login_key(username):
+    return hashlib.sha256(username.strip().lower().encode('utf-8')).hexdigest()
+
+
+def _login_delay_check(username, now=None):
+    rows = _admin_query('SELECT wait_until FROM login_delay WHERE name_sha256 = %s', (_login_key(username),))
+    if rows and float(rows[0]['wait_until']) > (now or time.time()):
+        raise EfaError(LOGIN_DELAYED)
+
+
+def _login_delay_fail(username, now=None):
+    now, key = now or time.time(), _login_key(username)
+    rows = _admin_query('SELECT fails FROM login_delay WHERE name_sha256 = %s', (key,))
+    fails = (int(rows[0]['fails']) if rows else 0) + 1
+    _admin_query('REPLACE INTO login_delay (name_sha256, fails, wait_until, last_fail) VALUES (%s, %s, %s, NOW())',
+                 (key, fails, now + login_delay_seconds(fails)))
+    _admin_query('DELETE FROM login_delay WHERE last_fail < NOW() - INTERVAL 1 DAY')
+    if fails == LOGIN_DELAY_AFTER:
+        _audit(f'{fails} failed logins in a row for one name: each further try waits, at most {LOGIN_DELAY_MAX // 60} minutes')
+
+
+def login_delay_reset(username):
+    _admin_query('DELETE FROM login_delay WHERE name_sha256 = %s', (_login_key(username),))
+
+
 def user_verify(args):
     """Checks a login of the web interface."""
+    _login_delay_check(args.username)
+    try:
+        found = _user_verify(args)
+    except EfaError as err:
+        if str(err) not in (TOTP_NEEDED, CONFIRM_CODE):
+            _login_delay_fail(args.username)
+        raise
+    login_delay_reset(args.username)
+    return found
+
+
+def _user_verify(args):
     username, password = args.username.strip(), _secrets(1, 'Password')[0]
     strict = (getattr(args, 'strict', '') or '').strip() == 'yes'
     # 5r: the code of the second factor, if the user has one: a second line, given or empty.
@@ -7619,10 +7705,17 @@ def search_where(filters, domains, pseudo_key=None):
             where.append(f'ts {sign} %s')
             params.append(value + (' 23:59:59' if sign == '<=' and len(value) == 10 else ''))
     if domains is not None:
-        # Empty list: this login sees no mail at all.
-        scope = [f'{column} LIKE %s' for column in ('rcpt', 'sender') for _ in domains]
+        # Empty list: this login sees no mail at all. Audit 2026-12-31: the domain exactly, at the end of an address (rcpt holds
+        # the recipients separated by ", "): %@a.example% also matched x@a.example-shop.net of another tenant, in counts and
+        # reports, and the LIMIT counted those rows before the filter of efactl took them out again.
+        scope, scope_params = [], []
+        for column, patterns in (('rcpt', ('%@{}', '%@{},%')), ('sender', ('%@{}',))):
+            for domain in domains:
+                for pattern in patterns:
+                    scope.append(f'{column} LIKE %s')
+                    scope_params.append(pattern.format(_like(domain)))
         where.append('(' + ' OR '.join(scope) + ')' if scope else 'FALSE')
-        params += [f'%@{domain}%' for _ in ('rcpt', 'sender') for domain in domains]
+        params += scope_params
     return ('WHERE ' + ' AND '.join(where) if where else ''), params
 
 
@@ -7707,6 +7800,8 @@ def message_search(args):
     after = (getattr(args, 'after_id', '') or '').strip()
     if after and not after.isdigit():
         raise EfaError('after_id must be a number.')
+    if filters['subject'].strip() and not subjects_visible():
+        raise EfaError('Not allowed: searching by subject needs the permission to see subjects (and subjects shown in Privacy).')
     readable = pseudo_days() and (identity_now is None or 'mail.view_headers' in identity_now['grants'])
     where, params = search_where(filters, identity_now['domains'] if identity_now else None, _pseudo_key() if readable else None)
     if after:
@@ -16315,6 +16410,7 @@ def _rspamd_sso_inc(mode):
     proxy_set_header Content-Length "";
     proxy_set_header Host $host;
     proxy_set_header X-Real-IP $remote_addr;
+    include {NGINX_PROXY_KEY};
     proxy_set_header X-Forwarded-Proto https;
 }}
 location @efa_login {{ return 302 /login; }}
@@ -17999,8 +18095,15 @@ def _firewall_risky_updates():
         shutil.rmtree(folder, ignore_errors=True)
 
 
-def _pending_os_updates():
-    done = subprocess.run(['dnf', '-q', 'check-update'], capture_output=True, text=True, timeout=300)
+def security_key(items):
+    """A short key of a list of security updates: the same list gives the same key, a new erratum a new one."""
+    names = sorted(json.dumps(item, sort_keys=True, default=str) for item in items or [])
+    return hashlib.sha256('\n'.join(names).encode()).hexdigest()[:16] if names else ''
+
+
+def _pending_os_updates(refresh=False):
+    fresh = ['--setopt=metadata_expire=3600'] if refresh else []
+    done = subprocess.run(['dnf', '-q', *fresh, 'check-update'], capture_output=True, text=True, timeout=300)
     # 100 means updates exist, 0 none, anything else is an error.
     if done.returncode not in (0, 100):
         raise EfaError(f'dnf check-update failed: {dnf_problem(done.stderr)}')
@@ -18119,6 +18222,12 @@ def update_staged_run(args):
     job, os_policy, efa = (args.job or '').strip(), (args.os or '').strip(), (args.efa or '').strip()
     if not re.fullmatch(r'[a-z0-9-]{4,60}', job) or os_policy not in UPDATE_OS or efa not in ('yes', 'no'):
         raise EfaError('A step of the rollout needs its job, os (off, security, all) and efa (yes, no).')
+    if efa == 'yes':
+        # The master's release may be newer than what this member saw at its daily check: look now (ETag, cheap).
+        update = _update_state()
+        _safe(lambda: _update_fetch_latest(update), None)
+        _safe(lambda: _update_verify(update), None)
+        _json_write(UPDATE_FILE, update)
     _update_lease_take(job)
     try:
         return _system_start('auto', False, os_policy, efa, job, now=(getattr(args, 'urgent', '') or '').strip() == 'yes')
@@ -18439,6 +18548,9 @@ def update_post_boot(_args):
         _progress_end(progress, not problems, text)
     if problems or state.get('held'):  # Hans 2026-12-08: no mail for a good reboot
         _admin_notify('eFa-next: system update and reboot', text)
+    if not problems and cluster_role() == 'master':
+        # Hans 2026-12-31: members behind a security release of the master follow at once, not at the next hour.
+        _safe(lambda: _platform().run_later('efa-update-after-boot', 120, ['/usr/sbin/efactl', 'update-run']), None)
     return {'post_boot': text}
 
 
@@ -19582,13 +19694,18 @@ def _os_update_apply():
     return changed
 
 
-def _policy_pending_check(policy):
-    """Once a day: how many packages the policy would install here (for the master, which starts a rollout only then)."""
-    pending = _pending_os_updates()
-    count = len(_safe(_platform().security_updates, [])) if policy['os'] == 'security' else len(pending)
+def _policy_pending_check(policy, refresh=False):
+    """How many packages the policy would install here (for the master, which starts a rollout only then), and the security
+    updates of the operating system (count and a key of their list) for the urgent rollout of a cluster. refresh: the
+    metadata of the repositories at most an hour old (the hourly check of a cluster member), not the cache of up to 48 h."""
+    pending = _pending_os_updates(refresh)
+    security = _safe(_platform().security_updates, []) or []
+    count = len(security) if policy['os'] == 'security' else len(pending)
     _pending_note(pending)
     data = _json_read(UPDATE_PENDING_FILE, {})
     data['policy_count'] = count
+    data['security_count'] = len(security)
+    data['security_key'] = security_key(security)
     _json_write(UPDATE_PENDING_FILE, data, mode=0o644)
     return count
 
@@ -19640,7 +19757,11 @@ def _update_available(state, verified_only=True):
     return newer and (not verified_only or state.get('verified') == state['latest'])
 
 
-SECURITY_RE = re.compile(r'\bsecurity\b|\bCVE-\d{4}-\d+', re.I)
+# The advisories of eFa-next (EFA-2026-010) count too: our release notes name them for each fixed hole.
+SECURITY_RE = re.compile(r'\bsecurity\b|\bCVE-\d{4}-\d+|\bEFA-\d{4}-\d{3,}', re.I)
+# Hans 2026-12-31 (card "Ja, außer bei Modus 'aus'"): a release that fixes a CVE installs at once, outside the maintenance
+# window, in these update modes, on a single server and in a cluster (urgent rollout); off always stays manual.
+SECURITY_AUTO_MODES = ('auto', 'notify')
 
 
 def release_info(release):
@@ -19675,6 +19796,10 @@ def _update_fetch_latest(state, opener=urllib.request.urlopen):
             continue
         state.update(release_info(release), source='reachable' if source == UPDATE_API else 'mirror', etag=etag,
                      last_result='The release source answered.')
+        if state.get('security'):
+            # The security releases seen, for the members of a cluster that are behind the master (security_behind).
+            seen = {str(v) for v in state.get('security_versions') or [] if _version_tuple(str(v))} | {state['latest']}
+            state['security_versions'] = sorted(seen, key=_version_tuple)[-20:]
         return True
     state['source'] = 'not reachable'
     return False
@@ -20084,13 +20209,18 @@ def update_run(args):
     force = (getattr(args, 'install', '') or '').strip() == 'yes'
     # 6.0.0.6.7: the policy of the operating system on this host, and once a day what it would install.
     _safe(_os_update_apply, None)
-    if policy['os'] != 'off' and (_json_read(UPDATE_PENDING_FILE, {}).get('at') or '')[:10] != time.strftime('%Y-%m-%d'):
-        _safe(lambda: _policy_pending_check(policy), None)
+    # Hans 2026-12-31: in a cluster every hour (a security erratum starts the urgent rollout within the hour), a host alone once
+    # a day (its dnf-automatic installs by itself).
+    checked = _json_read(UPDATE_PENDING_FILE, {}).get('at') or ''
+    in_cluster = role in ('master', 'client')
+    if policy['os'] != 'off' and checked[:13 if in_cluster else 10] != time.strftime('%Y-%m-%d %H' if in_cluster else '%Y-%m-%d'):
+        _safe(lambda: _policy_pending_check(policy, refresh=in_cluster), None)
     if role == 'master' and not force:
         _safe(_policy_publish, None)
     if state['mode'] != 'off' or force:
-        # With the urgent switch the master looks for a release every hour, not once a day: a security fix starts within the hour.
-        hourly = role == 'master' and cluster_update_settings().get('urgent_auto')
+        # A security release installs at once (SECURITY_AUTO_MODES): a single server and the master look for a release every hour,
+        # not once a day (with the ETag of the last answer, an unchanged release costs nothing).
+        hourly = role != 'client' and (state['mode'] in SECURITY_AUTO_MODES or (role == 'master' and cluster_update_settings().get('urgent_auto')))
         if force or not state['last_check'] or state['last_check'][:10] != time.strftime('%Y-%m-%d') or \
                 (hourly and state['last_check'][:13] != time.strftime('%Y-%m-%d %H')):
             _update_fetch_latest(state)
@@ -20100,7 +20230,7 @@ def update_run(args):
     # O2: in a cluster every install is staged (6.0.0.6.7): the master leads the rollout, a node waits for it (or, without
     # its master for long, installs security updates alone: update_fallback_step).
     if not force and role == 'master':
-        if not _safe(lambda: _urgent_auto(state, policy), None):
+        if not _safe(lambda: _urgent_auto(state, policy, _member_statuses), None) and not _safe(lambda: _behind_rollout(state, policy, _member_statuses), None):
             _safe(cluster_update_step, None)
         return autoupdate_status(None)
     if not force and (role == 'client' or update_staged()):
@@ -20108,13 +20238,73 @@ def update_run(args):
         return autoupdate_status(None)
     if state['mode'] == 'off' and not force:
         return {'update': 'off'}
-    if _update_available(state) and (force or (state['mode'] == 'auto' and _update_in_window(state, datetime.datetime.now()))):
-        progress = _progress_begin('efa', to=state['latest'])
-        result = _update_install(state, progress)
-        _progress_end(progress, result.startswith('Installed'), result)
-        state['last_result'] = f'{time.strftime("%Y-%m-%d %H:%M")} {result}'
-        _json_write(UPDATE_FILE, state)
+    if security_install_now(state, force):
+        _security_install(state)
+    elif _update_available(state) and (force or (state['mode'] == 'auto' and _update_in_window(state, datetime.datetime.now()))):
+        _update_install_now(state)
     return autoupdate_status(None)
+
+
+def _update_install_now(state):
+    progress = _progress_begin('efa', to=state['latest'])
+    result = _update_install(state, progress)
+    _progress_end(progress, result.startswith('Installed'), result)
+    state['last_result'] = f'{time.strftime("%Y-%m-%d %H:%M")} {result}'
+    _json_write(UPDATE_FILE, state)
+    return result
+
+
+def _security_install(state):
+    """Hans 2026-12-31: a release that fixes a CVE has priority on a single server: installed at once with the backup, health
+    check and rollback of every update, once per version (a failed install waits for an admin)."""
+    state['security_tried'] = state['latest']
+    _json_write(UPDATE_FILE, state)
+    text = (f"eFa-next {state['latest']} fixes security issues and is installed now, outside the maintenance window "
+            f"(installed: {_update_installed()}). A backup is made first; Update, Roll back takes it back.")
+    _audit(f"security update {state['latest']} installed at once (mode {state['mode']})")
+    _event('update_security_now', 'warning', version=state['latest'])
+    _admins_notify('eFa-next: security update installed now / Sicherheitsupdate wird sofort installiert', text)
+    return _update_install_now(state)
+
+
+def update_check_security(_args):
+    """efa-update-check.timer, every 15 minutes (Hans 2026-12-31: "bei einem release mit cve ist das in 15 minuten zu prüfen"):
+    asks the release source (ETag: an unchanged release costs nothing, no telemetry) and handles a verified security release
+    the way the hourly job does: a single server installs it, the master starts the urgent rollout, and members behind a
+    security release of the master follow. Nothing else (no dnf, no check of the operating system). A member of a cluster and
+    the mode off: nothing. Shares the lock of the update job."""
+    role, state, policy = cluster_role(), _update_state(), _update_policy()
+    if role == 'client' or state['mode'] not in SECURITY_AUTO_MODES:
+        return {'check': 'nothing to do here'}
+    with open(UPDATE_LOCK, 'w') as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            return {'check': 'the update job runs'}
+        return _security_check_locked(role, state, policy)
+
+
+def _security_check_locked(role, state, policy):
+    _update_fetch_latest(state)
+    _update_verify(state)
+    _update_note(state)
+    _json_write(UPDATE_FILE, state)
+    if role == 'master':
+        started = (_safe(lambda: _urgent_auto(state, policy, _member_statuses), None)
+                   or _safe(lambda: _behind_rollout(state, policy, _member_statuses), None))
+        return {'check': (started or {}).get('update') or 'no urgent rollout'}
+    if update_staged():
+        return {'check': 'staged by the master'}
+    if security_install_now(state):
+        return {'check': _security_install(state)}
+    return {'check': 'no security release to install'}
+
+
+def security_install_now(state, force=False):
+    """A single server: whether the release installs now, outside the window: a verified release that fixes security issues,
+    in a mode of SECURITY_AUTO_MODES (never off), once per version."""
+    return (not force and state.get('mode') in SECURITY_AUTO_MODES and bool(state.get('security')) and _update_available(state)
+            and state.get('security_tried') != state.get('latest'))
 
 
 def update_install(args):
@@ -20752,7 +20942,12 @@ def _like(text):
 MAILLOG_TOKEN_RE = re.compile(r'(?:^|\s)(domain|from|ip|result):(\S+)', re.I)
 
 
-def maillog_filter(text, domain, ip):
+def subjects_visible():
+    """Whether the login of this call sees subjects: the switch of the privacy settings and its permission."""
+    return subjects_shown() and (identity_now is None or 'mail.view_subject' in identity_now['grants'])
+
+
+def maillog_filter(text, domain, ip, subject_ok=True):
     """The WHERE of the mail log search: the text anywhere, the domain of the sender or of a recipient, the IP exactly.
     The text may hold filters too: domain:example.com from:a@example.com ip:192.0.2.1 result:reject (no_action for no action)."""
     tokens = {key.lower(): value for key, value in MAILLOG_TOKEN_RE.findall(text)}
@@ -20769,7 +20964,12 @@ def maillog_filter(text, domain, ip):
         except ValueError:
             raise EfaError('IP: an IPv4 or IPv6 address.')
     needle = '%' + _like(text.strip()) + '%'
-    where, params = ['(sender LIKE %s OR rcpt LIKE %s OR subject LIKE %s OR qid LIKE %s OR ip LIKE %s)'], [needle] * 5
+    # Audit 2026-12-31: who may not see subjects must not find mails by words of their subject either (the rows came back
+    # with an empty subject, but which mails matched told the words).
+    if subject_ok:
+        where, params = ['(sender LIKE %s OR rcpt LIKE %s OR subject LIKE %s OR qid LIKE %s OR ip LIKE %s)'], [needle] * 5
+    else:
+        where, params = ['(sender LIKE %s OR rcpt LIKE %s OR qid LIKE %s OR ip LIKE %s)'], [needle] * 4
     if domain:
         # rcpt holds the recipients separated by ", ".
         at = '%@' + _like(domain)
@@ -20795,7 +20995,11 @@ def maillog_search(args):
         raise EfaError('Limit must be a number.')
     if not 1 <= limit <= 1000:
         raise EfaError('Limit must be 1 to 1000.')
-    where, params = maillog_filter(args.text or '', getattr(args, 'domain', '') or '', getattr(args, 'ip', '') or '')
+    where, params = maillog_filter(args.text or '', getattr(args, 'domain', '') or '', getattr(args, 'ip', '') or '', subjects_visible())
+    if identity_now and identity_now['domains'] is not None:
+        # Audit 2026-12-31: the own domains already in the query, so the LIMIT counts only mails this login may see.
+        scope, scope_params = search_where({}, identity_now['domains'])
+        where, params = f"{where} AND {scope[len('WHERE '):]}", params + scope_params
     db = _maillog_db()
     try:
         with db.cursor() as cur:
@@ -22333,14 +22537,57 @@ def quarantine_set(args):
 
 def _held_mail():
     done = subprocess.run(['postqueue', '-j'], capture_output=True, text=True, check=True)
-    mails = []
+    mails, handled = [], _json_read(QUARANTINE_PARTIAL, {})
     for line in done.stdout.splitlines():
         item = json.loads(line)
         if item.get('queue_name') == 'hold':
             mails.append({'id': item['queue_id'], 'sender': item.get('sender', ''),
                           'recipients': [r['address'] for r in item.get('recipients', [])],
-                          'arrived': item.get('arrival_time'), 'size': item.get('message_size')})
+                          'arrived': item.get('arrival_time'), 'size': item.get('message_size'),
+                          'handled': (handled.get(item['queue_id']) or {}).get('rcpts') or {}})
     return mails
+
+
+# V1 (audit 2026-12-31): a held mail to customers A and B. A limited admin of A releases or deletes it for the recipients of A
+# only; the mail stays held for B. Postfix cannot take recipients out of a queue file, so each recipient handled so far is kept
+# here (queue ID: {rcpts: {address: released|deleted}}); once every recipient is handled the queue file goes.
+QUARANTINE_PARTIAL = '/var/lib/eFa/quarantine-partial.json'
+
+
+def quarantine_split(recipients, handled, identity):
+    """(the recipients this login handles now, those that stay held after it) of a held mail."""
+    left = [r for r in recipients if r not in handled]
+    mine = [r for r in left if in_scope(identity, [r])]
+    return mine, [r for r in left if r not in mine]
+
+
+def _quarantine_part(queue_id, mail, action):
+    """Release or delete a held mail for the recipients of this login only; the whole mail when they are all of them."""
+    handled = dict(mail.get('handled') or {})
+    mine, rest = quarantine_split(mail.get('recipients') or [], handled, identity_now)
+    if not rest and not handled:
+        subprocess.run(['postsuper', '-r' if action == 'released' else '-d', queue_id], check=True, capture_output=True)
+        return mine, rest
+    if not mine:
+        raise EfaError('This mail is not in quarantine.')
+    if action == 'released':
+        raw = subprocess.run(['postcat', '-bhq', queue_id], capture_output=True, check=True, timeout=60).stdout
+        # As for a mail of the users' quarantine: back to the mail server for these recipients, not through the filters again.
+        done = subprocess.run(['sendmail', '-G', '-i', '-f', mail.get('sender') or '<>', '--', *mine], input=raw, capture_output=True)
+        if done.returncode != 0:
+            raise EfaError('The mail server did not take the mail, it stays in quarantine.')
+    state = _json_read(QUARANTINE_PARTIAL, {})
+    held = {m['id'] for m in _held_mail()}
+    state = {key: value for key, value in state.items() if key in held}
+    if rest:
+        state[queue_id] = {'rcpts': {**handled, **{r: action for r in mine}}}
+    else:
+        state.pop(queue_id, None)
+        subprocess.run(['postsuper', '-d', queue_id], check=True, capture_output=True)
+    _json_write(QUARANTINE_PARTIAL, state)
+    _audit(f"quarantine {queue_id} {action} for {', '.join(mine)[:400]} by {_dmarc_who()}; "
+           + (f"still held for {', '.join(rest)[:400]}" if rest else 'no recipient left'))
+    return mine, rest
 
 
 # The mail queue: every mail Postfix holds, with actions that each need a yes and land in the audit log.
@@ -22992,19 +23239,21 @@ def quarantine_show(args):
 
 
 def quarantine_release(args):
-    """Deliver a quarantined mail."""
+    """Deliver a quarantined mail; a limited admin to the own recipients only (V1)."""
     queue_id = _held_id(args)
+    mail = next(m for m in _held_mail() if m['id'] == queue_id)
     # -r, not -H: released mail gets a new arrival time, so old mail does not bounce
-    subprocess.run(['postsuper', '-r', queue_id], check=True, capture_output=True)
-    return {'released': queue_id}
+    mine, rest = _quarantine_part(queue_id, mail, 'released')
+    return {'released': queue_id, 'delivered_to': mine, 'still_held_for': len(rest)}
 
 
 def quarantine_delete(args):
-    """Delete a quarantined mail for good."""
+    """Delete a quarantined mail for good; a limited admin for the own recipients only (V1)."""
     _confirm(args)
     queue_id = _held_id(args)
-    subprocess.run(['postsuper', '-d', queue_id], check=True, capture_output=True)
-    return {'deleted': queue_id}
+    mail = next(m for m in _held_mail() if m['id'] == queue_id)
+    mine, rest = _quarantine_part(queue_id, mail, 'deleted')
+    return {'deleted': queue_id, 'deleted_for': mine, 'still_held_for': len(rest)}
 
 
 def _quarantine_days():
@@ -27134,7 +27383,7 @@ def mail_show(args):
             mail = cur.fetchone()
     finally:
         db.close()
-    if not mail or (identity_now and identity_now['domains'] is not None and not in_scope(identity_now, [mail['rcpt'] or '', mail['sender'] or ''])):
+    if not mail or not mail_in_scope(identity_now, mail['rcpt'], mail['sender']):
         raise EfaError('No such mail.')
     mail = local_times(subject_filter(identity_now, 'message-search', {'mails': [mail]}, subjects_shown())['mails'], _reader_timezone())[0]
     rows = _admin_query('SELECT raw_size, truncated, data FROM mail_headers WHERE maillog_id = %s', (int(mail_id),))
@@ -27179,6 +27428,535 @@ def mail_show(args):
             'received': hops, 'transit': chain['transit'], 'client': mail_client(headers), 'checks': [{'name': name, 'value': value} for name, value in headers if name.lower() in AUTH_HEADERS],
             'spam': [{'name': name, 'value': value} for name, value in headers if name.lower().startswith(('x-spam', 'x-rspamd'))],
             'content': 'Content not stored: eFa-next stores the content only of mail in quarantine.'}
+
+
+# MT-1 (Hans 2026-12-31): why eFa-next rejected a mail, or accepted it and handed it on, step by step. The table maillog has only
+# what rspamd scanned: a reject by postscreen or in the SMTP dialog never reaches it. The Postfix lines of the mail log (and of the
+# one rotated before it) fill that in. Read only on request, with grep -F: no daemon, no table.
+TRACE_LINE_RE = re.compile(r'^(?:(\w{3})\s+(\d{1,2}) (\d\d:\d\d:\d\d)|(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)\S*) \S+ ([\w./-]+)\[(\d+)\]: (.*)$')
+TRACE_DECIDE_RE = re.compile(r'^(NOQUEUE|[0-9A-Za-z]{5,}): (reject|warn|discard|milter-reject|milter-discard): (\S+) from ([^\s\[]*)\[([0-9a-fA-F.:]+)\](?::\d+)?: (.*)$')
+TRACE_CODE_RE = re.compile(r'^(?:(\d{3}) )?(?:(\d\.\d{1,3}\.\d{1,3}) )?(.*)$')
+TRACE_CHECKS_RE = re.compile(r'^([0-9A-Za-z]{5,}): (reject|discard|warn|redirect|filter): (header|body) (.*?)(?: from \S+)?; from=<([^>]*)>(?: to=<([^>]*)>)?.*?: (.*)$')
+TRACE_TO_RE = re.compile(r'^([0-9A-Za-z]{5,}): to=<([^>]*)>,(?: orig_to=<[^>]*>,)? relay=([^,]+), .*?dsn=([\d.]+), status=(\w+) \((.*)\)$')
+TRACE_FROM_RE = re.compile(r'^([0-9A-Za-z]{5,}): from=<([^>]*)>, size=(\d+), nrcpt=(\d+)')
+TRACE_MID_RE = re.compile(r'^([0-9A-Za-z]{5,}): message-id=<?([^>\s]*)>?')
+TRACE_CLIENT_RE = re.compile(r'^([0-9A-Za-z]{5,}): client=([^\s\[]*)\[([0-9a-fA-F.:]+)\]')
+TRACE_SUBJECT_RE = re.compile(r'(header Subject: ).*?(?=( from \S+)?; from=<)')
+TRACE_MAX = 30
+# Seconds of connection lines (postscreen, connect) before the first line of a mail that still belong to it.
+TRACE_BEFORE = 600
+# What postscreen says about a server, before the SMTP dialog. {0} is the first group of the pattern.
+TRACE_POSTSCREEN = (
+    (re.compile(r'^PASS NEW \['), 'pass', 'postscreen', 'Connection test passed: a new server, postscreen let it through.',
+     'Verbindungstest bestanden: ein neuer Server, postscreen hat ihn durchgelassen.'),
+    (re.compile(r'^PASS OLD \['), 'pass', 'postscreen', 'Connection test passed: the server is known from earlier tests.',
+     'Verbindungstest bestanden: der Server ist von früheren Tests bekannt.'),
+    (re.compile(r'^(?:WHITELISTED|ALLOWLISTED) \['), 'pass', 'postscreen', 'The server is on the allow list of postscreen.',
+     'Der Server steht auf der Positivliste von postscreen.'),
+    (re.compile(r'^(?:BLACKLISTED|DENYLISTED) \['), 'reject', 'postscreen', 'The server is on the block list of postscreen.',
+     'Der Server steht auf der Sperrliste von postscreen.'),
+    (re.compile(r'^DNSBL rank (\d+) for \['), 'warn', 'dnsbl', 'Blocklists (DNSBL) rate the server with {0} points.',
+     'Blocklisten (DNSBL) bewerten den Server mit {0} Punkten.'),
+    (re.compile(r'^PREGREET \d+ after \S+ from \['), 'warn', 'pregreet', 'The server talked before the greeting, as spam programs do.',
+     'Der Server hat vor der Begrüßung gesendet, wie es Spamprogramme tun.'),
+    (re.compile(r'^HANGUP after \S+ from \[[^\]]+\]:\d+ in (.*)$'), 'info', 'hangup', 'The server hung up during the connection test ({0}).',
+     'Der Server hat während des Verbindungstests aufgelegt ({0}).'),
+    (re.compile(r'^(COMMAND PIPELINING|NON-SMTP COMMAND|BARE NEWLINE) from \['), 'warn', 'protocol', 'The server broke the SMTP rules ({0}).',
+     'Der Server hat die SMTP-Regeln verletzt ({0}).'),
+)
+# The rules behind a reject in the SMTP dialog, first match wins; {0} is the first group. An unknown text is shown as it is.
+TRACE_RULES = (
+    (r'blocked using ([^\s;,]+)', 'rbl', 'The sending server is on the blocklist {0}.', 'Der sendende Server steht auf der Blockliste {0}.'),
+    (r'Recipient address rejected: (?:User unknown|undeliverable address)', 'user_unknown', 'The recipient does not exist here.',
+     'Den Empfänger gibt es hier nicht.'),
+    (r'Relay access denied', 'relay_denied', 'This server takes no mail for the recipient domain, and the sender may not relay through it.',
+     'Dieser Server nimmt keine Mail für die Empfängerdomain an, und der Absender darf nicht über ihn weiterleiten (Relay).'),
+    (r'Sender address rejected: Domain not found', 'sender_domain', 'The sender domain does not exist in the DNS.',
+     'Die Absenderdomain gibt es im DNS nicht.'),
+    (r'Recipient address rejected: Domain not found', 'recipient_domain', 'The recipient domain does not exist in the DNS.',
+     'Die Empfängerdomain gibt es im DNS nicht.'),
+    (r'need fully-qualified', 'fqdn', 'An address or a name has no domain.', 'Eine Adresse oder ein Name hat keine Domain.'),
+    (r'Helo command rejected: (.*)', 'helo', 'The server greeted with a name that is not allowed (HELO): {0}.',
+     'Der Server hat sich mit einem nicht erlaubten Namen gemeldet (HELO): {0}.'),
+    (r'cannot find your (?:reverse )?hostname', 'reverse_dns', 'The sending server has no valid name in the DNS (reverse lookup).',
+     'Der sendende Server hat keinen gültigen Namen im DNS (Rückwärtsauflösung).'),
+    (r'STARTTLS command first|TLS is required', 'tls', 'Encryption (TLS) is required here, the server sent without it.',
+     'Verschlüsselung (TLS) ist hier Pflicht, der Server hat ohne gesendet.'),
+    (r'Message size exceeds', 'size', 'The mail is larger than this server takes.', 'Die Mail ist größer, als dieser Server annimmt.'),
+    (r'pipelining', 'pipelining', 'The server sent commands too early (pipelining), as spam programs do.',
+     'Der Server hat Befehle zu früh gesendet (Pipelining), wie es Spamprogramme tun.'),
+    (r'^Protocol error', 'protocol', 'The server broke the SMTP rules at the connection test.', 'Der Server hat beim Verbindungstest die SMTP-Regeln verletzt.'),
+    (r'[Gg]reylist|[Tt]ry again later', 'greylist', 'Greylisting: the server should send again later.', 'Greylisting: der Server soll später nochmals senden.'),
+    (r'(?:Sender address|Client host|Recipient address) rejected: (.+)', 'access', 'An access rule of Postfix refused it: {0}.',
+     'Eine Zugriffsregel von Postfix hat abgelehnt: {0}.'),
+)
+# What the milters of eFa-next answer at the end of the mail (rspamd, efa-cdr), first match wins.
+TRACE_MILTER = (
+    (r'Spam message rejected', 'spam', 'The content check rated the mail as spam.', 'Die Inhaltsprüfung hat die Mail als Spam bewertet.'),
+    (r'Sender blocked', 'block_list', 'The sender is on the block list of eFa-next.', 'Der Absender steht auf der Sperrliste von eFa-next.'),
+    (r'[Vv]irus', 'virus', 'A virus was found.', 'Ein Virus wurde gefunden.'),
+    (r'Attachment', 'attachment', 'An attachment is not allowed.', 'Ein Anhang ist nicht erlaubt.'),
+    (r'rule of the administrator', 'admin_rule', 'A block rule of the administrator matched.', 'Eine Sperrregel des Administrators hat gegriffen.'),
+    (r'too large to be scanned', 'scan_size', 'The mail is too large for the virus scan.', 'Die Mail ist zu groß für die Virenprüfung.'),
+    (r'[Tt]ry again later|[Gg]reylist', 'greylist', 'Greylisting or a check that is busy: the server should send again later.',
+     'Greylisting oder eine ausgelastete Prüfung: der Server soll später nochmals senden.'),
+)
+# Symbols that set the result of rspamd whatever the score.
+TRACE_FORCED = {
+    'EFA_SENDER_BLOCK': ('the sender is on the block list of eFa-next', 'der Absender steht auf der Sperrliste von eFa-next'),
+    'EFA_SENDER_BLOCK_DOMAIN': ('the sender domain is on the block list of eFa-next', 'die Absenderdomain steht auf der Sperrliste von eFa-next'),
+    'EFA_SENDER_RULE_BLOCK': ('a sender rule of eFa-next blocks the sender', 'eine Absenderregel von eFa-next sperrt den Absender'),
+    'EFA_BAD_FILENAME': ('an attachment type that is not allowed', 'ein nicht erlaubter Anhangstyp'),
+    'EFA_AV_REJECT': ('a virus or a block rule of the administrator', 'ein Virus oder eine Sperrregel des Administrators'),
+    'CLAM_VIRUS': ('ClamAV found a virus', 'ClamAV hat einen Virus gefunden'),
+}
+TRACE_RESULT_ORDER = ('reject', 'hold', 'defer', 'warn', 'pass', 'info')
+
+
+def trace_parse(line, today):
+    """One line of the mail log: time, program (smtpd, cleanup, efa-cdr ...), process ID, message. None for other lines."""
+    match = TRACE_LINE_RE.match(line.rstrip('\n'))
+    if not match:
+        return None
+    month, day, clock, iso, program, pid, message = match.groups()
+    try:
+        if iso:
+            stamp = datetime.datetime.fromisoformat(iso)
+        elif month in REPORT_MONTHS:
+            stamp = datetime.datetime.fromisoformat(f'{_report_day(month, day, today)}T{clock}')
+        else:
+            return None
+    except ValueError:
+        return None
+    return {'ts': stamp, 'prog': program.rsplit('/', 1)[-1], 'pid': pid, 'msg': message, 'line': line.rstrip('\n')[:1000]}
+
+
+def _trace_rule(table, detail):
+    for pattern, rule, text, text_de in table:
+        match = re.search(pattern, detail)
+        if match:
+            value = match.group(1).strip().rstrip('.;') if match.groups() else ''
+            return rule, text.format(value), text_de.format(value)
+    return None
+
+
+def _trace_answer(rest):
+    """From 'CODE DSN text; from=<..> to=<..> ...': (code, dsn, text, from, to)."""
+    detail = re.split(r'[;,] (?=(?:from|to|proto|helo)=)', rest, 1)[0]
+    code, dsn, text = TRACE_CODE_RE.match(detail).groups()
+    found = {key: (re.search(rf'\b{key}=<([^>]*)>', rest[len(detail):]) or [None, ''])[1] for key in ('from', 'to')}
+    return code or '', dsn or '', text, found['from'], found['to']
+
+
+def trace_steps(lines, row, thresholds):
+    """The steps of one mail from its parsed log lines (oldest first), its row of the mail log (None for mail rspamd never saw) and the
+    limits of rspamd: each step {stage, result, rule, text, text_de, line}, and one summary sentence in English and German."""
+    steps, info = [], {'qid': '', 'mid': '', 'size': '', 'delivered': [], 'content': False}
+    limit = lambda name: float(thresholds.get(name) or 0)
+
+    def add(stage, result, rule, text, text_de, line='', sent=''):
+        steps.append({'stage': stage, 'result': result, 'rule': rule, 'text': text, 'text_de': text_de, 'line': line, 'sent': sent})
+
+    def content():
+        if info['content'] or not row or row.get('action') is None:
+            return
+        info['content'] = True
+        action, score = row['action'], float(row.get('score') or 0)
+        mark, reject, grey = limit('rewrite_subject'), limit('reject'), limit('greylist')
+        verdict = sorted(mail_verdict(row.get('symbols'), _safe(_symbol_texts, {})), key=lambda item: -abs(item['score'] or 0))
+        forced = [name for name in TRACE_FORCED if any(item['symbol'] == name for item in verdict)]
+        head, head_de = f'Content check (rspamd): score {score:g}', f'Inhaltsprüfung (rspamd): Punktzahl {score:g}'
+        if action == 'no action':
+            result, text, text_de = 'pass', f'{head}, below the spam mark of {mark:g}: no spam.', f'{head_de}, unter der Spamgrenze {mark:g}: kein Spam.'
+        elif action in ('add header', 'rewrite subject'):
+            result, text, text_de = 'warn', f'{head}, at or above the spam mark of {mark:g}: marked as spam.', f'{head_de}, ab der Spamgrenze {mark:g}: als Spam markiert.'
+        elif action == 'greylist':
+            result, text, text_de = ('defer', f'{head}, at or above the greylisting mark of {grey:g}: the server must send again later.',
+                                     f'{head_de}, ab der Greylisting-Grenze {grey:g}: der Server muss später nochmals senden.')
+        elif action == 'soft reject':
+            result, text, text_de = 'defer', f'{head}: rspamd asked the server to send again later.', f'{head_de}: rspamd bat den Server, später nochmals zu senden.'
+        elif action == 'reject' and score >= reject and not forced:
+            result, text, text_de = 'reject', f'{head}, at or above the reject limit of {reject:g}: rejected as spam.', f'{head_de}, ab der Ablehngrenze {reject:g}: als Spam abgelehnt.'
+        elif action in ('reject', 'virus'):
+            why = TRACE_FORCED.get(forced[0]) if forced else ('a rule or list of eFa-next set the result', 'eine Regel oder Liste von eFa-next hat das Ergebnis gesetzt')
+            result, text, text_de = 'reject', f'{head}: rejected because {why[0]}, not by the score.', f'{head_de}: abgelehnt, weil {why[1]}, nicht wegen der Punktzahl.'
+        else:
+            result, text, text_de = 'info', f'{head}: {action}.', f'{head_de}: {action}.'
+        add('content', result, forced[0] if forced else 'rspamd', text, text_de)
+        steps[-1]['symbols'] = [item for item in verdict if item['score']][:8]
+
+    for item in lines:
+        msg, prog, line = item['msg'], item['prog'], item['line']
+        if prog == 'postscreen':
+            for pattern, result, rule, text, text_de in TRACE_POSTSCREEN:
+                match = pattern.search(msg)
+                if match:
+                    value = match.group(1) if match.groups() else ''
+                    add('connection', result, rule, text.format(value), text_de.format(value), line)
+                    break
+        if prog == 'efa-cdr':
+            virus = CDR_VIRUS_RE.search(msg)
+            if virus:
+                how, _sender, _rcpts, name, parts, _key = virus.groups()
+                if how == 'held':
+                    add('cdr', 'hold', 'virus', f'efa-cdr: virus {name} could not be cut out, the mail is held; the original is kept.',
+                        f'efa-cdr: Virus {name} konnte nicht entfernt werden, die Mail wird zurückgehalten; das Original bleibt erhalten.', line)
+                else:
+                    add('cdr', 'warn', 'virus', f'efa-cdr: virus {name} cut out ({parts}), the mail went on; the original is kept.',
+                        f'efa-cdr: Virus {name} entfernt ({parts}), die Mail ging weiter; das Original bleibt erhalten.', line)
+            elif msg.startswith(('changed for ', 'outgoing changed from ')):
+                done = msg.split(': ', 1)[-1]
+                add('cdr', 'info', 'cdr', f'efa-cdr made the content safe: {done}', f'efa-cdr hat den Inhalt entschärft: {done}', line)
+            elif msg.startswith('rejected for '):
+                add('cdr', 'reject', 'cdr', 'efa-cdr rejected the mail: it could not be read or made safe.',
+                    'efa-cdr hat die Mail abgelehnt: sie war nicht lesbar oder nicht zu entschärfen.', line)
+            continue
+        if msg.startswith('connect from ') and prog == 'smtpd':
+            add('connection', 'info', 'connect', f"Connection from {msg[len('connect from '):]}.", f"Verbindung von {msg[len('connect from '):]}.", line)
+            continue
+        if prog == 'smtpd' and msg.startswith(('lost connection after ', 'timeout after ')):
+            add('connection', 'info', 'lost', f'The connection ended: {msg}.', f'Die Verbindung endete: {msg}.', line)
+            continue
+        decided = TRACE_DECIDE_RE.match(msg)
+        if decided:
+            qid, how, stage, _host, _ip, rest = decided.groups()
+            code, dsn, detail, _sender, rcpt = _trace_answer(rest)
+            sent = ' '.join(part for part in (code, dsn, detail) if part)
+            temporary = (code or dsn)[:1] == '4'
+            if how == 'warn':
+                allowed = re.search(r'efa-allow (\S+)', detail)
+                if allowed:
+                    add('smtp', 'pass', 'allow_list', f'The sender is on the allow list of eFa-next ({allowed.group(1)}): the RBL, HELO and DNS checks of Postfix were skipped.',
+                        f'Der Absender steht auf der Positivliste von eFa-next ({allowed.group(1)}): die RBL-, HELO- und DNS-Prüfungen von Postfix wurden übersprungen.', line)
+                else:
+                    add('smtp', 'info', 'postfix', f'Postfix warning: {detail}', f'Warnung von Postfix: {detail}', line)
+                continue
+            if how.startswith('milter-'):
+                content()
+                rule, text, text_de = _trace_rule(TRACE_MILTER, detail) or ('milter', f'A check of eFa-next rejected it: {detail}', f'Eine Prüfung von eFa-next hat sie abgelehnt: {detail}')
+                if how == 'milter-discard':
+                    text, text_de = text + ' The mail was dropped without notice to the sender.', text_de + ' Die Mail wurde ohne Nachricht an den Absender verworfen.'
+                add('result', 'defer' if temporary else 'reject', rule, text, text_de, line, sent)
+                continue
+            rule, text, text_de = _trace_rule(TRACE_RULES, detail) or ('postfix', f'Postfix rule: {detail}', f'Postfix-Regel: {detail}')
+            where = f' ({stage}{", " + rcpt if rcpt else ""}).'
+            add('smtp', 'defer' if temporary else 'reject', rule, text.rstrip('.') + where, text_de.rstrip('.') + where, line, sent)
+            continue
+        checks = TRACE_CHECKS_RE.match(msg)
+        if checks:
+            qid, how, part, _what, _sender, _rcpt, text = checks.groups()
+            if how in ('reject', 'discard'):
+                add('result', 'reject', 'header_checks', f'A {part} rule of Postfix rejected the mail: {text}', f'Eine Regel von Postfix für {"Kopfzeilen" if part == "header" else "den Inhalt"} hat die Mail abgelehnt: {text}', line, text)
+            else:
+                add('content', 'info', 'header_checks', f'A {part} rule of Postfix: {how} {text}', f'Eine Regel von Postfix: {how} {text}', line)
+            continue
+        held = HOLD_LINE_RE.search(msg)
+        if held:
+            content()
+            what = held.group(2).split(' tests=')[0].split(' required=')[0]
+            add('result', 'hold', 'quarantine', f'Held in the quarantine: {held.group(3).strip()} ({what}). Nothing is delivered until it is released.',
+                f'In der Quarantäne zurückgehalten: {held.group(3).strip()} ({what}). Zugestellt wird erst nach der Freigabe.', line)
+            continue
+        found = TRACE_MID_RE.match(msg)
+        if found and prog == 'cleanup':
+            info['qid'], info['mid'] = found.groups()
+            add('accepted', 'info', 'received', f'Mail received for the checks: queue ID {found.group(1)}, Message-ID {found.group(2)}.',
+                f'Mail zur Prüfung empfangen: Queue-ID {found.group(1)}, Message-ID {found.group(2)}.', line)
+            continue
+        found = TRACE_FROM_RE.match(msg)
+        if found and prog == 'qmgr':
+            content()
+            qid, _sender, size, count = found.groups()
+            if not any(step['rule'] == 'queued' and step['line'].count(qid) for step in steps):
+                add('accepted', 'pass', 'queued', f'Accepted into the queue: queue ID {qid}, {size} bytes, {count} recipient(s); handed on for delivery.',
+                    f'In die Warteschlange übernommen: Queue-ID {qid}, {size} Bytes, {count} Empfänger; zur Zustellung übergeben.', line)
+            continue
+        if prog == 'qmgr' and 'status=expired' in msg:
+            add('delivery', 'reject', 'expired', 'Delivery given up after the longest queue time; the sender gets a bounce.',
+                'Zustellung nach der längsten Wartezeit aufgegeben; der Absender bekommt eine Unzustellbarkeitsmeldung.', line)
+            continue
+        found = TRACE_TO_RE.match(msg)
+        if found:
+            _qid, rcpt, relay, dsn, status, answer = found.groups()
+            if status == 'sent':
+                add('delivery', 'pass', 'sent', f'Delivered to {rcpt} via {relay} ({dsn}): {answer}', f'Zugestellt an {rcpt} über {relay} ({dsn}): {answer}', line)
+            elif status == 'deferred':
+                add('delivery', 'defer', 'deferred', f'Delivery to {rcpt} deferred, eFa-next tries again ({dsn}): {answer}',
+                    f'Zustellung an {rcpt} verschoben, eFa-next versucht es erneut ({dsn}): {answer}', line)
+            else:
+                add('delivery', 'reject', status, f'Delivery to {rcpt} failed ({status}, {dsn}), the sender gets a bounce: {answer}',
+                    f'Zustellung an {rcpt} gescheitert ({status}, {dsn}), der Absender bekommt eine Unzustellbarkeitsmeldung: {answer}', line)
+            info['delivered'].append((status, relay, answer))
+            continue
+        if prog == 'bounce' and 'non-delivery notification' in msg:
+            add('delivery', 'info', 'bounce', f'Bounce to the sender made: {msg.split(": ", 1)[-1]}', f'Unzustellbarkeitsmeldung an den Absender erstellt: {msg.split(": ", 1)[-1]}', line)
+    content()
+    return {'steps': steps, **trace_summary(steps, row, thresholds, info)}
+
+
+def trace_summary(steps, row, thresholds, info):
+    """One sentence: where the mail ended and why."""
+    numbered = list(enumerate(steps, 1))
+    first = lambda results, stages=None: next(((n, s) for n, s in numbered if s['result'] in results and (stages is None or s['stage'] in stages)), None)
+    queued = first(('pass',), ('accepted',))
+    # A recipient refused in the dialog of a mail that was taken for the others does not stop the mail.
+    stop = first(('reject',), ('result', 'content', 'cdr') if queued else ('connection', 'smtp', 'result', 'content', 'cdr', 'delivery'))
+    if stop:
+        n, step = stop
+        return {'result': 'reject', 'summary': f"Rejected in step {n}: {step['text']}", 'summary_de': f"Abgelehnt in Schritt {n}: {step['text_de']}"}
+    held = first(('hold',))
+    if held:
+        n, step = held
+        return {'result': 'hold', 'summary': f"Held in step {n}: {step['text']}", 'summary_de': f"Zurückgehalten in Schritt {n}: {step['text_de']}"}
+    if not queued:
+        later = first(('defer',))
+        if later:
+            n, step = later
+            return {'result': 'defer', 'summary': f"Deferred in step {n}: {step['text']} The sending server should try again later.",
+                    'summary_de': f"Verschoben in Schritt {n}: {step['text_de']} Der sendende Server soll es später erneut versuchen."}
+        if steps:
+            return {'result': 'info', 'summary': 'No mail was taken: the connection ended before (see the steps).',
+                    'summary_de': 'Es wurde keine Mail übernommen: die Verbindung endete vorher (siehe die Schritte).'}
+        return {'result': 'info', 'summary': 'No log lines found for this mail.', 'summary_de': 'Keine Logzeilen zu dieser Mail gefunden.'}
+    score = ''
+    if row and row.get('score') is not None and row.get('action') == 'no action':
+        score = f" (score {float(row['score']):g} below {float(thresholds.get('rewrite_subject') or 0):g})"
+    score_de = score.replace('score', 'Punktzahl').replace('below', 'unter')
+    sent = [item for item in info['delivered'] if item[0] == 'sent']
+    failed = [item for item in info['delivered'] if item[0] not in ('sent', 'deferred')]
+    waiting = [item for item in info['delivered'] if item[0] == 'deferred']
+    if failed:
+        status, relay, answer = failed[-1]
+        part = f' for {len(failed)} of {len(info["delivered"])} recipients' if sent else ''
+        part_de = f' für {len(failed)} von {len(info["delivered"])} Empfängern' if sent else ''
+        return {'result': 'reject', 'summary': f'Accepted{score}, but the delivery failed{part} at {relay}: {answer}',
+                'summary_de': f'Angenommen{score_de}, aber die Zustellung an {relay} ist{part_de} gescheitert: {answer}'}
+    if waiting and not sent:
+        status, relay, answer = waiting[-1]
+        return {'result': 'defer', 'summary': f'Accepted{score}, delivery deferred, eFa-next tries again: {answer}',
+                'summary_de': f'Angenommen{score_de}, Zustellung verschoben, eFa-next versucht es erneut: {answer}'}
+    if sent:
+        status, relay, answer = sent[-1]
+        return {'result': 'pass', 'summary': f'Accepted{score}, handed to {relay}, answer: {answer}',
+                'summary_de': f'Angenommen{score_de}, übergeben an {relay}, Antwort: {answer}'}
+    return {'result': 'pass', 'summary': f'Accepted{score} and handed on for delivery; no delivery line yet (still in the queue, or in an older log).',
+            'summary_de': f'Angenommen{score_de} und zur Zustellung übergeben; noch keine Zustellzeile (noch in der Warteschlange oder in einem älteren Log).'}
+
+
+def _trace_files():
+    """The mail log and the one rotated before it, oldest first."""
+    rotated = [path for path in sorted(glob.glob(REPORT_LOG + '-*'), reverse=True) if not path.endswith(('.gz', '.xz', '.bz2'))][:1]
+    return [path for path in rotated + [REPORT_LOG] if os.path.isfile(path)]
+
+
+def _trace_grep(patterns, fold=False):
+    files = _trace_files()
+    if not files or not patterns:
+        return []
+    done = subprocess.run(['grep', '-h' + ('i' if fold else '') + 'F', *[word for pattern in dict.fromkeys(patterns) for word in ('-e', pattern)], *files],
+                          capture_output=True, text=True, errors='replace', timeout=30)
+    # shortcut: a mail with more lines than this (a large list, a long deferral) shows its last ones; raise it if that ever matters
+    return done.stdout.splitlines()[-100000:]
+
+
+def trace_build(parsed, qids, noqueue, rows, thresholds, scope=None):
+    """The traces from parsed lines: one per queue ID (with the connection lines of its client before it and the efa-cdr lines while it was
+    handled) and one per reject in the SMTP dialog (NOQUEUE, with the connection lines of its client before it). scope(addresses) True
+    keeps a trace; lines naming a recipient outside the scope are left out."""
+    traces = []
+    by_qid = {}
+    # Lines of the same second keep the order of the log.
+    order = {id(item): number for number, item in enumerate(parsed)}
+    for item in parsed:
+        key = re.match(r'^([0-9A-Za-z]{5,}): ', item['msg'])
+        if key and key.group(1) in qids:
+            by_qid.setdefault(key.group(1), []).append(item)
+
+    def context(ip, pid, start):
+        """postscreen and the connect of the SMTP server for this client in the minutes before."""
+        lines = []
+        for item in parsed:
+            if start - datetime.timedelta(seconds=TRACE_BEFORE) <= item['ts'] <= start and f'[{ip}]' in item['msg'] and (
+                    item['prog'] == 'postscreen' or (item['prog'] == 'smtpd' and item['pid'] == pid and item['msg'].startswith(('connect from ', 'NOQUEUE: warn: ')))):
+                lines.append(item)
+        # Only the last connection: an earlier one of the same server is another mail.
+        connects = [n for n, item in enumerate(lines) if item['msg'].startswith(('connect from ', 'CONNECT from '))]
+        before = [n for n in connects if lines[n]['prog'] == 'postscreen'] or connects
+        return lines[before[-1]:] if before else lines
+
+    def rcpt_ok(item):
+        found = re.search(r'\bto=<([^>]*)>', item['msg'])
+        return scope is None or not found or scope([found.group(1)])
+
+    for qid, lines in by_qid.items():
+        client = next((TRACE_CLIENT_RE.match(item['msg']) for item in lines if TRACE_CLIENT_RE.match(item['msg'])), None)
+        pid = next((item['pid'] for item in lines if item['prog'] == 'smtpd'), '')
+        start, end = lines[0]['ts'], lines[-1]['ts']
+        sender = next((m.group(2) for m in map(TRACE_FROM_RE.match, (i['msg'] for i in lines)) if m), '')
+        rcpts = list(dict.fromkeys(m.group(1) for m in (re.search(r'\bto=<([^>]*)>', i['msg']) for i in lines) if m))
+        row = rows.get(qid)
+        if row:
+            sender = sender or row.get('sender') or ''
+            rcpts = rcpts or [part for part in (row.get('rcpt') or '').split(', ') if part]
+        # A2 of the audit for the trace too: a forged sender of an own domain to another customer here is not the own mail.
+        if scope and not (scope([sender] + rcpts) and mail_in_scope(identity_now, ', '.join(rcpts), sender)):
+            continue
+        before = context(client.group(3), pid, start) if client else []
+        cdr = [item for item in parsed if item['prog'] == 'efa-cdr' and start - datetime.timedelta(seconds=5) <= item['ts'] <= end + datetime.timedelta(seconds=5)
+               and any(rcpt and rcpt in item['msg'] for rcpt in rcpts)
+               and (scope is None or all(scope([address]) for address in re.findall(r'[\w.+-]+@[\w.-]+', item['msg'])))]
+        merged = sorted(before + [item for item in lines if rcpt_ok(item)] + cdr, key=lambda item: (item['ts'], order[id(item)]))
+        traces.append({'qid': qid, 'ts': str(start), 'sender': sender, 'rcpt': ', '.join(r for r in rcpts if scope is None or scope([r])),
+                       'ip': client.group(3) if client else (row or {}).get('ip') or '', 'maillog_id': (row or {}).get('id'),
+                       **trace_steps(merged, row, thresholds)})
+    for item in noqueue:
+        decided = TRACE_DECIDE_RE.match(item['msg'])
+        _code, _dsn, _detail, sender, rcpt = _trace_answer(decided.group(6))
+        if scope and not (scope([sender, rcpt]) and mail_in_scope(identity_now, rcpt, sender)) or not rcpt_ok(item):
+            continue
+        before = context(decided.group(5), item['pid'], item['ts'])
+        traces.append({'qid': '', 'ts': str(item['ts']), 'sender': sender, 'rcpt': rcpt, 'ip': decided.group(5), 'maillog_id': None,
+                       **trace_steps(before + [item], None, thresholds)})
+    return sorted(traces, key=lambda trace: trace['ts'], reverse=True)
+
+
+def _trace_rows(qids):
+    if not qids:
+        return {}
+    db = _maillog_db()
+    try:
+        with db.cursor() as cur:
+            cur.execute('SELECT id, CAST(ts AS CHAR) AS ts, qid, sender, rcpt, ip, action, score, symbols FROM maillog WHERE qid IN ('
+                        + ','.join(['%s'] * len(qids)) + ')', list(qids))
+            return {row['qid']: row for row in cur.fetchall()}
+    finally:
+        db.close()
+
+
+def _trace_lines(raw, today, oldest=None):
+    parsed = [item for item in (trace_parse(line, today) for line in raw) if item]
+    if not (subjects_shown() and (identity_now is None or 'mail.view_subject' in identity_now['grants'])):
+        for item in parsed:
+            item['msg'], item['line'] = (TRACE_SUBJECT_RE.sub(r'\1[hidden]', text) for text in (item['msg'], item['line']))
+    return [item for item in parsed if oldest is None or item['ts'] >= oldest]
+
+
+def mail_trace(args):
+    """Why a mail was rejected, or accepted and handed on, step by step: from the Postfix lines of the mail log and its row in the
+    mail log table. --id or --qid for one mail; --sender, --rcpt, --ip on --date (one day) also for mail rejected before any check."""
+    get = lambda name: (getattr(args, name, '') or '').strip()
+    mail_id, qid, sender, rcpt, ip, day = get('id'), get('qid'), get('sender').lower(), get('rcpt').lower(), get('ip'), get('date')
+    scope = (lambda addresses: in_scope(identity_now, addresses)) if identity_now and identity_now['domains'] is not None else None
+    today = _today()
+    days = pseudo_days()
+    oldest = datetime.datetime.combine(today - datetime.timedelta(days=days), datetime.time()) if days else None
+    notes = []
+    if days:
+        notes.append({'text': f'Log lines older than {days} days are not shown: the mail log keeps only pseudonyms after that.',
+                      'text_de': f'Logzeilen älter als {days} Tage werden nicht gezeigt: das Mail-Log hat danach nur noch Pseudonyme.'})
+    thresholds = _actions()
+    if mail_id or qid:
+        row = None
+        if mail_id:
+            if not mail_id.isdigit():
+                raise EfaError('Mail: its number in the log.')
+            found = _trace_rows_by_id(int(mail_id))
+            if not found or (scope and not mail_in_scope(identity_now, found['rcpt'] or '', found['sender'] or '')):
+                raise EfaError('No such mail.')
+            row, qid = found, found['qid'] or ''
+        elif not re.fullmatch(r'[0-9A-Za-z]{5,20}', qid):
+            raise EfaError('Queue ID: 5 to 20 letters and digits.')
+        traces = []
+        if qid:
+            patterns = [f'{qid}: ', 'efa-cdr['] + ([f"[{row['ip']}]"] if row and row.get('ip') else [])
+            parsed = _trace_lines(_trace_grep(patterns), today, oldest)
+            client = next((m.group(3) for m in (TRACE_CLIENT_RE.match(i['msg']) for i in parsed) if m), None)
+            if client and not (row and row.get('ip') == client):
+                parsed = _trace_lines(_trace_grep([f'{qid}: ', 'efa-cdr[', f'[{client}]']), today, oldest)
+            follow = [m.group(1) for m in (re.search(r'forwarded as ([0-9A-Za-z]{5,})', i['msg']) for i in parsed if i['msg'].startswith(qid)) if m]
+            rows = {qid: row} if row else _trace_rows([qid])
+            traces = trace_build(parsed, {qid}, [], rows, thresholds, scope)
+            if follow:
+                more = _trace_lines(_trace_grep([f'{name}: ' for name in follow]), today, oldest)
+                traces += trace_build(more, set(follow), [], _trace_rows(follow), thresholds, scope)
+        if not traces and row:
+            traces = [{'qid': qid, 'ts': row['ts'], 'sender': row['sender'] or '', 'rcpt': row['rcpt'] or '', 'ip': row['ip'] or '', 'maillog_id': row['id'],
+                       **trace_steps([], row, thresholds)}]
+            notes.append({'text': 'The Postfix lines of this mail are no longer in the mail log (it keeps the current file and the one before): only the content check is shown.',
+                          'text_de': 'Die Postfix-Zeilen dieser Mail sind nicht mehr im Mail-Log (es hält die aktuelle Datei und die davor): nur die Inhaltsprüfung wird gezeigt.'})
+        if not traces:
+            raise EfaError('No such mail in the mail log.')
+        if not any(step['stage'] in ('connection', 'smtp') for trace in traces for step in trace['steps']) and _cluster_role() != 'none':
+            notes.append({'text': f'This server has no connection lines of this mail: another node of the cluster may have taken it. This server is {socket.gethostname()}.',
+                          'text_de': f'Dieser Server hat keine Verbindungszeilen dieser Mail: vielleicht hat sie ein anderer Knoten des Clusters angenommen. Dieser Server ist {socket.gethostname()}.'})
+        return {'traces': traces, 'notes': notes}
+    if not (sender or rcpt or ip):
+        raise EfaError('Give the sender, the recipient or the IP address, or the number or queue ID of a mail.')
+    for value in (sender, rcpt):
+        if value and not re.fullmatch(r'(?:[^\s<>@,;"]+)?@[a-z0-9.-]+\.[a-z0-9-]{2,}', value):
+            raise EfaError(f'Not a mail address or @domain: {value}')
+    if ip:
+        try:
+            ip = str(ipaddress.ip_address(ip))
+        except ValueError:
+            raise EfaError(f'Not an IP address: {ip}')
+    try:
+        date = datetime.date.fromisoformat(day) if day else today
+    except ValueError:
+        raise EfaError('Day: like 2026-12-31.')
+    if identity_now and identity_now['domains'] is not None and not any(value and value.rsplit('@', 1)[-1] in identity_now['domains'] for value in (sender, rcpt)) and not ip:
+        raise EfaError('Not allowed: name an address or @domain of your own domains.')
+    key = _pseudo_key()
+    _audit(f'mail-trace search by {_dmarc_who()}: ' + ', '.join(f'{name} {value}' for name, value in (
+        ('sender', pseudonym(key, sender)), ('recipient', pseudonym(key, rcpt)), ('ip', ip), ('day', date.isoformat())) if value))
+    start = datetime.datetime.combine(date, datetime.time())
+    end = start + datetime.timedelta(days=1)
+    fits = lambda value, field: not value or (field.lower().endswith(value) if value.startswith('@') else field.lower() == value)
+    patterns = [f'{value}>' if value.startswith('@') else f'<{value}>' for value in (sender, rcpt) if value] + ([f'[{ip}]'] if ip else [])
+    parsed = [item for item in _trace_lines(_trace_grep(patterns, fold=True), today, oldest) if start <= item['ts'] < end]
+    noqueue, seen = [], {}
+    for item in parsed:
+        decided = TRACE_DECIDE_RE.match(item['msg'])
+        if decided and decided.group(1) == 'NOQUEUE' and decided.group(2) in ('reject', 'discard'):
+            _code, _dsn, _detail, mail_from, mail_to = _trace_answer(decided.group(6))
+            if fits(sender, mail_from) and fits(rcpt, mail_to) and (not ip or decided.group(5) == ip):
+                noqueue.append(item)
+            continue
+        found = re.match(r'^([0-9A-Za-z]{5,}): ', item['msg'])
+        if found and found.group(1) != 'NOQUEUE':
+            have = seen.setdefault(found.group(1), set())
+            sent_from, sent_to = re.search(r'\bfrom=<([^>]*)>', item['msg']), re.search(r'\bto=<([^>]*)>', item['msg'])
+            client = TRACE_CLIENT_RE.match(item['msg'])
+            have |= {'sender'} if sender and sent_from and fits(sender, sent_from.group(1)) else set()
+            have |= {'rcpt'} if rcpt and sent_to and fits(rcpt, sent_to.group(1)) else set()
+            have |= {'ip'} if ip and client and client.group(3) == ip else set()
+    wanted = {name for name, value in (('sender', sender), ('rcpt', rcpt), ('ip', ip)) if value}
+    qids = [name for name, have in seen.items() if have >= wanted][-TRACE_MAX:]
+    noqueue = noqueue[-TRACE_MAX:]
+    clients = {TRACE_DECIDE_RE.match(item['msg']).group(5) for item in noqueue}
+    lines = _trace_lines(_trace_grep([f'{name}: ' for name in qids] + [f'[{address}]' for address in clients] + (['efa-cdr['] if qids else [])), today, oldest) if qids or clients else []
+    # The client of each queued mail, for its connection lines (a second look only for the addresses not already read).
+    more = {m.group(3) for m in (TRACE_CLIENT_RE.match(i['msg']) for i in lines) if m} - clients
+    if more:
+        lines = _trace_lines(_trace_grep([f'{name}: ' for name in qids] + [f'[{address}]' for address in clients | more] + ['efa-cdr[']), today, oldest)
+    lines = [item for item in lines if start - datetime.timedelta(seconds=TRACE_BEFORE) <= item['ts'] < end + datetime.timedelta(days=5)]
+    wanted_lines = {item['line'] for item in noqueue}
+    noqueue = [item for item in lines if item['line'] in wanted_lines]
+    traces = trace_build(lines, set(qids), noqueue, _safe(lambda: _trace_rows(qids), {}), thresholds, scope)[:TRACE_MAX]
+    if not traces:
+        notes.append({'text': 'No mail found on that day in the mail log (it keeps the current file and the one before).',
+                      'text_de': 'An diesem Tag keine Mail im Mail-Log gefunden (es hält die aktuelle Datei und die davor).'})
+    return {'traces': traces, 'notes': notes, 'day': date.isoformat()}
+
+
+def _trace_rows_by_id(mail_id):
+    db = _maillog_db()
+    try:
+        with db.cursor() as cur:
+            cur.execute('SELECT id, CAST(ts AS CHAR) AS ts, qid, sender, rcpt, ip, action, score, symbols FROM maillog WHERE id = %s', (mail_id,))
+            return cur.fetchone()
+    finally:
+        db.close()
 
 
 # Web exports: readable by the web interface that hands them out, deleted after a day.
@@ -27231,6 +28009,8 @@ def headers_export(args):
     if identity_now and 'export' not in identity_now['grants']:
         raise EfaError('Not allowed: the export needs the permission export.')
     filters = {key: getattr(args, key, '') or '' for key in SEARCH_FILTERS}
+    if (filters.get('subject') or '').strip() and not subjects_visible():
+        raise EfaError('Not allowed: searching by subject needs the permission to see subjects (and subjects shown in Privacy).')
     readable = pseudo_days() and (identity_now is None or 'mail.view_headers' in identity_now['grants'])
     where, params = search_where(filters, identity_now['domains'] if identity_now else None, _pseudo_key() if readable else None)
     joined = (where + ' AND ' if where else 'WHERE ') + 'EXISTS (SELECT 1 FROM mail_headers h WHERE h.maillog_id = maillog.id)'
@@ -28135,6 +28915,18 @@ def cluster_mode():
     return _lib('efa_cluster').read_state(ETC).get('mode', 'master-client') if os.path.exists(os.path.join(ETC, 'eFa', 'cluster')) else ''
 
 
+def _forward_login():
+    """V2: the login of this change and the ticket of the master for it, so the master checks its rights; {} for root."""
+    if not acting_user:
+        return {}
+    ticket = uq_ticket_for(acting_user)
+    return {'as': acting_user, 'limit_tenant': acting_limit or '', **({'ticket': ticket} if ticket else {})}
+
+
+FORWARD_NEEDS_LOGIN = ('{command}: a change handed on by a node needs the login that made it, with a ticket of the master (log in '
+                       'again with the password; single sign-on and older nodes cannot hand changes on). Change it on the master.')
+
+
 def _cluster_forward(args):
     """HA: the command to the master; it runs it there with the rights already checked here, and answers with its result."""
     cluster, base, state = _cluster_parts()
@@ -28149,7 +28941,7 @@ def _cluster_forward(args):
     try:
         answer = cluster.call(base, master['host'], master['port'], '/v1/forward',
                               {'command': args.command, 'args': {k: v for k, v in values.items() if v is not None}, 'stdin': stdin,
-                               'user': _dmarc_who()}, timeout=180)
+                               'user': _dmarc_who(), **_forward_login()}, timeout=180)
     except (OSError, ValueError) as err:
         raise EfaError(f"Cluster (HA): the master {master.get('name', '')} is not reachable, so settings cannot change now: {str(err)[:120]}. "
                        'Mail filtering goes on with the last settings.')
@@ -35512,7 +36304,12 @@ def update_staged():
 
 
 def cluster_update_settings():
-    stored = {'enabled': False, 'window': 1, 'first': '', 'urgent_auto': False, **_json_read(CLUSTER_UPDATE_FILE, {})}
+    # Hans 2026-12-31 ("bei offenen CVEs ist keine Zeit für abwarten"): the urgent rollout by itself is on unless an admin
+    # switched it off (an explicit off stays off).
+    stored = {'enabled': False, 'window': 1, 'first': '', 'urgent_auto': True, **_json_read(CLUSTER_UPDATE_FILE, {})}
+    # cluster-update-set stored the old default (off) with every change: an off counts only when an admin gave --urgent.
+    if not stored.get('urgent_explicit'):
+        stored['urgent_auto'] = True
     # 6.0.0.6.7 (Hans): in a cluster every install is staged, eFa-next and the operating system; it cannot be switched off.
     return {**stored, 'enabled': True} if cluster_role() in ('master', 'client') else stored
 
@@ -35527,10 +36324,14 @@ def cluster_update_next(state, nodes, statuses, now, window):
         if node not in nodes:
             state['index'] += 1
             continue
-        if state.get('started') is None:
-            return 'install', node
         status = statuses.get(node)
         step = (status or {}).get('update') or {}
+        if state.get('started') is None:
+            # A record of an older master without the time of its step: a node that already ran this job is not installed again.
+            if step.get('job') != state['job'] or step.get('state') not in ('running', 'done', 'failed'):
+                state['waiting'] = None
+                return 'install', node
+            state['started'] = now
         if step.get('job') == state['job'] and step.get('state') == 'failed':
             return 'stop', f"{node}: the update failed ({str(step.get('result') or '')[:160]})"
         # 6.0.0.10: the release is "v6.0.0.9", a node names its version file ("eFa-6.0.0.9"): the numbers count, not the text.
@@ -35540,16 +36341,31 @@ def cluster_update_next(state, nodes, statuses, now, window):
         hold, limit = (URGENT_CONFIRM_SECONDS, URGENT_MEMBER_SECONDS) if state.get('urgent') else (window * 3600, (max(2, window) + 1) * 3600)
         if healthy:
             state['healthy_since'] = state.get('healthy_since') or now
+            state['waiting'] = None
             if now - state['healthy_since'] >= hold:
                 state.update(index=state['index'] + 1, started=None, healthy_since=None)
                 continue
             return 'wait', node
         state['healthy_since'] = None
+        # Audit 2026-12-31 (Hans: a rollout that hung at index 0 without a word): why the master waits, for status and Update card.
+        if status is None:
+            why = 'not reachable'
+        elif step.get('job') != state['job']:
+            why = 'its step of this rollout has not started yet'
+        elif step.get('state') != 'done':
+            why = f"update {step.get('state') or 'running'}"
+        elif not version_ok:
+            why = f"version {status.get('version') or 'unknown'}, expected {state['version']}"
+        else:
+            why = f"down: {', '.join(map(str, status.get('down')))}" if status.get('down') else f"status {status.get('status')}"
+        state['waiting'] = f'{node}: {why}'
         if now - state['started'] > limit:
-            why = ('not reachable' if status is None else status.get('down')
-                   or (f"version {status.get('version') or 'unknown'}, expected {state['version']}" if not version_ok else step.get('state') or status.get('status')))
             return 'stop', f"{node} is not healthy after the update ({why})"
         return 'wait', node
+    state['waiting'] = None
+    if state.get('nodes_only'):
+        state['phase'] = 'done'  # the members behind the master: the master has that version already
+        return 'done', None
     if not state.get('self_done'):
         return 'self', None
     # The urgent rollout checks the master too (its own update, twice), and takes eFa-next back if it is not healthy.
@@ -35617,7 +36433,8 @@ def cluster_update_step(start=None):
         first = settings_now['first'] if settings_now['first'] in nodes else (sorted(nodes)[0] if nodes else '')
         state = {'job': 'r-' + secrets.token_hex(6), 'version': version, 'os': kind['os'], 'phase': 'running',
                  'order': [first] + sorted(set(nodes) - {first}) if first else [], 'index': 0, 'started': None, 'healthy_since': None, 'since': now,
-                 **({'urgent': True, 'by': kind.get('by', '')} if kind.get('urgent') else {})}
+                 **({'urgent': True, 'by': kind.get('by', '')} if kind.get('urgent') else {}),
+                 **({'os_key': kind['os_key']} if kind.get('os_key') else {})}
         _audit(f"{'urgent' if state.get('urgent') else 'staged'} update started ({'eFa-next ' + version if version else 'no eFa-next release'}, "
                f"operating system {state['os']}), first {first or 'the master (no nodes)'}" + (f", by {state['by']}" if state.get('by') else ''))
     statuses = {}
@@ -35722,7 +36539,7 @@ def _urgent_rollback(state, cluster, base, nodes):
     if not state.get('version'):
         return 'No eFa-next release in this rollout, nothing to take back.'
     order, index = state.get('order') or [], state.get('index') or 0
-    if state.get('self_done'):
+    if state.get('self_done') and not state.get('nodes_only'):
         try:
             return 'eFa-next goes back on the master: ' + str(update_staged_rollback(argparse.Namespace(job=state['job'], version=state['version']), own=True).get('rollback'))
         except EfaError as err:
@@ -35759,32 +36576,36 @@ def update_staged_rollback(args, own=False):
     return {'rollback': f"started, {plan['from']} -> {plan['to']}"}
 
 
-def _urgent_start(update, by):
-    """Starts the urgent rollout of the eFa-next release `update` names, or makes the running rollout of that release urgent.
-    A running rollout of something else gives way, unless one of its members is installing now."""
+def _urgent_start(update, by, os_part='off', os_key='', efa=True):
+    """Starts the urgent rollout of the eFa-next release `update` names (efa) and/or of the security updates of the operating
+    system (os_part 'security'), or makes the running rollout of the same thing urgent. A running rollout of something else
+    gives way, unless one of its members is installing now."""
     if cluster_role() != 'master':
         raise EfaError('Only on the master of a cluster. A single server installs an update at once: Update now.')
-    if not _update_available(update):
+    efa = bool(efa) and _update_available(update)
+    if not efa and os_part == 'off':
         raise EfaError('There is no verified eFa-next update to install.')
     state = _json_read(CLUSTER_UPDATE_STATE, {})
-    text = (f"Urgent update of the cluster to eFa-next {update['latest']}, started by {by}: one member after the other at once, "
-            'without health window, the master last; a member that is not healthy gets its version back and stops the rollout.')
+    what = ' and '.join(([f"eFa-next {update['latest']}"] if efa else []) + (['the security updates of the operating system'] if os_part != 'off' else []))
+    text = (f"Urgent update of the cluster ({what}), started by {by}: one member after the other at once, without health window, "
+            'the master last; a member that is not healthy stops the rollout' + (' and gets its eFa-next version back.' if efa else '.'))
     if state.get('phase') == 'running' and state.get('job'):
-        if state.get('version') == update['latest']:
+        same = (state.get('version') == update.get('latest')) if efa else (state.get('os') != 'off' and not state.get('version'))
+        if same:
             if not state.get('urgent'):
                 state.update(urgent=True, by=by)
                 _json_write(CLUSTER_UPDATE_STATE, state)
                 _admins_notify('eFa-next: urgent update / Sofort-Update', text + ' (the staged rollout that ran goes on without its window)')
                 _event('cluster_update_urgent', 'warning', reason=text[:200])
-                _audit(f"urgent update: the running rollout of {update['latest']} goes on without health window, by {by}")
+                _audit(f"urgent update: the running rollout ({what}) goes on without health window, by {by}")
             return {'update': 'urgent rollout runs', 'rollout': state, 'progress': 'efactl update-progress', 'live': 'rollout'}
         order, index = state.get('order') or [], state.get('index') or 0
         if state.get('self_done') or (state.get('started') is not None and not state.get('healthy_since')):
             member = 'the master' if state.get('self_done') else (order[index] if index < len(order) else '?')
             raise EfaError(f'{member} installs a step of the running rollout now. The urgent update can start when it is done, in a few minutes.')
-        _audit(f"urgent update: the running rollout ({state.get('version') or 'operating system'}) gives way to eFa-next {update['latest']}")
+        _audit(f"urgent update: the running rollout ({state.get('version') or 'operating system'}) gives way to {what}")
         _json_write(CLUSTER_UPDATE_STATE, {})
-    step = cluster_update_step(start={'os': 'off', 'efa': True, 'urgent': True, 'by': by})
+    step = cluster_update_step(start={'os': os_part, 'efa': efa, 'urgent': True, 'by': by, **({'os_key': os_key} if os_key else {})})
     if not step:
         raise EfaError('The urgent update did not start: nothing to install.')
     _admins_notify('eFa-next: urgent update / Sofort-Update', text)
@@ -35799,16 +36620,90 @@ def cluster_update_urgent(args):
     return _urgent_start(_update_state(), _dmarc_who())
 
 
-def _urgent_auto(update, policy):
-    """The hourly job of the master, with the switch on: a release marked as security update starts the urgent rollout by
-    itself, when eFa-next updates are on auto. Once per release: a stopped rollout waits for an admin."""
-    if not cluster_update_settings().get('urgent_auto') or policy['mode'] != 'auto' or not update.get('security') or not _update_available(update):
+def _member_statuses():
+    """The /v1/status answers of the active members ({name: answer or None}), for the urgent check of the master."""
+    cluster, base, cstate = _cluster_parts()
+    return {name: _safe(lambda node=node: cluster.call(base, node['host'], node['port'], '/v1/status', timeout=10), None)
+            for name, node in sorted(cluster.active_nodes(cstate).items())}
+
+
+def os_security_key(own, statuses):
+    """The key of the open security updates of the operating system in the cluster ('' when none): the master's own and
+    those its members report (members of before 6.0.0.10.x send none and count as none)."""
+    parts = [f"master:{own.get('security_key')}"] if own.get('security_count') else []
+    parts += [f"{name}:{status.get('os_security_key') or status.get('os_security')}" for name, status in sorted(statuses.items())
+              if isinstance(status, dict) and status.get('os_security')]
+    return hashlib.sha256('\n'.join(parts).encode()).hexdigest()[:16] if parts else ''
+
+
+def security_behind(own, statuses, security_versions):
+    """The members older than the master (own: its installed version) when a security release lies between their version
+    and its own. Members that do not answer or name no version are not counted."""
+    mine, fixes = _version_tuple(own), [t for t in (_version_tuple(str(v)) for v in security_versions or []) if t]
+    if not mine:
+        return []
+    behind = []
+    for name, status in sorted(statuses.items()):
+        theirs = _version_tuple(str((status or {}).get('version') or '')) if isinstance(status, dict) else None
+        if theirs and theirs < mine and any(theirs < fix <= mine for fix in fixes):
+            behind.append(name)
+    return behind
+
+
+def _behind_rollout(update, policy, statuses_of, now=None):
+    """Hans 2026-12-31 ("beinhaltet einen cve fix dann muss das asap auf alle nodes"): the master runs a release with a
+    security fix (a button, dnf by hand, a restore) and members are older: the urgent rollout to its version, only for those
+    members (the master is done). With the switch on, in SECURITY_AUTO_MODES; once per version, a stopped one waits for an
+    admin, at most one start an hour. The members install from their own verified release source, as in every rollout."""
+    if cluster_role() != 'master' or not cluster_update_settings().get('urgent_auto') or policy.get('mode') not in SECURITY_AUTO_MODES:
+        return None
+    state, now = _json_read(CLUSTER_UPDATE_STATE, {}), time.time() if now is None else now
+    if state.get('phase') == 'running' and state.get('job'):
+        return None
+    own = _update_installed()
+    versions = list(update.get('security_versions') or []) + ([update['latest']] if update.get('security') and update.get('latest') else [])
+    statuses = _safe(statuses_of, {}) or {}
+    behind = security_behind(own, statuses, versions)
+    if not behind:
+        return None
+    same = state.get('nodes_only') and _version_tuple(str(state.get('version') or '')) == _version_tuple(own)
+    if (same and state.get('phase') == 'stopped') or (state.get('since') is not None and now - state['since'] < 3600):
+        return None
+    by = 'the automatic update (members behind a security release of the master)'
+    state = {'job': 'r-' + secrets.token_hex(6), 'version': own, 'os': 'off', 'phase': 'running', 'order': behind, 'index': 0,
+             'started': None, 'healthy_since': None, 'since': now, 'self_done': True, 'nodes_only': True, 'urgent': True, 'by': by}
+    _json_write(CLUSTER_UPDATE_STATE, state)
+    text = (f"Urgent update of {', '.join(behind)} to eFa-next {own}, the version of the master, which fixes security issues: one "
+            'member after the other at once, without health window; a member that is not healthy gets its version back and stops the rollout.')
+    _audit(f"urgent update started: {', '.join(behind)} to {own} (behind the master)")
+    _admins_notify('eFa-next: urgent update / Sofort-Update', text)
+    _event('cluster_update_urgent', 'warning', reason=text[:200])
+    _rollout_mark(True)
+    _safe(cluster_update_step, None)
+    return {'update': 'urgent rollout started', 'members': behind}
+
+
+def _urgent_auto(update, policy, statuses_of=None):
+    """The hourly job of the master, with the switch on (default since Hans 2026-12-31): a release marked as security update
+    starts the urgent rollout by itself when eFa-next updates are on auto, and so do open security updates of the operating
+    system on any member when its policy is not off (Hans 2026-12-31: with open CVEs there is no time to wait for the
+    maintenance window). Once per release and per set of errata: a stopped rollout waits for an admin."""
+    if not cluster_update_settings().get('urgent_auto'):
         return None
     state = _json_read(CLUSTER_UPDATE_STATE, {})
-    if state.get('version') == update['latest'] and (state.get('urgent') or state.get('phase') in ('stopped', 'done')):
+    efa = policy.get('mode') in SECURITY_AUTO_MODES and bool(update.get('security')) and _update_available(update) and not (
+        state.get('version') == update.get('latest') and (state.get('urgent') or state.get('phase') in ('stopped', 'done')))
+    os_part, key = 'off', ''
+    if policy.get('os', 'off') != 'off':
+        statuses = _safe(statuses_of, {}) if statuses_of else {}
+        key = os_security_key(_json_read(UPDATE_PENDING_FILE, {}), statuses or {})
+        if key and not (state.get('os_key') == key and state.get('phase') in ('running', 'stopped', 'done')):
+            os_part = 'security'  # only the security updates at once, also with the policy all: the rest waits for the window
+    if not efa and os_part == 'off':
         return None
     try:
-        return _urgent_start(update, 'the automatic update (security release)')
+        by = 'the automatic update (security release)' if efa else 'the automatic update (security updates of the operating system)'
+        return _urgent_start(update, by, os_part=os_part, os_key=key if os_part != 'off' else '', efa=efa)
     except EfaError as err:
         _audit(f'urgent update by itself not started now: {err}')
         return None
@@ -35909,6 +36804,7 @@ def cluster_update_set(args):
     urgent = (getattr(args, 'urgent', '') or '').strip()
     if urgent:
         settings_now['urgent_auto'] = _on_off(urgent)
+        settings_now['urgent_explicit'] = True
     settings_now['enabled'] = on
     cluster, base, cstate = _cluster_parts()
     failed = []
@@ -36204,11 +37100,16 @@ def offline_bundle_apply(args):
         raise EfaError('The bundle file, under /var/tmp, /tmp, /media, /mnt or ' + OFFLINE_DIR + '.')
     if os.path.getsize(path) > OFFLINE_MAX + 1024 * 1024:
         raise EfaError('The bundle is larger than 4 GB.')
-    files = {}
+    files, unpacked = {}, 0
     with tarfile.open(path) as tar:
         for member in tar.getmembers():
             if not member.isfile() or member.name.startswith(('/', '..')) or '/../' in member.name or len(files) > 2000:
                 raise EfaError(f'Not a bundle of eFa-next: {member.name[:80]}.')
+            # Audit 2026-12-31: before the signature is checked, a packed bundle must not unpack into more memory than a bundle
+            # may hold (a gzip bomb on a stick would stop the mail gateway first).
+            unpacked += member.size
+            if unpacked > OFFLINE_MAX:
+                raise EfaError('The bundle unpacks to more than 4 GB: not a bundle of eFa-next, nothing applied.')
             files[member.name] = tar.extractfile(member).read()
     listing, signature = files.pop('SHA256SUMS', b''), files.pop('SHA256SUMS.sig', b'')
     problems = offline_check(listing, signature, base64.b64decode(trust['key']), files)
@@ -40204,6 +41105,13 @@ COMMANDS = {
                   'args': [{'name': 'id', 'label': 'Number in the mail log', 'required': True},
                            {'name': 'format', 'label': 'Empty, raw for the header file, evidence for the DNS evidence', 'required': False},
                            {'name': 'reason', 'label': 'Reason (needed when a reason is asked for)', 'required': False}]},
+    'mail-trace': {'func': mail_trace, 'title': 'Why rejected? The way of a mail step by step', 'writes': False,
+                   'args': [{'name': 'sender', 'label': 'Sender, a mail address or @domain', 'required': False},
+                            {'name': 'rcpt', 'label': 'Recipient, a mail address or @domain', 'required': False},
+                            {'name': 'ip', 'label': 'IP address of the sending server', 'required': False},
+                            {'name': 'date', 'label': 'Day, like 2026-12-31; empty is today', 'required': False},
+                            {'name': 'qid', 'label': 'Queue ID', 'required': False},
+                            {'name': 'id', 'label': 'Number in the mail log', 'required': False, 'web': False}]},
     'headers-store-set': {'func': headers_store_set, 'title': 'Headers of all mail', 'writes': True,
                           'args': [{'name': 'mode', 'label': 'Store the headers of all mail: on or off', 'required': True},
                                    {'name': 'days', 'label': 'Days to keep them, default 30', 'required': False}]},
@@ -41102,7 +42010,7 @@ COMMANDS = {
                            'args': [{'name': 'mode', 'label': 'Staged updates', 'required': True},
                                     {'name': 'window', 'label': 'Health window', 'required': False},
                                     {'name': 'first', 'label': 'The node that goes first (empty: the first by name)', 'required': False},
-                                    {'name': 'urgent', 'label': 'Security release: urgent update by itself', 'required': False}]},
+                                    {'name': 'urgent', 'label': 'Security release or security updates of the operating system: urgent update by itself (default on)', 'required': False}]},
     'cluster-update-urgent': {'func': cluster_update_urgent, 'title': 'Urgent update: eFa-next at once on all members (security fix)', 'writes': True,
                               'args': [{'name': 'confirm', 'label': 'Type yes to confirm', 'required': True}]},
     'signature-status': {'func': signature_status, 'title': 'AD signatures', 'args': [], 'writes': False},
@@ -41593,6 +42501,7 @@ COMMANDS = {
                                  'placeholder': 'sat sun'},
                                 {'name': 'time', 'label': 'Maintenance time', 'required': True, 'default': '03:00'},
                                 {'name': 'os', 'label': 'Operating system updates: off, security or all', 'required': False}]},
+    'update-check-security': {'func': update_check_security, 'title': 'Security releases: the check every 15 minutes (timer)', 'writes': True, 'args': []},
     'cluster-update-tick': {'func': cluster_update_tick, 'title': 'Staged update: the next step of a running rollout (timer)', 'writes': True, 'args': []},
     'update-staged-run': {'func': update_staged_run, 'title': 'Staged update: one step on this node (from the master)', 'writes': True,
                           'args': [{'name': 'job', 'label': 'Job of the rollout', 'required': True},
@@ -42927,6 +43836,7 @@ def self_test():
         assert 'action = %s' in where and params[-1] == 'no action' and '2001:db8::1' in params and '%@example.net' in params and params[0] == '%invoice%', params
         assert maillog_filter('', 'example.org', '192.0.2.1')[1][-1] == '192.0.2.1' and maillog_filter('50%_off', '', '')[1][0] == '%50\\%\\_off%'
         rejected(lambda item: maillog_filter(*item), ('result:maybe', '', ''), ('', 'not a domain', ''), ('', '', '999.1.1.1'))
+        assert 'subject' not in maillog_filter('salary', '', '', False)[0] and len(maillog_filter('salary', '', '', False)[1]) == 4
         # Backups: plain and encrypted, a wrong password changes nothing, and the password is not in the file.
         global BACKUP_DIR, BACKUP_PASSWORD, BACKUP_PATHS, BACKUP_DATA_PATHS, _secrets
         BACKUP_DIR, BACKUP_PASSWORD = tmp + '/backups', tmp + '/backup-password'
@@ -43491,12 +44401,12 @@ def self_test():
         assert search_where({'date_to': '2026-11-05'}, None)[1] == ['2026-11-05 23:59:59']
         assert search_where({}, []) == ('WHERE FALSE', [])
         where, params = search_where({'ip': '1.2.3.4'}, ['a.example'])
-        assert where == 'WHERE ip LIKE %s AND (rcpt LIKE %s OR sender LIKE %s)' and params == ['1.2.3.4', '%@a.example%', '%@a.example%']
+        assert where == 'WHERE ip LIKE %s AND (rcpt LIKE %s OR rcpt LIKE %s OR sender LIKE %s)' and params == ['1.2.3.4', '%@a.example', '%@a.example,%', '%@a.example']
         rejected(lambda item: search_where(item, None), {'date_from': "2026'; DROP"})
         # G7-1: any joins the conditions with OR in their own bracket; the time frame and the scope of the login stay AND outside.
         where, params = search_where({'sender': 'a@x.example', 'ip': '1.2.3.4', 'date_from': '2026-11-01', 'match': 'any'}, ['a.example'])
-        assert where == 'WHERE (sender LIKE %s OR ip LIKE %s) AND ts >= %s AND (rcpt LIKE %s OR sender LIKE %s)', where
-        assert params == ['a@x.example', '1.2.3.4', '2026-11-01', '%@a.example%', '%@a.example%'], params
+        assert where == 'WHERE (sender LIKE %s OR ip LIKE %s) AND ts >= %s AND (rcpt LIKE %s OR rcpt LIKE %s OR sender LIKE %s)', where
+        assert params == ['a@x.example', '1.2.3.4', '2026-11-01', '%@a.example', '%@a.example,%', '%@a.example'], params
         assert search_where({'sender': 'a@x.example', 'match': 'any'}, None) == search_where({'sender': 'a@x.example'}, None)
         assert search_where({'match': 'any'}, []) == ('WHERE FALSE', []) and search_where({'sender': 'a', 'ip': 'b', 'match': 'all'}, None)[0].count(' AND ') == 1
         rejected(lambda item: search_where(item, None), {'sender': 'a', 'match': 'or 1=1'})
@@ -43977,6 +44887,16 @@ def self_test():
         rejected(lambda item: wanted_memberships(*item, by_id), (['tenant admin'], None, ''), (['domain admin'], 1, ''), (['super admin'], 1, ''), (['nobody'], None, ''))
         assert in_scope(tenant_user, ['x@A.example']) and not in_scope(tenant_user, ['x@b.example']) and in_scope(global_help, ['x@b.example'])
         assert not in_scope(identity_focus(dict(plain_user), 'quarantine.view'), ['x@a.example'])
+        # Audit 2026-12-31: a forged sender of the own domain does not open the mail of another customer of this server.
+        kept_hosted = dict(_hosted_cache)
+        _hosted_cache['domains'] = {'a.example', 'b.example'}
+        try:
+            assert mail_in_scope(tenant_user, 'x@b.example, y@a.example', 'z@other.example') and mail_in_scope(tenant_user, 'c@ext.example', 's@a.example')
+            assert not mail_in_scope(tenant_user, 'x@b.example', 'forged@a.example') and not mail_in_scope(tenant_user, 'c@ext.example', 's@b.example')
+            assert mail_in_scope(None, 'x@b.example', 'forged@a.example') and mail_in_scope(global_help, 'x@b.example', 'forged@a.example')
+        finally:
+            _hosted_cache.clear()
+            _hosted_cache.update(kept_hosted)
         listing = {'quarantine': [{'id': '1', 'recipients': ['x@a.example']}, {'id': '2', 'recipients': ['x@b.example']}], 'quarantine_days': 30}
         assert [m['id'] for m in scoped_result(tenant_user, 'quarantine-list', listing)['quarantine']] == ['1']
         assert len(scoped_result(global_help, 'quarantine-list', listing)['quarantine']) == 2
@@ -44759,6 +45679,144 @@ def self_test():
         assert mail_verdict('[["BAYES_SPAM",5.1],["X",-1]]', texts) == [
             {'symbol': 'BAYES_SPAM', 'score': 5.1, 'text': 'Message probably spam', 'text_de': 'Bayes: der Text ähnelt gelerntem Spam.'},
             {'symbol': 'X', 'score': -1, 'text': '', 'text_de': ''}] and mail_verdict(None, {}) == [] and mail_verdict('bad', {}) == []
+        # MT-1 in a function of its own: its names (now, head, day, row) must not change those of the tests after it.
+        def trace_self_test():
+            # MT-1: the way of a mail step by step, from real Postfix lines of each kind (postscreen, the SMTP dialog, the milters, the
+            # quarantine, efa-cdr, delivery), with the rspamd row where there is one.
+            now = _today()
+            log_day = f"{REPORT_MONTHS[now.month - 1]} {now.day:>2}"
+            head = lambda clock, prog, pid: f'{log_day} {clock} mx postfix/{prog}[{pid}]: '
+            limits = {'greylist': '4', 'rewrite_subject': '6', 'reject': '15'}
+            unknown = [head('10:00:00', 'postscreen', 100) + 'CONNECT from [192.0.2.10]:41000 to [198.51.100.1]:25',
+                       head('10:00:00', 'postscreen', 100) + 'PASS OLD [192.0.2.10]:41000',
+                       head('10:00:00', 'smtpd', 200) + 'connect from mail.sender.example[192.0.2.10]',
+                       head('10:00:01', 'smtpd', 200) + 'NOQUEUE: reject: RCPT from mail.sender.example[192.0.2.10]: 550 5.1.1 <nobody@own.example>: Recipient '
+                       'address rejected: User unknown in relay recipient table; from=<anna@sender.example> to=<nobody@own.example> proto=ESMTP helo=<mail.sender.example>',
+                       head('10:00:01', 'smtpd', 200) + 'disconnect from mail.sender.example[192.0.2.10] ehlo=2 starttls=1 mail=1 rcpt=0/1 quit=1 commands=5/6']
+            parsed = [trace_parse(line, now) for line in unknown]
+            assert parsed[0]['prog'] == 'postscreen' and parsed[3]['pid'] == '200' and trace_parse('not a log line', now) is None
+            assert trace_parse('2026-12-31T10:00:01.123456+01:00 mx efa-cdr[9]: changed for a@b.example: x', now)['prog'] == 'efa-cdr'
+            found = trace_steps(parsed, None, limits)
+            assert [(s['stage'], s['result'], s['rule']) for s in found['steps']] == [('connection', 'pass', 'postscreen'), ('connection', 'info', 'connect'),
+                                                                                  ('smtp', 'reject', 'user_unknown')], found
+            assert found['result'] == 'reject' and found['summary'].startswith('Rejected in step 3: The recipient does not exist here (RCPT, nobody@own.example).'), found
+            assert found['summary_de'].startswith('Abgelehnt in Schritt 3: Den Empfänger gibt es hier nicht') and found['steps'][2]['sent'].startswith('550 5.1.1 <nobody@own.example>')
+            # Each rule of the SMTP dialog in plain words; an unknown one is shown as it is, nothing hidden.
+            dialog = lambda detail, to='a@own.example': trace_steps([trace_parse(head('10:00:02', 'smtpd', 201) + f'NOQUEUE: reject: RCPT from x.example[192.0.2.11]: {detail}; '
+                                                                                f'from=<s@x.example> to=<{to}> proto=ESMTP helo=<x.example>', now)], None, limits)['steps'][-1]
+            assert dialog('554 5.7.1 Service unavailable; Client host [192.0.2.11] blocked using zen.spamhaus.org')['text'].startswith('The sending server is on the blocklist zen.spamhaus.org')
+            assert dialog('454 4.7.1 <a@far.example>: Relay access denied', 'a@far.example')['rule'] == 'relay_denied'
+            assert dialog('454 4.7.1 <a@far.example>: Relay access denied', 'a@far.example')['result'] == 'defer'
+            assert dialog('450 4.1.8 <s@x.example>: Sender address rejected: Domain not found')['rule'] == 'sender_domain'
+            assert dialog('504 5.5.2 <x>: Helo command rejected: need fully-qualified hostname')['rule'] == 'fqdn'
+            assert dialog('554 5.7.1 <x.example>: Helo command rejected: own name')['text'].startswith('The server greeted with a name that is not allowed (HELO): own name')
+            assert dialog('450 4.7.1 Client host rejected: cannot find your reverse hostname, [192.0.2.11]')['rule'] == 'reverse_dns'
+            assert dialog('554 5.7.1 <s@x.example>: Sender address rejected: Access denied')['rule'] == 'access'
+            odd = dialog('550 5.7.0 Something new and strange')
+            assert odd['rule'] == 'postfix' and 'Something new and strange' in odd['text'] and odd['text_de'].startswith('Postfix-Regel: ')
+            screen = [trace_parse(line, now) for line in (
+                head('10:01:00', 'postscreen', 101) + 'CONNECT from [203.0.113.5]:5000 to [198.51.100.1]:25',
+                head('10:01:00', 'postscreen', 101) + 'PREGREET 11 after 0.21 from [203.0.113.5]:5000: EHLO spam\\r\\n',
+                head('10:01:01', 'postscreen', 101) + 'DNSBL rank 6 for [203.0.113.5]:5000',
+                head('10:01:01', 'postscreen', 101) + 'NOQUEUE: reject: RCPT from [203.0.113.5]:5000: 550 5.7.1 Service unavailable; client [203.0.113.5] blocked '
+                'using zen.spamhaus.org; from=<x@spam.example>, to=<eva@own.example>, proto=ESMTP, helo=<spam>',
+                head('10:01:02', 'postscreen', 101) + 'HANGUP after 0.5 from [203.0.113.5]:5000 in tests after SMTP handshake')]
+            found = trace_steps(screen, None, limits)
+            assert [s['rule'] for s in found['steps']] == ['pregreet', 'dnsbl', 'rbl', 'hangup'] and found['steps'][1]['text'] == 'Blocklists (DNSBL) rate the server with 6 points.'
+            assert found['summary'].startswith('Rejected in step 3: The sending server is on the blocklist zen.spamhaus.org'), found
+            # Accepted: allow list, efa-cdr, the content check below the mark, delivered.
+            qid = '4dQx1n2KQ7z9vB1'
+            accepted = [head('10:05:00', 'postscreen', 100) + 'CONNECT from [192.0.2.20]:42000 to [198.51.100.1]:25',
+                        head('10:05:00', 'postscreen', 100) + 'PASS NEW [192.0.2.20]:42000',
+                        head('10:05:01', 'smtpd', 202) + 'connect from out.partner.example[192.0.2.20]',
+                        head('10:05:02', 'smtpd', 202) + 'NOQUEUE: warn: RCPT from out.partner.example[192.0.2.20]: <bob@partner.example>: Sender address triggers WARN '
+                        'action: efa-allow partner.example; from=<bob@partner.example> to=<eva@own.example> proto=ESMTP helo=<out.partner.example>',
+                        head('10:05:02', 'smtpd', 202) + f'{qid}: client=out.partner.example[192.0.2.20]',
+                        head('10:05:02', 'cleanup', 300) + f'{qid}: message-id=<123@partner.example>',
+                        f'{log_day} 10:05:03 mx efa-cdr[400]: changed for eva@own.example: macros removed: report.docm (original abc123)',
+                        head('10:05:03', 'qmgr', 301) + f'{qid}: from=<bob@partner.example>, size=4321, nrcpt=1 (queue active)',
+                        head('10:05:04', 'smtp', 302) + f'{qid}: to=<eva@own.example>, relay=mail.own.example[10.0.0.5]:25, delay=2.1, delays=1/0/0.1/1, dsn=2.0.0, '
+                        'status=sent (250 2.0.0 Ok: queued as 9F8E7D)',
+                        head('10:05:04', 'qmgr', 301) + f'{qid}: removed']
+            row = {'id': 7, 'qid': qid, 'sender': 'bob@partner.example', 'rcpt': 'eva@own.example', 'ip': '192.0.2.20', 'action': 'no action', 'score': 2.1,
+                   'symbols': '[["BAYES_SPAM",5.1],["X",-1]]', 'ts': f'{now} 10:05:03'}
+            traces = trace_build([trace_parse(line, now) for line in accepted], {qid}, [], {qid: row}, limits)
+            assert len(traces) == 1 and traces[0]['maillog_id'] == 7 and traces[0]['ip'] == '192.0.2.20', traces
+            found = traces[0]
+            assert [s['rule'] for s in found['steps']] == ['postscreen', 'connect', 'allow_list', 'received', 'cdr', 'rspamd', 'queued', 'sent'], found['steps']
+            assert found['steps'][5]['result'] == 'pass' and found['steps'][5]['symbols'][0]['symbol'] == 'BAYES_SPAM' and found['steps'][5]['symbols'][0]['text'] == 'Message probably spam'
+            assert found['summary'] == 'Accepted (score 2.1 below 6), handed to mail.own.example[10.0.0.5]:25, answer: 250 2.0.0 Ok: queued as 9F8E7D', found['summary']
+            assert found['summary_de'].startswith('Angenommen (Punktzahl 2.1 unter 6), übergeben an mail.own.example')
+            # A domain admin of other.example sees nothing of it; one of own.example sees it.
+            assert trace_build([trace_parse(line, now) for line in accepted], {qid}, [], {qid: row}, limits, lambda addresses: in_scope({'domains': ['other.example']}, addresses)) == []
+            assert len(trace_build([trace_parse(line, now) for line in accepted], {qid}, [], {qid: row}, limits, lambda addresses: in_scope({'domains': ['own.example']}, addresses))) == 1
+            # Rejected by the content check: the score, a block list entry (forced, not the score), a virus; held in the quarantine; greylisted.
+            end = lambda text, q='4dQx1n2KQ7z9vB2': [trace_parse(head('10:06:00', 'cleanup', 303) + f'{q}: message-id=<9@bad.example>', now),
+                                                     trace_parse(head('10:06:01', 'cleanup', 303) + f'{q}: milter-reject: END-OF-MESSAGE from bad.example[203.0.113.9]: '
+                                                                 f'{text}; from=<x@bad.example> to=<eva@own.example> proto=ESMTP helo=<bad.example>', now)]
+            spam = trace_steps(end('5.7.1 Spam message rejected'), {**row, 'action': 'reject', 'score': 16.2}, limits)
+            assert [(s['rule'], s['result']) for s in spam['steps']] == [('received', 'info'), ('rspamd', 'reject'), ('spam', 'reject')], spam
+            assert 'at or above the reject limit of 15' in spam['steps'][1]['text'] and spam['steps'][2]['sent'] == '5.7.1 Spam message rejected' and spam['result'] == 'reject'
+            blocked = trace_steps(end('5.7.1 Sender blocked'), {**row, 'action': 'reject', 'score': 0.5, 'symbols': '[["EFA_SENDER_BLOCK",0]]'}, limits)
+            assert blocked['steps'][1]['rule'] == 'EFA_SENDER_BLOCK' and 'block list of eFa-next, not by the score' in blocked['steps'][1]['text'] and blocked['steps'][2]['rule'] == 'block_list'
+            assert trace_steps(end('5.7.1 Virus found'), None, limits)['steps'][-1]['rule'] == 'virus'
+            grey = trace_steps(end('4.7.1 Try again later'), {**row, 'action': 'soft reject', 'score': 5}, limits)
+            assert grey['result'] == 'defer' and grey['steps'][-1]['rule'] == 'greylist' and grey['summary'].startswith('Deferred in step 2: '), grey
+            held = trace_steps([trace_parse(head('10:07:00', 'cleanup', 304) + '4jkTy41dl9zMsNyJ: milter-header-hold: header X-Spam: Yes from mail.sender.example[192.0.2.9]; '
+                                            'from=<user@sender.example> to=<a@own.example> proto=ESMTP helo=<mail.sender.example>: eFa quarantine', now)],
+                               {**row, 'action': 'add header', 'score': 9.1}, limits)
+            assert [(s['rule'], s['result']) for s in held['steps']] == [('rspamd', 'warn'), ('quarantine', 'hold')] and held['result'] == 'hold', held
+            assert held['steps'][1]['text'].startswith('Held in the quarantine: eFa quarantine (header X-Spam: Yes)') and 'marked as spam' in held['steps'][0]['text']
+            virus = trace_steps([trace_parse(f'{log_day} 10:08:00 mx efa-cdr[401]: virus held from=<a@x.example> to=b@own.example found=Eicar-Signature parts=1 original=k1', now),
+                                 trace_parse(f'{log_day} 10:08:01 mx efa-cdr[401]: virus removed from=<a@x.example> to=b@own.example found=Eicar-Signature parts=eicar.com original=k2', now)],
+                                None, limits)
+            assert [(s['rule'], s['result']) for s in virus['steps']] == [('virus', 'hold'), ('virus', 'warn')] and 'Eicar-Signature' in virus['steps'][1]['text']
+            # Delivery: deferred, bounced, expired, and the bounce to the sender.
+            out = lambda status, answer, dsn='4.4.1': trace_steps([trace_parse(head('10:09:00', 'qmgr', 305) + f'{qid}: from=<bob@partner.example>, size=10, nrcpt=1 (queue active)', now),
+                                                                   trace_parse(head('10:09:01', 'smtp', 306) + f'{qid}: to=<eva@own.example>, relay=none, delay=1, delays=1/0/0/0, '
+                                                                               f'dsn={dsn}, status={status} ({answer})', now)], None, limits)
+            later = out('deferred', 'connect to mail.own.example[10.0.0.5]:25: Connection refused')
+            assert later['result'] == 'defer' and later['steps'][-1]['rule'] == 'deferred' and 'Connection refused' in later['summary'], later
+            gone = out('bounced', 'host mail.own.example[10.0.0.5] said: 550 5.1.1 unknown user (in reply to RCPT TO command)', '5.1.1')
+            assert gone['result'] == 'reject' and 'the delivery failed at none' in gone['summary'] and gone['steps'][-1]['rule'] == 'bounced', gone
+            tail = trace_steps([trace_parse(head('10:10:00', 'qmgr', 305) + f'{qid}: from=<bob@partner.example>, status=expired, returned to sender', now),
+                                trace_parse(head('10:10:00', 'bounce', 307) + f'{qid}: sender non-delivery notification: 4dQx1n2KQ7z9vB9', now)], None, limits)
+            assert [s['rule'] for s in tail['steps']] == ['expired', 'bounce'] and tail['result'] == 'reject'
+            checks = trace_steps([trace_parse(head('10:11:00', 'cleanup', 308) + f'{qid}: reject: header Subject: secret plans from x.example[192.0.2.11]; from=<s@x.example> '
+                                              'to=<a@own.example> proto=ESMTP helo=<x.example>: 5.7.1 message content rejected', now)], None, limits)
+            assert checks['steps'][0]['rule'] == 'header_checks' and checks['result'] == 'reject'
+            assert TRACE_SUBJECT_RE.sub(r'\1[hidden]', 'reject: header Subject: secret plans from x.example[192.0.2.11]; from=<s@x.example>') == \
+                'reject: header Subject: [hidden] from x.example[192.0.2.11]; from=<s@x.example>'
+            assert trace_steps([], None, limits)['summary'] == 'No log lines found for this mail.'
+            # The command on a mail log of its own: the search finds the rejected mail that never reached the table, by day, and audits it.
+            saved_trace = {name: globals()[name] for name in ('_today', 'REPORT_LOG', '_trace_rows', '_trace_rows_by_id', '_pseudo_key', 'AUDIT_LOG', '_cluster_role', 'pseudo_days', '_actions')}
+            try:
+                globals().update(REPORT_LOG=tmp + '/trace-maillog', _trace_rows=lambda qids: {qid: row} if qid in qids else {}, _pseudo_key=lambda: b'k' * 32,
+                                 _trace_rows_by_id=lambda number: row if number == 7 else None, AUDIT_LOG=tmp + '/trace-audit.log', _cluster_role=lambda: 'none',
+                                 pseudo_days=lambda: 0, _actions=lambda: limits, _today=lambda: now)
+                with open(REPORT_LOG, 'w') as f:
+                    f.write('\n'.join(unknown + accepted) + '\n')
+                hit = mail_trace(ns(rcpt='nobody@own.example', sender='', ip='', date='', qid='', id=''))
+                assert len(hit['traces']) == 1 and hit['traces'][0]['steps'][-1]['rule'] == 'user_unknown' and hit['traces'][0]['qid'] == '', hit
+                assert [s['rule'] for s in hit['traces'][0]['steps']] == ['postscreen', 'connect', 'user_unknown'], hit
+                assert 'mail-trace search' in open(AUDIT_LOG).read() and 'nobody@' not in open(AUDIT_LOG).read()
+                both = mail_trace(ns(rcpt='@own.example', sender='', ip='', date=str(now), qid='', id=''))['traces']
+                assert [t['result'] for t in both] == ['pass', 'reject'], both
+                assert mail_trace(ns(rcpt='', sender='', ip='192.0.2.20', date='', qid='', id=''))['traces'][0]['qid'] == qid
+                assert mail_trace(ns(rcpt='@own.example', sender='', ip='', date=str(now - datetime.timedelta(days=1)), qid='', id=''))['traces'] == []
+                shown = mail_trace(ns(id='7', qid='', rcpt='', sender='', ip='', date=''))
+                assert shown['traces'][0]['summary'].startswith('Accepted (score 2.1 below 6)') and shown['notes'] == [], shown
+                assert mail_trace(ns(id='', qid=qid, rcpt='', sender='', ip='', date=''))['traces'][0]['maillog_id'] == 7
+                for bad in ({'rcpt': 'not an address'}, {'ip': '1.2.3'}, {'date': '31.12.2026', 'rcpt': 'a@own.example'}, {'qid': 'x;y'}, {'id': '7 or 1'}, {}):
+                    rejected(mail_trace, ns(**{**dict.fromkeys(('id', 'qid', 'rcpt', 'sender', 'ip', 'date'), ''), **bad}))
+                # Older than the log: only the content check, with a note.
+                row_old = {**row, 'qid': 'OLDQID12345'}
+                globals()['_trace_rows_by_id'] = lambda number: row_old
+                old = mail_trace(ns(id='8', qid='', rcpt='', sender='', ip='', date=''))
+                assert [s['rule'] for s in old['traces'][0]['steps']] == ['rspamd'] and 'no longer in the mail log' in old['notes'][0]['text'], old
+            finally:
+                globals().update(saved_trace)
+        trace_self_test()
         globals()['SYMBOL_CACHE'] = saved_cache
         previous = {'version': 'v6.0.0.3', 'installed': 'v6.0.0.4', 'packages': ['/p/a.rpm', '/p/b.rpm'], 'backup': 'efa-backup-1.tar.gz'}
         assert rollback_plan(None, 'eFa-6.0.0.4')[0] is None and 'changed since' in rollback_plan(previous, 'eFa-6.0.0.5')[1]
@@ -46278,13 +47336,15 @@ def self_test():
             assert not advisory_items(tree_entries, {'eFa-next': [(newest[0], newest[1], newest[2] + '.el10')]}, tree_older, set(), {}, {})
             # EFA-2026-006/007: a host on 6.0.0.6.6 gets both, and neither locks the web interface (no web hole of eFa-next).
             on_666 = advisory_items(tree_entries, {'eFa-next': [('0', '6.0.0.6.6', '1.el9')]}, tree_older, set(), {}, {})
-            assert {item['advisory'] for item in on_666} == {'EFA-2026-006', 'EFA-2026-007', 'EFA-2026-008', 'EFA-2026-009', 'EFA-2026-010'} and not lockdown_trigger(on_666), on_666
+            assert {item['advisory'] for item in on_666} == {'EFA-2026-006', 'EFA-2026-007', 'EFA-2026-008', 'EFA-2026-009', 'EFA-2026-010', 'EFA-2026-011'} and not lockdown_trigger(on_666), on_666
             # EFA-2026-009 (rspamd 4.3.1): a host on 6.0.0.6.7 gets it and EFA-2026-010, and they lock nothing (no web hole).
             on_667 = advisory_items(tree_entries, {'eFa-next': [('0', '6.0.0.6.7', '1.el9')]}, tree_older, set(), {}, {})
-            assert {item['advisory'] for item in on_667} == {'EFA-2026-009', 'EFA-2026-010'} and not lockdown_trigger(on_667), on_667
-            # EFA-2026-010 (rspamd 4.3.2): a host on 6.0.0.9 gets exactly that one.
+            assert {item['advisory'] for item in on_667} == {'EFA-2026-009', 'EFA-2026-010', 'EFA-2026-011'} and not lockdown_trigger(on_667), on_667
+            # EFA-2026-010 (rspamd 4.3.2): a host on 6.0.0.9 gets it and EFA-2026-011; a host on 6.0.0.10 only EFA-2026-011.
             on_609 = advisory_items(tree_entries, {'eFa-next': [('0', '6.0.0.9', '1.el9')]}, tree_older, set(), {}, {})
-            assert [item['advisory'] for item in on_609] == ['EFA-2026-010'] and not lockdown_trigger(on_609), on_609
+            assert [item['advisory'] for item in on_609] == ['EFA-2026-010', 'EFA-2026-011'] and not lockdown_trigger(on_609), on_609
+            on_610 = advisory_items(tree_entries, {'eFa-next': [('0', '6.0.0.10', '1.el9')]}, tree_older, set(), {}, {})
+            assert [item['advisory'] for item in on_610] == ['EFA-2026-011'] and not lockdown_trigger(on_610), on_610
             # S38 (EFA-2026-004): a host on 6.0.0.6 gets exactly that one.
             assert [item for item in advisory_items(tree_entries, {'eFa-next': [('0', '6.0.0.6', '2.el10')]}, tree_older, set(), {}, {})], 'EFA-2026-004 for 6.0.0.6'
         # 9o-b: lock once, open after the patch, no lock again after a release by hand for the same items.
@@ -47155,7 +48215,7 @@ def self_test():
         assert cluster_update_next(urgent, nodes, {}, 0, 4) == ('done', None)
         kept_urgent = {name: globals()[name] for name in ('_system_state', '_update_health', '_update_installed', 'cluster_role', 'cluster_update_step',
                                                           '_admins_notify', '_event', '_audit', 'CLUSTER_UPDATE_STATE', 'CLUSTER_UPDATE_FILE', '_dmarc_who',
-                                                          'rollback_plan', 'UPDATE_PREVIOUS')}
+                                                          'rollback_plan', 'UPDATE_PREVIOUS', 'UPDATE_PENDING_FILE')}
         sent, started_with = [], []
         with tempfile.TemporaryDirectory() as urgent_dir:
             try:
@@ -47201,14 +48261,46 @@ def self_test():
                     globals()['cluster_role'] = lambda: 'master'
                     # By itself: only with the switch, eFa-next on auto and a security release; once per release.
                     _json_write(CLUSTER_UPDATE_STATE, {})
+                    assert cluster_update_settings()['urgent_auto'], 'on by default (Hans 2026-12-31)'
+                    _json_write(CLUSTER_UPDATE_FILE, {'urgent_auto': False})
+                    assert cluster_update_settings()['urgent_auto'], 'the old default off without urgent_explicit counts as on'
+                    _json_write(CLUSTER_UPDATE_FILE, {'urgent_auto': False, 'urgent_explicit': True})
+                    assert not cluster_update_settings()['urgent_auto'], 'an off an admin set stays off'
                     count = len(started_with)
                     assert _urgent_auto(release, {'mode': 'auto'}) is None and len(started_with) == count, 'switch off'
                     _json_write(CLUSTER_UPDATE_FILE, {'urgent_auto': True})
-                    assert _urgent_auto({**release, 'security': False}, {'mode': 'auto'}) is None and _urgent_auto(release, {'mode': 'notify'}) is None
+                    # Hans 2026-12-31: notify starts it too (SECURITY_AUTO_MODES), off never.
+                    assert _urgent_auto({**release, 'security': False}, {'mode': 'auto'}) is None and _urgent_auto(release, {'mode': 'off'}) is None
                     assert _urgent_auto(release, {'mode': 'auto'})['update'] == 'urgent rollout started'
                     _json_write(CLUSTER_UPDATE_STATE, {'job': 'r-4', 'version': '6.0.0.6', 'phase': 'stopped', 'urgent': True})
                     count = len(started_with)
                     assert _urgent_auto(release, {'mode': 'auto'}) is None and len(started_with) == count, 'a stopped rollout waits for an admin'
+                    # Hans 2026-12-31: open security updates of the operating system on a member start it too (only those), once per
+                    # set of errata; never with the policy off or the switch off.
+                    assert security_key([]) == '' and security_key([{'package': 'a'}]) == security_key([{'package': 'a'}]) != security_key([{'package': 'b'}])
+                    assert os_security_key({}, {'n1': None, 'n2': {'os_security': 0}}) == '' and os_security_key({'security_count': 1, 'security_key': 'x'}, {})
+                    globals()['UPDATE_PENDING_FILE'] = urgent_dir + '/pending.json'
+                    _json_write(UPDATE_PENDING_FILE, {'security_count': 0})
+                    _json_write(CLUSTER_UPDATE_STATE, {})
+                    plain = {'latest': '6.0.0.6', 'verified': True, 'security': False}
+                    errata = lambda key='abc': (lambda: {'n1': {'os_security': 3, 'os_security_key': key}, 'n2': None})
+                    count = len(started_with)
+                    assert _urgent_auto(plain, {'mode': 'notify', 'os': 'security'}, lambda: {'n1': {'os_security': 0}}) is None
+                    assert _urgent_auto(plain, {'mode': 'auto', 'os': 'off'}, errata()) is None and len(started_with) == count
+                    assert _urgent_auto(plain, {'mode': 'notify', 'os': 'all'}, errata())['update'] == 'urgent rollout started'
+                    first = started_with[-1]
+                    assert first['os'] == 'security' and not first['efa'] and first['urgent'] and first['os_key']
+                    _json_write(CLUSTER_UPDATE_STATE, {'job': 'r-9', 'version': None, 'os': 'security', 'phase': 'done', 'urgent': True, 'os_key': first['os_key']})
+                    count = len(started_with)
+                    assert _urgent_auto(plain, {'mode': 'notify', 'os': 'security'}, errata()) is None and len(started_with) == count, 'once per set of errata'
+                    assert _urgent_auto(plain, {'mode': 'notify', 'os': 'security'}, errata('abd'))['update'] == 'urgent rollout started', 'a new erratum'
+                    _json_write(CLUSTER_UPDATE_STATE, {})
+                    assert _urgent_auto(release, {'mode': 'auto', 'os': 'security'}, errata()) and started_with[-1]['efa'] and started_with[-1]['os'] == 'security', \
+                        'a security release and errata in one rollout'
+                    rejected(lambda item: _urgent_start(plain, 'admin', efa=False), None)
+                    _json_write(CLUSTER_UPDATE_FILE, {'urgent_auto': False, 'urgent_explicit': True})
+                    _json_write(CLUSTER_UPDATE_STATE, {})
+                    assert _urgent_auto(plain, {'mode': 'auto', 'os': 'security'}, errata()) is None, 'switch off'
                 finally:
                     globals()['_update_available'] = available
                 # Back on a member: only its own job, only from the version the rollout brought.
@@ -48091,7 +49183,7 @@ ARG_CHOICES = {
     ('four-eyes-set', 'mode'): ('Four eyes', [('on', 'on'), ('off', 'off')]),
     ('four-eyes-set', 'level'): ('Admin level', [('admins', 'admins below the main admins'), ('super', 'main admins (needs all of them, at least two)')]),
     ('cluster-update-set', 'mode'): ('Staged updates', [('on', 'on'), ('off', 'off')]),
-    ('cluster-update-set', 'urgent'): ('Security release: urgent update by itself', [('', 'unchanged'), ('on', 'on'), ('off', 'off')]),
+    ('cluster-update-set', 'urgent'): ('Security release or security updates of the operating system: urgent update by itself (default on)', [('', 'unchanged'), ('on', 'on'), ('off', 'off')]),
     ('cluster-update-set', 'window'): ('Health window', [('', 'unchanged'), ('15m', '15 minutes'), ('30m', '30 minutes'), ('1', '1 hour'),
                                                         ('2', '2 hours'), ('4', '4 hours')]),
     ('update-staged-set', 'mode'): ('Staged by the master', [('on', 'on'), ('off', 'off')]),
@@ -48447,6 +49539,9 @@ def main():
         forwarded = os.environ.get('EFA_CLUSTER_FORWARDED')
         if forwarded and not (cluster_replicated(args.command) or args.command in CLUSTER_HA_FORWARD):
             raise EfaError(f'{args.command} is not handed on in a cluster.')
+        if forwarded and writes and identity_now is None and args.command not in BACKGROUND_JOBS:
+            # V2 (audit 2026-12-31): a node does not change the master with the rights of root; never wider rights for an old node.
+            raise EfaError(FORWARD_NEEDS_LOGIN.format(command=args.command))
         role = cluster_role() if cluster_replicated(args.command) or args.command in CLUSTER_HA_FORWARD else 'none'
         if role == 'client' and not os.environ.get('EFA_CLUSTER_REPLAY'):
             if cluster_mode() == 'ha':

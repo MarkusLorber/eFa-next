@@ -37,7 +37,13 @@ wird nur genommen, wenn seine Prüfsummen eine gültige Signatur des eFa-next-Sc
 Paketquelle ist für normale Systemupdates aus (`enabled=0`): `dnf upgrade` allein ändert eFa-next nie.
 
 - **Automatische eFa-next-Updates:** *aus*, *melden* (Standard) oder *automatisch*, mit Wartungstagen und -uhrzeit.
-  *Automatisch* installiert im Fenster, mit Sicherung davor und Gesundheitsprüfung danach.
+  *Automatisch* installiert im Fenster, mit Sicherung davor und Gesundheitsprüfung danach. Sicherheitsreleases werden sofort
+  installiert, außer bei Modus aus: ein Release, dessen Notizen eine CVE, ein eFa-next-Advisory (EFA-2026-010) oder eine
+  Sicherheitskorrektur nennen, installiert sich bei *melden* und *automatisch* außerhalb des Fensters, mit derselben
+  Sicherung, Gesundheitsprüfung und Rücknahme, einmal je Version; die Admins bekommen eine Mail. Sicherheitsreleases werden
+  spätestens nach 15 Minuten erkannt: efa-update-check.timer fragt in diesen Modi alle 15 Minuten die Release-Quelle (mit
+  dem ETag der letzten Antwort, ohne Telemetrie) und macht sonst nichts. Im Cluster startet der Master dafür die Sofort-Verteilung, und
+  Mitglieder, die älter sind als ein Sicherheitsrelease, das der Master hat, folgen sofort (nur diese Mitglieder).
 - **Mails:** Der Admin bekommt nur eine Mail, wenn etwas zu tun ist: ein fehlgeschlagenes Update, ein Neustart mit Problemen
   oder zurückgehaltenen Paketen, ein fehlgeschlagenes Release-Upgrade, eine neue eFa-next-Version zum Installieren. Ein guter
   Lauf steht im Protokoll und im Dashboard.
@@ -163,10 +169,13 @@ Verteilung nur eFa-next-Releases (im Modus *automatisch*), nie Pakete.
   und die Admins bekommen einen Alarm und eine Mail. Jeder Start steht im Audit-Log und geht per Mail an die Admins. Eine
   laufende gestaffelte Verteilung desselben Releases läuft ohne ihre Fenster weiter; eine eines anderen Updates macht Platz,
   außer ein Mitglied installiert gerade.
-- Von selbst (`efactl cluster-update-set --mode on --urgent on`, Standard aus): ein Release, das als Sicherheitsupdate markiert
-  ist, startet das Sofort-Update ohne Klick, wenn die eFa-next-Updates auf *Selbst installieren* stehen. Der Master sucht dann
-  jede Stunde statt einmal am Tag nach Releases. Eine angehaltene Sofort-Verteilung wartet auf einen Admin; sie startet nicht
-  von selbst neu.
+- Von selbst (`efactl cluster-update-set --mode on --urgent on`, Standard an; `--urgent off` schaltet es aus): ein Release,
+  das als Sicherheitsupdate markiert ist, startet das Sofort-Update ohne Klick, wenn die eFa-next-Updates auf *Selbst
+  installieren* stehen. Offene Sicherheitsupdates des Betriebssystems auf irgendeinem Mitglied starten es auch, außer das
+  Betriebssystem steht auf aus: nur die Sicherheitsupdates (auch bei der Richtlinie alle; der Rest wartet auf das Fenster),
+  einmal je Satz von Errata. Jedes Mitglied prüft seine Sicherheitsupdates jede Stunde mit Paketquellen-Daten, die höchstens
+  eine Stunde alt sind. Der Master sucht dann jede Stunde statt einmal am Tag nach Releases. Eine angehaltene
+  Sofort-Verteilung wartet auf einen Admin; sie startet nicht von selbst neu.
 
 - Ein Knoten hält während seines Schritts eine Sperre von 6 Stunden; ein zweiter Schritt wartet darauf, die Sperre eines toten
   Knotens läuft ab.

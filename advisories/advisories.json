@@ -130,6 +130,19 @@
       "web_rce": false,
       "summary": "rspamd before 4.3.5: HTTP parser flaws before login, MIME forms that change the DMARC domain or hide a part, worker crash (ICU), fuzzy use after free, 7z hang. Fixed by rspamd 4.3.5.",
       "link": "https://github.com/MarkusLorber/eFa-next/releases/tag/v6.0.0.10"
+    },
+    {
+      "id": "EFA-2026-011",
+      "package": "eFa-next",
+      "fixed": ["0", "6.0.0.11", "1"],
+      "cves": [],
+      "severity": "Important",
+      "vector": "",
+      "cwe": "CWE-693",
+      "remote": true,
+      "web_rce": false,
+      "summary": "Content disarm let active PDFs, HTML links and macros in zips through; limited admins saw or released mail of other customers; an HA node changed the master as root. Fixed in 6.0.0.11.",
+      "link": "https://github.com/MarkusLorber/eFa-next/releases/tag/v6.0.0.11"
     }
   ]
 }

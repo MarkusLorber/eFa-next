@@ -44,6 +44,11 @@ Held mail can be stored encrypted per tenant (`efactl uq-encrypt-set --mode on`)
 row under the mouse; all actions are in the "…" menu of the row. Tick several rows to deliver or delete them at once or to
 block their senders; every bulk action asks first.
 
+An admin limited to tenants or domains sees only the own recipients of a held mail. *Deliver* and *Delete* act for them
+only (6.0.0.11); a mail that also went to another customer of this server stays held for that customer's recipients. Once
+every recipient is handled the mail leaves the queue. A super admin delivers or deletes for all recipients left. The audit
+log names the recipients handled and those still held.
+
 ![Quarantine](../images/manual/quar.png)
 
 <img src="../images/manual/phone-quar-dark.png" alt="Quarantine on a phone, dark scheme" width="300">
@@ -170,6 +175,29 @@ mail of the own domains, as in every search.
 ![Advanced search with live filtering](../images/manual/advanced-search.png)
 
 *Export headers*, *Data of one person (GDPR)* and *Storage & privacy* are on the page *Privacy & Compliance* (chapter 12).
+
+### Why rejected? Step by step
+
+*Why rejected? The way of a mail step by step* on the mail log page answers why eFa-next rejected a mail, or why it accepted
+it and handed it on, step by step: the connection test (postscreen), the SMTP dialog, the content check of rspamd with its
+score against the limits, the disarming of efa-cdr, the quarantine and the delivery to each recipient with the answer of the
+next server. Each step has its state (green passed, red rejected, amber held, deferred or a notice, grey for information),
+one plain sentence in English or German, for a reject the exact answer the sender got, and the raw line of the mail log
+folded away under *Log line*. A sentence on top says where the mail ended: for example *Rejected in step 3: The recipient does
+not exist here* or *Accepted (score 2.1 below 6), handed to mail.example.com, answer: 250 2.0.0 Ok*.
+
+The card searches by sender, recipient (each a full address or `@domain`), IP address of the sending server and day; or by the
+queue ID. It also finds mail that was rejected before any check and is therefore not in the mail log table: blocklists (RBL),
+unknown recipients, relay denied, sender domain not found, invalid HELO, TLS required. A reject text eFa-next does not know is
+shown as it is (*Postfix rule: ...*), nothing is hidden. The details of a mail (*Why? Step by step* on top) show the same for that
+mail.
+
+Limits: the steps come from the mail log of the server (`/var/log/maillog`) and the one rotated before it, so about the last one
+to two weeks; for older mail only the content check is shown, with a note. With pseudonyms on (chapter 12) log lines older than
+their days are not shown. In a cluster each node has its own mail log: the page names this server when the mail was taken by
+another node. A domain admin sees only mail of the own domains, and no lines about other recipients. Every search by address
+or IP address is in the audit log, with the pseudonym of the address. On the console: `efactl mail-trace --rcpt office@example.com
+--date 2026-12-31`, `efactl mail-trace --qid <queue ID>`, `efactl mail-trace --id <number in the mail log>`.
 
 ### Live log
 
